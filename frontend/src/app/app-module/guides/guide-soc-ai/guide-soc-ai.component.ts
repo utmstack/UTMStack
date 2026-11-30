@@ -323,6 +323,8 @@ export class GuideSocAiComponent implements OnInit {
           customModel: this.customModelValue,
           headers: Array.from(this.headerRows.map(r => ({...r})))
         };
+      } else {
+        this.initFormValues();
       }
       this.loading = false;
       this.configReady = true;

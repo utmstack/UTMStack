@@ -9,6 +9,7 @@
   align-items: center;
   padding: 8px 14px;
   font-size: 13px;
+  cursor: pointer;
 }
 
 :host ::ng-deep .step-guide a,
