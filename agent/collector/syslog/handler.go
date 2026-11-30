@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"crypto/tls"
+	"errors"
 	"io"
 	"net"
 	"os"
@@ -50,11 +51,12 @@ func (inst *syslogInstance) readLoop(ctx context.Context, reader *bufio.Reader, 
 			}
 			message, err := readSyslogMessage(reader)
 			if err != nil {
-				if err == io.EOF {
+				if errors.Is(err, io.EOF) {
 					utils.Logger.Info("%s connection closed by %s", connType, remoteAddr)
 					return
 				}
-				if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
+				var netErr net.Error
+				if errors.As(err, &netErr) && netErr.Timeout() {
 					utils.Logger.Info("%s connection timeout from %s", connType, remoteAddr)
 					return
 				}
@@ -79,7 +81,16 @@ func (inst *syslogInstance) handleConnectionTCP(c net.Conn, queue chan *plugins.
 	firstBytes := make([]byte, 3)
 	n, err := reader.Read(firstBytes)
 	if err != nil {
-		utils.Logger.ErrorF("error reading initial bytes from %s: %v", remoteAddr, err)
+		if n == 0 && errors.Is(err, io.EOF) {
+			utils.Logger.Info("TCP connection closed by %s before sending data", remoteAddr)
+			return
+		}
+		if !(n > 0 && errors.Is(err, io.EOF)) {
+			utils.Logger.ErrorF("error reading initial bytes from %s: %v", remoteAddr, err)
+			return
+		}
+	}
+	if n == 0 {
 		return
 	}
 

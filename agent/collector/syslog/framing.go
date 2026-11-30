@@ -2,8 +2,10 @@ package syslog
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"strconv"
 	"strings"
 
@@ -30,6 +32,13 @@ const (
 func detectFramingMethod(reader *bufio.Reader) (FramingMethod, error) {
 	firstByte, err := reader.Peek(1)
 	if err != nil {
+		if errors.Is(err, io.EOF) {
+			return 0, io.EOF
+		}
+		var netErr net.Error
+		if errors.As(err, &netErr) && netErr.Timeout() {
+			return 0, err
+		}
 		utils.Logger.ErrorF("failed to peek first byte for framing detection: %v", err)
 		return 0, fmt.Errorf("failed to peek first byte: %w", err)
 	}
@@ -84,6 +93,16 @@ func readOctetCountingFrame(reader *bufio.Reader) (string, error) {
 func readNewlineFrame(reader *bufio.Reader) (string, error) {
 	message, err := reader.ReadString('\n')
 	if err != nil {
+		if errors.Is(err, io.EOF) {
+			if len(message) > 0 {
+				return message, nil
+			}
+			return "", io.EOF
+		}
+		var netErr net.Error
+		if errors.As(err, &netErr) && netErr.Timeout() {
+			return "", err
+		}
 		utils.Logger.ErrorF("failed to read newline-delimited message: %v", err)
 		return "", fmt.Errorf("failed to read newline-delimited message: %w", err)
 	}
