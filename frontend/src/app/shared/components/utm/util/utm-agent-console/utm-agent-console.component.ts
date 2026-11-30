@@ -45,7 +45,11 @@ export class UtmAgentConsoleComponent implements OnInit, OnChanges, AfterViewIni
   command = '';
   messages: string[] = [];
   commandHistory: string[] = [];
-  private stompClient: any;
+  private stompClient: any = null;
+  private stompSubscription: any = null;
+  private reconnectTimer: any = null;
+  private sessionGeneration = 0;
+  private destroyed = false;
   serverUrl = SERVER_API_URL;
   agentStatusEnum = AgentStatusEnum;
   consoleSignal: string;
@@ -78,33 +82,90 @@ export class UtmAgentConsoleComponent implements OnInit, OnChanges, AfterViewIni
   ngOnInit(): void {}
 
   ngOnChanges(changes: SimpleChanges) {
+    if (changes['hostname'] || changes['websocketCommand']) {
+      this.resetSessionState();
+      setTimeout(() => {
+        if (!this.destroyed && this.passwordInput && this.passwordInput.nativeElement) {
+          this.passwordInput.nativeElement.focus();
+        }
+      }, 0);
+    }
+  }
+
+  private resetSessionState() {
+    this.sessionGeneration++;
+    this.disconnectWebSocket();
     this.agent = null;
     this.consoleSignal = `➜#`;
-    this.websocketCommand.command = '';
-    this.websocketCommand.shell = 'cmd';
+    if (this.websocketCommand) {
+      this.websocketCommand.command = '';
+      this.websocketCommand.shell = 'cmd';
+    }
+    this.messages = [];
+    this.commandHistory = [];
+    this.commandInProgress = false;
+    this.connectionError = false;
     this.authorize = false;
     this.token = null;
-    this.command = null;
+    this.command = '';
     this.pass = '';
   }
 
+  private disconnectWebSocket() {
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (this.stompSubscription) {
+      try {
+        this.stompSubscription.unsubscribe();
+      } catch (e) {}
+      this.stompSubscription = null;
+    }
+    if (this.stompClient) {
+      const client = this.stompClient;
+      this.stompClient = null;
+      try {
+        if (client.connected) {
+          client.disconnect(() => {});
+        } else if (client.ws && typeof client.ws.close === 'function') {
+          client.ws.close();
+        }
+      } catch (e) {}
+    }
+  }
+
   ngAfterViewInit() {
-    this.passwordInput.nativeElement.focus();
+    if (this.passwordInput && this.passwordInput.nativeElement) {
+      this.passwordInput.nativeElement.focus();
+    }
   }
 
   startConnection() {
+    const sessionId = this.sessionGeneration;
+    this.connectionError = false;
     this.accountService.identity().then(account => {
+      if (this.destroyed || sessionId !== this.sessionGeneration) {
+        return;
+      }
       this.account = account;
       const sessionToken = this.sessionStorage.retrieve(SESSION_AUTH_TOKEN);
       const localStorageToken = this.localStorage.retrieve(SESSION_AUTH_TOKEN);
       this.token = sessionToken || localStorageToken;
       if (this.token) {
         this.getAgent(this.hostname).then(value => {
+          if (this.destroyed || sessionId !== this.sessionGeneration) {
+            return;
+          }
           this.agent = value;
-          if (this.agent.status === AgentStatusEnum.ONLINE) {
-            this.initializeWebSocketConnection();
-            this.getCommands(value);
+          if (this.agent && this.agent.status === AgentStatusEnum.ONLINE) {
+            this.initializeWebSocketConnection(sessionId);
+            this.getCommands(value, sessionId);
           } else {
+            this.connectionError = true;
+          }
+        }, () => {
+          if (!this.destroyed && sessionId === this.sessionGeneration) {
             this.connectionError = true;
           }
         });
@@ -112,13 +173,16 @@ export class UtmAgentConsoleComponent implements OnInit, OnChanges, AfterViewIni
     });
   }
 
-  getCommands(agent: AgentType) {
+  getCommands(agent: AgentType, sessionId: number = this.sessionGeneration) {
     this.agentManagerService.getAgentCommands({
       pageNumber: 1,
       pageSize: ITEMS_PER_PAGE,
-      searchQuery: 'agent_id.Is=' + this.agent.id.toString(),
+      searchQuery: 'agent_id.Is=' + agent.id.toString(),
       sortBy: 'id,desc'
     }).subscribe(response => {
+      if (this.destroyed || sessionId !== this.sessionGeneration) {
+        return;
+      }
       this.commandHistory = response.body.map(value => value.command);
     });
   }
@@ -140,7 +204,11 @@ export class UtmAgentConsoleComponent implements OnInit, OnChanges, AfterViewIni
     }, 150);
   }
 
-  initializeWebSocketConnection() {
+  initializeWebSocketConnection(sessionId: number = this.sessionGeneration) {
+    if (this.destroyed || sessionId !== this.sessionGeneration) {
+      return;
+    }
+    this.disconnectWebSocket();
     const ws = new SockJS(this.serverUrl + 'ws?access_token=' + this.token);
     const stompClient = Stomp.over(ws);
     if (stompClient) {
@@ -148,21 +216,34 @@ export class UtmAgentConsoleComponent implements OnInit, OnChanges, AfterViewIni
       this.stompClient.withCredentials = false;
       this.stompClient.crossDomain = true;
       this.stompClient.connect({}, (frame) => {
-        this.openSocket();
+        if (this.destroyed || sessionId !== this.sessionGeneration) {
+          try {
+            stompClient.disconnect(() => {});
+          } catch (e) {}
+          return;
+        }
+        this.connectionError = false;
+        this.openSocket(sessionId);
         this.authorize = true;
         this.cdr.detectChanges();
         this.focusCommandInput();
-      }, this.errorCallBack);
+      }, (error) => this.errorCallBack(error, sessionId));
     } else {
       this.connectionError = true;
     }
   }
 
-  errorCallBack = (error) => {
+  errorCallBack = (error, sessionId: number = this.sessionGeneration) => {
+    if (this.destroyed || sessionId !== this.sessionGeneration) {
+      return;
+    }
     console.log('errorCallBack -> ' + error);
     this.connectionError = true;
-    setTimeout(() => {
-      this.initializeWebSocketConnection();
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      if (!this.destroyed && sessionId === this.sessionGeneration) {
+        this.initializeWebSocketConnection(sessionId);
+      }
     }, 5000);
   }
 
@@ -174,16 +255,21 @@ export class UtmAgentConsoleComponent implements OnInit, OnChanges, AfterViewIni
     this.stompClient.send('/app/command/' + this.agent.hostname, {}, JSON.stringify(this.websocketCommand));
   }
 
-  openSocket() {
+  openSocket(sessionId: number = this.sessionGeneration) {
     const subUrl = `/user/topic/${this.agent.hostname}`;
-    this.stompClient.subscribe(subUrl, (message) => {
+    this.stompSubscription = this.stompClient.subscribe(subUrl, (message) => {
+      if (this.destroyed || sessionId !== this.sessionGeneration) {
+        return;
+      }
       this.commandInProgress = false;
       this.messages.push(escapeAndBreakLine(message.body.toString()));
       this.command = '';
       setTimeout(() => {
-        this.scrollToBottom();
-        this.focusCommandInput();
-        this.cdr.detectChanges();
+        if (!this.destroyed && sessionId === this.sessionGeneration) {
+          this.scrollToBottom();
+          this.focusCommandInput();
+          this.cdr.detectChanges();
+        }
       }, 150);
     });
   }
@@ -230,16 +316,24 @@ export class UtmAgentConsoleComponent implements OnInit, OnChanges, AfterViewIni
   }
 
   checkPassword() {
-    this.passwordInput.nativeElement.blur();
+    if (this.passwordInput && this.passwordInput.nativeElement) {
+      this.passwordInput.nativeElement.blur();
+    }
+    const sessionId = this.sessionGeneration;
     const uuid = UUID.UUID();
     this.accountService.checkPassword(this.pass, uuid).subscribe(response => {
+      if (this.destroyed || sessionId !== this.sessionGeneration) {
+        return;
+      }
       if (response.body !== uuid) {
         this.toast.showError('Invalid check UUID', 'UUID to check your password does not match');
       } else {
         this.startConnection();
       }
     }, () => {
-      this.toast.showError('Incorrect Password', 'Please enter your password again');
+      if (!this.destroyed && sessionId === this.sessionGeneration) {
+        this.toast.showError('Incorrect Password', 'Please enter your password again');
+      }
     });
   }
 
@@ -248,8 +342,8 @@ export class UtmAgentConsoleComponent implements OnInit, OnChanges, AfterViewIni
   }
 
   ngOnDestroy(): void {
-    if (this.authorize && this.stompClient !== null) {
-      this.stompClient.disconnect();
-    }
+    this.destroyed = true;
+    this.sessionGeneration++;
+    this.disconnectWebSocket();
   }
 }
