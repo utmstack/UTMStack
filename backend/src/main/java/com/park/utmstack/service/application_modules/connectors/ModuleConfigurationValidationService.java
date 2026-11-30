@@ -1,6 +1,5 @@
 package com.park.utmstack.service.application_modules.connectors;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.park.utmstack.config.Constants;
 import com.park.utmstack.service.dto.application_modules.ModuleConfigValidationErrorMapper;
 import com.park.utmstack.service.dto.application_modules.ModuleConfigValidationErrorResponse;
@@ -12,8 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
+import tools.jackson.databind.JsonNode;
 
 
 @Service
@@ -26,14 +24,20 @@ public class ModuleConfigurationValidationService {
 
 
     public boolean validateModuleConfiguration(String module, UtmModuleGroupConfWrapperDTO configurations) {
+        String baseUrl = "http://" + System.getenv(Constants.ENV_EVENT_PROCESSOR_HOST) + ":" + System.getenv(Constants.ENV_EVENT_PROCESSOR_PORT);
+        return validateModuleConfiguration(baseUrl, System.getenv(Constants.ENV_INTERNAL_KEY), module, configurations);
+    }
+
+    boolean validateModuleConfiguration(String baseUrl, String internalKey, String module, UtmModuleGroupConfWrapperDTO configurations) {
         final String ctx = CLASSNAME + ".ModuleConfigurationValidationService";
 
         HttpHeaders headers = new HttpHeaders();
         headers.add("Content-Type", "application/json");
         headers.add("Accept", "*/*");
-        headers.set(Constants.EVENT_PROCESSOR_INTERNAL_KEY_HEADER, System.getenv(Constants.ENV_INTERNAL_KEY));
+        if (internalKey != null) {
+            headers.set(Constants.EVENT_PROCESSOR_INTERNAL_KEY_HEADER, internalKey);
+        }
 
-        String baseUrl = "http://" + System.getenv(Constants.ENV_EVENT_PROCESSOR_HOST) + ":" + System.getenv(Constants.ENV_EVENT_PROCESSOR_PORT);
         String endPoint = baseUrl + "/api/v1/modules-config/validate?nameShort=" + module;
 
         ResponseEntity<JsonNode> response = restTemplateService.postRaw(
@@ -49,13 +53,15 @@ public class ModuleConfigurationValidationService {
             return true;
         }
 
-        if (body != null && body.has("error")) {
-            String errorText = body.get("error").asText();
+        if (body != null && body.has("error") && !body.get("error").isNull()) {
+            JsonNode errorNode = body.get("error");
+            String errorText = errorNode.isString() ? errorNode.asString() : errorNode.toString();
 
             if (errorText.contains("{\"meta\"")) {
                 ModuleConfigValidationErrorResponse structured = ModuleConfigValidationErrorMapper.parse(errorText);
 
-                if (structured != null) {
+                if (structured != null && structured.getMeta() != null
+                        && structured.getErrors() != null && !structured.getErrors().isEmpty()) {
                     String traceId = structured.getMeta().getTraceId();
                     String message = structured.getErrors().get(0).getMessage();
 
