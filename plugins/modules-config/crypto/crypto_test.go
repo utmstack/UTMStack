@@ -29,8 +29,8 @@ func TestDecryptModuleGroup_SocAICustomHeadersPlaintextEmptyJSON(t *testing.T) {
 	}
 }
 
-func TestDecryptModuleGroup_SocAICustomHeadersLegacyPlaintextJSON(t *testing.T) {
-	raw := `{"Authorization":"Bearer legacy-test-value"}`
+func TestDecryptModuleGroup_SocAICustomHeadersNonEmptyPlaintextFailsClosed(t *testing.T) {
+	raw := `{"Authorization":"Bearer unencrypted-secret"}`
 	group := &config.ModuleGroup{
 		Id: 1,
 		ModuleGroupConfigurations: []*config.Configuration{
@@ -42,11 +42,8 @@ func TestDecryptModuleGroup_SocAICustomHeadersLegacyPlaintextJSON(t *testing.T) 
 		},
 	}
 
-	if err := DecryptModuleGroup("SOC_AI", group, testAESKey); err != nil {
-		t.Fatalf("expected legacy plaintext JSON customHeaders to skip decryption, got error: %v", err)
-	}
-	if got := group.ModuleGroupConfigurations[0].ConfValue; got != raw {
-		t.Fatalf("expected ConfValue %q, got %q", raw, got)
+	if err := DecryptModuleGroup("SOC_AI", group, testAESKey); err == nil {
+		t.Fatalf("expected non-empty plaintext JSON on password key to fail closed, got nil")
 	}
 }
 

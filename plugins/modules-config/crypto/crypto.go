@@ -1,7 +1,6 @@
 package crypto
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -86,13 +85,10 @@ func shouldDecrypt(moduleName, confKey, confDataType, confValue string) bool {
 	case confTypePassword:
 		// Liquibase 20260403001 seeded utmstack.socai.customHeaders with plaintext '{}'
 		// as type 'text', and 20260522001 later switched conf_data_type to 'password'
-		// without clearing or encrypting existing JSON values. Valid AES/base64 ciphertext
-		// never starts with '{', so skip plaintext JSON objects for this legacy key.
-		if confKey == confKeySocAICustomHeaders {
-			trimmed := strings.TrimSpace(confValue)
-			if strings.HasPrefix(trimmed, "{") && json.Valid([]byte(trimmed)) {
-				return false
-			}
+		// without clearing '{}'. Skip only the empty '{}' sentinel (non-empty values
+		// must remain encrypted and fail closed if malformed).
+		if confKey == confKeySocAICustomHeaders && strings.TrimSpace(confValue) == "{}" {
+			return false
 		}
 		return true
 	case confTypeFile:

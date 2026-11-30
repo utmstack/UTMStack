@@ -11,7 +11,7 @@
             SET conf_value = ''
             WHERE conf_key = 'utmstack.socai.customHeaders'
               AND conf_data_type = 'password'
-              AND btrim(conf_value) = '{}';
+              AND regexp_replace(conf_value, '\s+', '', 'g') = '{}';
         </sql>
     </changeSet>
 </databaseChangeLog>
