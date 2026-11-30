@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+
+    <changeSet id="20261130001" author="utmstack">
+        <comment>Clear unencrypted default '{}' left in utmstack.socai.customHeaders after switching to password type</comment>
+        <sql>
+            UPDATE public.utm_module_group_configuration
+            SET conf_value = ''
+            WHERE conf_key = 'utmstack.socai.customHeaders'
+              AND conf_data_type = 'password'
+              AND regexp_replace(conf_value, '\s+', '', 'g') = '{}';
+        </sql>
+    </changeSet>
+</databaseChangeLog>

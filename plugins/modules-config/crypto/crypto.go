@@ -10,9 +10,10 @@ import (
 )
 
 const (
-	confTypePassword = "password"
-	confTypeFile     = "file"
-	moduleGCP        = "GCP"
+	confTypePassword          = "password"
+	confTypeFile              = "file"
+	moduleGCP                 = "GCP"
+	confKeySocAICustomHeaders = "utmstack.socai.customHeaders"
 )
 
 func DecryptConfigurationSection(section *config.ConfigurationSection, key string) error {
@@ -43,7 +44,7 @@ func decryptGroupConfigurations(moduleName string, group *config.ModuleGroup, ke
 	}
 
 	for _, cnf := range group.ModuleGroupConfigurations {
-		if !shouldDecrypt(moduleName, cnf.ConfDataType, cnf.ConfValue) {
+		if !shouldDecrypt(moduleName, cnf.ConfKey, cnf.ConfDataType, cnf.ConfValue) {
 			continue
 		}
 
@@ -74,7 +75,7 @@ func safeAESDecrypt(cipherText, key string) (plain string, err error) {
 	return AtlasInsideAES.AESDecrypt(cipherText, []byte(key))
 }
 
-func shouldDecrypt(moduleName, confDataType, confValue string) bool {
+func shouldDecrypt(moduleName, confKey, confDataType, confValue string) bool {
 	if confValue == "" {
 		return false
 	}
@@ -82,6 +83,13 @@ func shouldDecrypt(moduleName, confDataType, confValue string) bool {
 	dataType := strings.ToLower(strings.TrimSpace(confDataType))
 	switch dataType {
 	case confTypePassword:
+		// Liquibase 20260403001 seeded utmstack.socai.customHeaders with plaintext '{}'
+		// as type 'text', and 20260522001 later switched conf_data_type to 'password'
+		// without clearing '{}'. Skip only the empty '{}' sentinel (non-empty values
+		// must remain encrypted and fail closed if malformed).
+		if confKey == confKeySocAICustomHeaders && strings.TrimSpace(confValue) == "{}" {
+			return false
+		}
 		return true
 	case confTypeFile:
 		return strings.EqualFold(moduleName, moduleGCP)
