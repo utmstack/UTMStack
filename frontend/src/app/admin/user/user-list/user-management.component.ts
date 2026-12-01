@@ -3,6 +3,7 @@ import {Component, OnDestroy, OnInit} from '@angular/core';
 
 import {ActivatedRoute, Router} from '@angular/router';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
+import {Subscription} from 'rxjs';
 import {delay} from 'rxjs/operators';
 import {AccountService} from '../../../core/auth/account.service';
 import {User} from '../../../core/user/user.model';
@@ -69,6 +70,7 @@ export class UserMgmtComponent implements OnInit, OnDestroy {
   ];
   searchingUser = false;
   private sortBy: string;
+  private usersSub?: Subscription;
 
   constructor(
     private userService: UserService,
@@ -99,6 +101,7 @@ export class UserMgmtComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.usersSub?.unsubscribe();
     this.routeData.unsubscribe();
   }
 
@@ -122,12 +125,17 @@ export class UserMgmtComponent implements OnInit, OnDestroy {
   }
 
   loadAll() {
-    this.userService
-      .query({
-        page: this.page - 1,
-        size: this.itemsPerPage,
-        sort: this.sortBy
-      })
+    this.usersSub?.unsubscribe();
+    const req: any = {
+      page: this.page - 1,
+      size: this.itemsPerPage,
+      sort: this.sortBy
+    };
+    if (this.search && this.search.trim() !== '') {
+      req.login = this.search;
+    }
+    this.usersSub = this.userService
+      .query(req)
       .subscribe(
         (res: HttpResponse<User[]>) => this.onSuccess(res.body, res.headers),
         (res: HttpResponse<any>) => this.onError(res.body)
@@ -185,15 +193,27 @@ export class UserMgmtComponent implements OnInit, OnDestroy {
   }
 
   searchUser($event) {
+    this.usersSub?.unsubscribe();
     this.search = $event;
-    if (this.search !== '' || this.search !== undefined) {
-      const req = {login: this.search};
+    this.page = 1;
+    this.previousPage = 1;
+    if (this.search && this.search.trim() !== '') {
+      const req = {
+        login: this.search,
+        page: 0,
+        size: this.itemsPerPage,
+        sort: this.sortBy
+      };
       this.searchingUser = true;
-      this.userService.query(req).pipe(delay(2000)).subscribe(users => {
-        this.users = users.body;
-        this.searchingUser = false;
-      });
+      this.usersSub = this.userService.query(req).pipe(delay(2000)).subscribe(
+        (res: HttpResponse<User[]>) => this.onSuccess(res.body, res.headers),
+        (res: HttpResponse<any>) => {
+          this.searchingUser = false;
+          this.onError(res.body);
+        }
+      );
     } else {
+      this.searchingUser = false;
       this.loadAll();
     }
   }
@@ -220,7 +240,7 @@ export class UserMgmtComponent implements OnInit, OnDestroy {
 
   private onSuccess(data, headers) {
     this.links = this.parseLinks.parse(headers.get('link'));
-    this.totalItems = headers.get('X-Total-Count');
+    this.totalItems = Number(headers.get('X-Total-Count')) || 0;
     this.users = data;
     this.searchingUser = false;
     this.users = this.users.filter(usr => {

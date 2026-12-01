@@ -1,3 +1,51 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.user-mgmt-page,
+.user-mgmt-card,
+.user-mgmt-card-body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.user-table-container {
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: auto;
+
+  .table {
+    thead {
+      th {
+        position: sticky;
+        top: 0;
+        background-color: #ffffff;
+        z-index: 1;
+      }
+    }
+
+    tbody {
+      tr {
+        td {
+          vertical-align: middle !important;
+
+          .flex-btn-group-container {
+            button {
+              border-radius: 50%;
+              margin: 0 5px;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
 .user-list-container {
   padding-top: 30px;
   margin-bottom: 30px;

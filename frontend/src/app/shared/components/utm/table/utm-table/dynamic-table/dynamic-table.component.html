@@ -1,6 +1,6 @@
-<div [ngStyle]="{'max-width':tableWidth ? tableWidth +'px':'100%'}" class="card p-0 h-100 w-100">
-  <div class="table-responsive h-100 text-nowrap mb-2">
-    <table class="table table-fixed" id="table">
+<div [ngStyle]="{'max-width':tableWidth ? tableWidth +'px':'100%'}" class="card p-0 h-100 w-100 d-flex flex-column dynamic-table-card mb-0">
+  <div class="table-responsive flex-grow-1 text-nowrap">
+    <table class="table table-fixed mb-0" id="table">
       <thead>
       <tr *ngIf="fields && fields.length>0">
         <th class="font-weight-semibold text-uppercase  cursor-pointer" style="width: 15px;">
@@ -10,7 +10,7 @@
         <ng-container *ngFor="let column of fields; let index = index">
           <th (sort)="onSort($event)"
               *ngIf="column.visible"
-              [ngClass]="{'col-summary': column.field === 'Summary'}"
+              [ngClass]="{'col-summary': column.field === 'Summary', 'col-field': column.field !== 'Summary'}"
               [isSortable]="column.field !== 'Summary' && isSortableColumn(column)"
               [sortable]="column.field"
               appColumnSortable
@@ -129,8 +129,8 @@
 
     </table>
   </div>
-  <div *ngIf="rows && rows.length>0 && pageable" class="mb-4">
-    <div class="row justify-content-center">
+  <div *ngIf="rows && rows.length>0 && pageable" class="pt-3 pb-1 border-top bg-white flex-shrink-0">
+    <div class="d-flex justify-content-center align-items-center">
       <ngb-pagination
         (pageChange)="pageChange.emit($event)"
         [(page)]="page"

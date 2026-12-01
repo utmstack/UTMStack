@@ -429,6 +429,7 @@ export class LogAnalyzerViewComponent implements OnInit, OnDestroy {
 
   onResize($event: ResizeEvent) {
     if ($event.rectangle.width >= 250) {
+      this.filterWidth = $event.rectangle.width;
       this.detailWidth = (this.pageWidth - $event.rectangle.width - 10);
       this.fieldWidth = $event.rectangle.width + 'px';
     }

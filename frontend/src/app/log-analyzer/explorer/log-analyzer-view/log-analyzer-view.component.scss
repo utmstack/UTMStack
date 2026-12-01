@@ -3,7 +3,9 @@
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
+  min-width: 0;
   height: 100%;
+  overflow: hidden;
 }
 
 
@@ -14,6 +16,15 @@
 
 .field-view {
   height: 100%;
+  flex-shrink: 0;
+}
+
+.log-split-container,
+.log-table-pane,
+.log-table-column {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 app-log-analyzer-field {
@@ -52,7 +63,9 @@ app-log-analyzer-field {
 }
 
 .container-elements {
+  flex: 1 1 auto;
   min-height: 0;
+  overflow: hidden;
 }
 
 .log-analyzer-actions {
