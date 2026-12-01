@@ -169,7 +169,7 @@ func initModules(db *gorm.DB, events *eventstore.Store, cfg *config) *modules {
 		eventReader = events
 	}
 	dashboardsMod := dashboards.NewModule(db, eventReader)
-	servefileMod := servefile.NewModule(db, cfg.encryptionKey, cfg.serveFileDir)
+	servefileMod := servefile.NewModule(db, cfg.encryptionKey, cfg.uploadDir)
 	loganalyzerMod := loganalyzer.NewModule(db, events)
 
 	userRepo := iam_repository.NewUserRepository(db)
@@ -249,7 +249,7 @@ func initModules(db *gorm.DB, events *eventstore.Store, cfg *config) *modules {
 	}
 	rulesUserDir := filepath.Join(env.String(ep_repository.RulesDirEnv, ep_repository.DefaultRulesDir, false), ep_repository.UserSubdir)
 	pipelinesUserDir := filepath.Join(env.String(ep_repository.PipelinesDirEnv, ep_repository.DefaultPipelinesDir, false), ep_repository.UserSubdir)
-	serveFileDir := cfg.serveFileDir
+	serveFileDir := cfg.uploadDir
 	extraPurgers = append(extraPurgers,
 		func(_ context.Context, id uuid.UUID) error {
 			return os.RemoveAll(filepath.Join(rulesUserDir, id.String()))
