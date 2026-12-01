@@ -164,14 +164,18 @@ export class ComplianceResultViewComponent implements OnInit, OnDestroy {
     }
   }
   public exportToPdf() {
+    if (!this.reportId) {
+      this.utmToastService.showError('Error', 'No compliance report selected to export.');
+      return;
+    }
     filtersToStringParam(this.filtersValues).then(queryParams => {
       this.spinner.show('buildPrintPDF');
       const params = queryParams !== '' ? '?' + queryParams : '';
-      const url = '/dashboard/export-compliance/' + this.reportId +  params;
-      const fileName = this.report.associatedDashboard.name.replace(/ /g, '_');
+      const url = '/dashboard/export-compliance/' + this.reportId + params;
+      const fileName = (this.report?.associatedDashboard?.name || 'Compliance_Report').replace(/ /g, '_');
       this.exportPdfService.getPdf(url, fileName, 'PDF_TYPE_TOKEN').subscribe(response => {
         this.spinner.hide('buildPrintPDF').then(() =>
-          this.exportPdfService.handlePdfResponse(response));
+          this.exportPdfService.handlePdfResponse(response, fileName));
       }, error => {
         this.spinner.hide('buildPrintPDF').then(() =>
           this.utmToastService.showError('Error', 'An error occurred while creating a PDF.'));

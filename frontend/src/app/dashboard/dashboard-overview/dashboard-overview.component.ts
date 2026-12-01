@@ -223,7 +223,7 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
       subscribe(response => {
         this.spinner.hide('buildPrintPDF').then(() => {
           this.pdfExport = false;
-          this.exportPdfService.handlePdfResponse(response);
+          this.exportPdfService.handlePdfResponse(response, 'Dashboard_Overview');
         });
       }, error => {
         this.spinner.hide('buildPrintPDF').then(() => {

@@ -1,7 +1,7 @@
 import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import {SERVER_API_URL} from '../../../app.constants';
+import { SERVER_API_URL } from '../../../app.constants';
 
 @Injectable({
   providedIn: 'root'
@@ -22,34 +22,60 @@ export class ExportPdfService {
     });
   }
 
-  handlePdfResponse(response: any): void {
-    const blob = new Blob([response.body], { type: 'application/pdf' });
-    const url = window.URL.createObjectURL(blob);
-    this.printBlob(url)
+  handlePdfResponse(response: HttpResponse<Blob> | Blob | any, filename?: string): void {
+    const body = response instanceof Blob ? response : response?.body;
+    if (!body || (body instanceof Blob && body.size === 0)) {
+      return;
+    }
+
+    const blob = body instanceof Blob && body.type === 'application/pdf'
+      ? body
+      : new Blob([body], { type: 'application/pdf' });
+    const resolvedFilename = this.resolveFilename(response, filename);
+    this.downloadBlob(blob, resolvedFilename);
   }
 
- printBlob(blobUrl) {
-  const iframe = document.createElement('iframe');
+  private downloadBlob(blob: Blob, filename: string): void {
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.style.display = 'none';
 
-  iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
-  iframe.style.border = 'none';
-
-  iframe.src = blobUrl;
-
-  document.body.appendChild(iframe);
-
-  iframe.onload = function() {
-    iframe.contentWindow.focus();
-    iframe.contentWindow.print();
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
 
     setTimeout(() => {
-      document.body.removeChild(iframe);
-    }, 1000);   };
-}
+      window.URL.revokeObjectURL(url);
+    }, 60000);
+  }
 
+  private resolveFilename(response: any, fallbackFilename?: string): string {
+    const headerValue: string | null = response?.headers?.get?.('content-disposition')
+      ?? response?.headers?.get?.('Content-Disposition')
+      ?? null;
+    let rawName = fallbackFilename?.trim() || '';
 
+    if (!rawName && headerValue) {
+      const utf8Match = /filename\*\s*=\s*UTF-8''([^;\r\n]+)/i.exec(headerValue);
+      if (utf8Match && utf8Match[1]) {
+        try {
+          rawName = decodeURIComponent(utf8Match[1].trim());
+        } catch {
+          rawName = utf8Match[1].trim();
+        }
+      } else {
+        const quotedMatch = /filename\s*=\s*"([^"\r\n]+)"/i.exec(headerValue);
+        const plainMatch = /filename\s*=\s*([^;\r\n]+)/i.exec(headerValue);
+        rawName = (quotedMatch?.[1] ?? plainMatch?.[1] ?? '').trim();
+      }
+    }
+
+    const sanitized = rawName
+      .replace(/[\\/:*?"<>|\r\n]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    const baseName = sanitized || 'report';
+    return /\.pdf$/i.test(baseName) ? baseName : `${baseName}.pdf`;
+  }
 }
