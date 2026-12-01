@@ -272,6 +272,7 @@ func (c *Compose) Populate(conf *config.Config, stack *StackConfig) error {
 	epMem := stack.ServiceResources["event-processor"].AssignedMemory
 	if stack.OpenSearchEnabled {
 		osMem := system.GetOddValue(stack.ServiceResources["opensearch"].AssignedMemory)
+		osName := stack.OpenSearchServiceName
 		c.Services["node1"] = Service{
 			Image: utils.PointerOf[string]("ghcr.io/utmstack/utmstack/opensearch:latest"),
 			Volumes: []string{
@@ -281,9 +282,9 @@ func (c *Compose) Populate(conf *config.Config, stack *StackConfig) error {
 			},
 			Environment: []string{
 				"cluster.name=utmstack",
-				"node.name=node1",
-				"discovery.seed_hosts=node1",
-				"cluster.initial_master_nodes=node1",
+				"node.name=" + osName,
+				"discovery.seed_hosts=" + osName,
+				"cluster.initial_master_nodes=" + osName,
 				"bootstrap.memory_lock=false",
 				"OPENSEARCH_INITIAL_ADMIN_PASSWORD=" + conf.OpenSearchPassword,
 				"JAVA_HOME=/usr/share/opensearch/jdk",

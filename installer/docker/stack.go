@@ -15,23 +15,24 @@ import (
 )
 
 type StackConfig struct {
-	FrontEndNginx       string
-	ServiceResources    map[string]*system.ServiceConfig
-	Threads             int
-	ClickHouseData      string
-	ClickHouseSchema    string
-	ClickHouseConf      string
-	ClickHouseConfigD   string
-	ClickHouseCold      string
-	NATSData            string
-	ValkeyData          string
-	ESData              string
-	ESBackups           string
-	OpenSearchEnabled   bool
-	Cert                string
-	EventsEngineWorkdir string
-	LocksDir            string
-	ShmFolder           string
+	FrontEndNginx         string
+	ServiceResources      map[string]*system.ServiceConfig
+	Threads               int
+	ClickHouseData        string
+	ClickHouseSchema      string
+	ClickHouseConf        string
+	ClickHouseConfigD     string
+	ClickHouseCold        string
+	NATSData              string
+	ValkeyData            string
+	ESData                string
+	ESBackups             string
+	OpenSearchEnabled     bool
+	OpenSearchServiceName string
+	Cert                  string
+	EventsEngineWorkdir   string
+	LocksDir              string
+	ShmFolder             string
 }
 
 var (
@@ -75,10 +76,27 @@ func GetStackConfig() *StackConfig {
 		stackConfig.ClickHouseCold = utils.MakeDir(0777, cnf.DataDir, "clickhouse", "cold")
 		stackConfig.NATSData = utils.MakeDir(0777, cnf.DataDir, "nats")
 		stackConfig.ValkeyData = utils.MakeDir(0777, cnf.DataDir, "valkey")
-		// Opensearch only exists when a prior install ran one; then its data dirs
-		// and password come from the config that wrote them.
-		if cnf.OpenSearchPassword != "" {
+		// Detect a running opensearch container (from a prior/legacy install) and
+		// keep it alive on update. Detection runs before StackUP prunes anything.
+		if info, err := DetectOpenSearchInfo(); err == nil && info != nil {
+			if cnf.OpenSearchPassword == "" {
+				cnf.OpenSearchPassword = info.Password
+			}
+			if cnf.OpenSearchServiceName == "" {
+				cnf.OpenSearchServiceName = info.ServiceName
+				if err := cnf.Set(); err != nil {
+					fmt.Printf("warning: could not persist opensearch detection: %v\n", err)
+				}
+			}
+		}
+		// Opensearch exists when we detected a running container or the config
+		// already carries it; then its data dirs live on the host.
+		if cnf.OpenSearchPassword != "" || cnf.OpenSearchServiceName != "" {
 			stackConfig.OpenSearchEnabled = true
+			stackConfig.OpenSearchServiceName = cnf.OpenSearchServiceName
+			if stackConfig.OpenSearchServiceName == "" {
+				stackConfig.OpenSearchServiceName = "node1"
+			}
 			stackConfig.ESData = utils.MakeDir(0777, cnf.DataDir, "opensearch", "data")
 			stackConfig.ESBackups = utils.MakeDir(0777, cnf.DataDir, "opensearch", "backups")
 		}
