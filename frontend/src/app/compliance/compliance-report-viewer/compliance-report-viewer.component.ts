@@ -152,19 +152,19 @@ export class ComplianceReportViewerComponent implements OnInit,  OnDestroy {
   }
 
   exportToPdf() {
-
-    if(this.action=='reports'){
-        this.compilanceRep.exportToPdf()
-        return
+    if (this.action === 'reports') {
+      this.compilanceRep.exportToPdf();
+      return;
     }
-
 
     this.spinner.show('buildPrintPDF');
     const url = this.getUrl();
-    const fileName = this.report ? this.report.associatedDashboard.name.replace(/ /g, '_') : 'Reports';
+    const fileName = this.report?.associatedDashboard?.name
+      ? this.report.associatedDashboard.name.replace(/ /g, '_')
+      : (this.standard?.standardName ? this.standard.standardName.replace(/ /g, '_') : 'Reports');
     this.exportPdfService.getPdf(url, fileName, 'PDF_TYPE_TOKEN').subscribe(response => {
       this.spinner.hide('buildPrintPDF').then(() =>
-        this.exportPdfService.handlePdfResponse(response));
+        this.exportPdfService.handlePdfResponse(response, fileName));
     }, error => {
       this.spinner.hide('buildPrintPDF').then(() =>
         this.toastService.showError('Error', 'An error occurred while creating a PDF.'));

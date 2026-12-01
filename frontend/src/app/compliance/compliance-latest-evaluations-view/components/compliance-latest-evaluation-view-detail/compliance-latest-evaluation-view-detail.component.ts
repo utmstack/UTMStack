@@ -31,10 +31,10 @@ export class ComplianceLatestEvaluationViewDetailComponent implements OnInit {
   exportToPdf() {
     this.spinner.show('buildPrintPDF');
     const url = '/compliance/evaluation-detail-print-view/' + this.control.id;
-    const fileName = this.control.controlName.replace(/ /g, '_');
+    const fileName = (this.control?.controlName || 'Compliance_Evaluation').replace(/ /g, '_');
     this.exportPdfService.getPdf(url, fileName, 'PDF_TYPE_TOKEN').subscribe(response => {
       this.spinner.hide('buildPrintPDF').then(() =>
-        this.exportPdfService.handlePdfResponse(response));
+        this.exportPdfService.handlePdfResponse(response, fileName));
     }, error => {
       this.spinner.hide('buildPrintPDF').then(() =>
         this.toastService.showError('Error', 'An error occurred while creating a PDF.'));

@@ -123,10 +123,10 @@ export class ComplianceReportDetailComponent implements OnInit {
   exportToPdf() {
     this.spinner.show('buildPrintPDF');
     const url = '/dashboard/export-compliance/' + this.report.id;
-    const fileName = this.report.associatedDashboard.name.replace(/ /g, '_');
+    const fileName = (this.report?.associatedDashboard?.name || 'Compliance_Report').replace(/ /g, '_');
     this.exportPdfService.getPdf(url, fileName, 'PDF_TYPE_TOKEN').subscribe(response => {
       this.spinner.hide('buildPrintPDF').then(() =>
-        this.exportPdfService.handlePdfResponse(response));
+        this.exportPdfService.handlePdfResponse(response, fileName));
     }, error => {
       this.spinner.hide('buildPrintPDF').then(() =>
         this.toastService.showError('Error', 'An error occurred while creating a PDF.'));

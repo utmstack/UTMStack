@@ -154,7 +154,7 @@ export class DashboardRenderComponent implements OnInit, OnDestroy, AfterViewIni
 
       this.exportPdfService.getPdf(url, this.dashboard.name, 'PDF_TYPE_TOKEN').subscribe(response => {
         this.spinner.hide('buildPrintPDF').then(() =>
-          this.exportPdfService.handlePdfResponse(response));
+          this.exportPdfService.handlePdfResponse(response, this.dashboard.name));
       }, error => {
         this.spinner.hide('buildPrintPDF');
         console.error('Error downloading PDF:', error);
