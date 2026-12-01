@@ -57,7 +57,6 @@ type storageLayout struct {
 type FieldMap = map[string]map[string]any
 
 type storageSecond struct {
-	TimeRemap       string `yaml:"timeRemap"`
 	StorageEngine   `yaml:",inline"`
 	Cutover         string   `yaml:"cutover"`
 	Expires         string   `yaml:"expires"`
@@ -93,37 +92,36 @@ func buildStorageConfig(password string, secondary *osSecondaryInfo) storageYAML
 	if secondary != nil {
 		now := time.Now().UTC()
 		cfg.Secondary = &storageSecond{
-			TimeRemap: "2006-01-02 15:04:05.000", // configured clickhouse schema
 			StorageEngine: StorageEngine{
 				Engine: "opensearch",
 				OpenSearch: &storageOS{
 					URLs:              []string{"https://" + secondary.URL},
-					KeywordFields:     []string{"dataType","id","name", "dataSource",},
+					KeywordFields:     []string{"dataType", "id", "name", "dataSource"},
 					Username:          secondary.Username,
 					Password:          secondary.Password,
 					TenantField:       "tenantId",
 					TimestampField:    "@timestamp",
 					RetentionPolicyID: "utmstack-logs-retention",
-					Layout:            map[string]storageLayout{"logs": {Prefix: "v11-log", IncludeDataType: true},"alerts": {Prefix: "v11-alert", DateFormat: "2006-01-02"}},
-		},
+					Layout:            map[string]storageLayout{"logs": {Prefix: "v11-log", IncludeDataType: true}, "alerts": {Prefix: "v11-alert", DateFormat: "2006-01-02"}},
+				},
 			},
-			FieldValueMaps:  FieldMap{
+			FieldValueMaps: FieldMap{
 				"satus": map[string]any{
-					 "Automatic review": "1",
-					 "Open": "2",
-					 "In review": "3",
-					 "Completed": "5",
+					"Automatic review": "1",
+					"Open":             "2",
+					"In review":        "3",
+					"Completed":        "5",
 				},
 				"severity": map[string]any{
-					"high": "3",
+					"high":   "3",
 					"medium": "2",
-					"low": "1",
+					"low":    "1",
 				},
 			},
 			Cutover:         now.Format(time.RFC3339),
 			Expires:         now.Add(90 * 24 * time.Hour).Format(time.RFC3339),
 			Tenant:          "ce66672c-e36d-4761-a8c8-90058fee1a24",
-			Datasets:        []string{"logs","alerts"},
+			Datasets:        []string{"logs", "alerts"},
 			TolerateFailure: false,
 		}
 	}

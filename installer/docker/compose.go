@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/utmstack/UTMStack/installer/config"
+	"github.com/utmstack/UTMStack/installer/system"
 	"github.com/utmstack/UTMStack/installer/utils"
 	"gopkg.in/yaml.v3"
 )
@@ -53,7 +54,8 @@ type Res struct {
 }
 
 type Resources struct {
-	Limits *Res `yaml:"limits,omitempty"`
+	Limits       *Res `yaml:"limits,omitempty"`
+	Reservations *Res `yaml:"reservations,omitempty"`
 }
 
 type Service struct {
@@ -268,6 +270,44 @@ func (c *Compose) Populate(conf *config.Config, stack *StackConfig) error {
 	}
 
 	epMem := stack.ServiceResources["event-processor"].AssignedMemory
+	if stack.OpenSearchEnabled {
+		osMem := system.GetOddValue(stack.ServiceResources["opensearch"].AssignedMemory)
+		c.Services["node1"] = Service{
+			Image: utils.PointerOf[string]("ghcr.io/utmstack/utmstack/opensearch:latest"),
+			Volumes: []string{
+				stack.ESData + ":/usr/share/opensearch/data",
+				stack.ESBackups + ":/usr/share/opensearch/backups",
+				stack.Cert + ":/usr/share/opensearch/config/certificates:ro",
+			},
+			Environment: []string{
+				"cluster.name=utmstack",
+				"node.name=node1",
+				"discovery.seed_hosts=node1",
+				"cluster.initial_master_nodes=node1",
+				"bootstrap.memory_lock=false",
+				"OPENSEARCH_INITIAL_ADMIN_PASSWORD=" + conf.OpenSearchPassword,
+				"JAVA_HOME=/usr/share/opensearch/jdk",
+				"action.auto_create_index=true",
+				"compatibility.override_main_response_version=true",
+				"path.repo=/usr/share/opensearch",
+				fmt.Sprintf("OPENSEARCH_JAVA_OPTS=-Xms%dm -Xmx%dm", osMem/2, osMem/2),
+				"network.host=0.0.0.0",
+			},
+			Logging: &dLogging,
+			Deploy: &Deploy{
+				Placement: &pManager,
+				Resources: &Resources{
+					Limits: &Res{
+						Memory: utils.PointerOf[string](fmt.Sprintf("%vM", osMem)),
+					},
+					Reservations: &Res{
+						Memory: utils.PointerOf[string](fmt.Sprintf("%vM", osMem/2)),
+					},
+				},
+			},
+		}
+	}
+
 	c.Services["event-processor-worker"] = Service{
 		Image: utils.PointerOf[string]("ghcr.io/utmstack/utmstack/eventprocessor:${UTMSTACK_TAG}"),
 		DependsOn: utils.Mode(conf.ServerType, map[string]any{

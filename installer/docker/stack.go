@@ -25,6 +25,9 @@ type StackConfig struct {
 	ClickHouseCold      string
 	NATSData            string
 	ValkeyData          string
+	ESData              string
+	ESBackups           string
+	OpenSearchEnabled   bool
 	Cert                string
 	EventsEngineWorkdir string
 	LocksDir            string
@@ -72,6 +75,13 @@ func GetStackConfig() *StackConfig {
 		stackConfig.ClickHouseCold = utils.MakeDir(0777, cnf.DataDir, "clickhouse", "cold")
 		stackConfig.NATSData = utils.MakeDir(0777, cnf.DataDir, "nats")
 		stackConfig.ValkeyData = utils.MakeDir(0777, cnf.DataDir, "valkey")
+		// Opensearch only exists when a prior install ran one; then its data dirs
+		// and password come from the config that wrote them.
+		if cnf.OpenSearchPassword != "" {
+			stackConfig.OpenSearchEnabled = true
+			stackConfig.ESData = utils.MakeDir(0777, cnf.DataDir, "opensearch", "data")
+			stackConfig.ESBackups = utils.MakeDir(0777, cnf.DataDir, "opensearch", "backups")
+		}
 		stackConfig.LocksDir = utils.MakeDir(0777, cnf.DataDir, "locks")
 		stackConfig.ShmFolder = utils.MakeDir(0777, cnf.DataDir, "tmpfs")
 
@@ -90,6 +100,10 @@ func GetStackConfig() *StackConfig {
 
 		for _, name := range Integrations {
 			Services = append(Services, system.ServiceConfig{Name: integrationServiceName(name), Priority: 3, MinMemory: 128, MaxMemory: 1024})
+		}
+
+		if stackConfig.OpenSearchEnabled {
+			Services = append(Services, system.ServiceConfig{Name: "opensearch", Priority: 1, MinMemory: 5120, MaxMemory: 60 * 1024})
 		}
 
 		if rsrcs, ok := loadPersistedMemoryAllocation(); ok {
