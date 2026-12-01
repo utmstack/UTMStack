@@ -3,6 +3,7 @@ import {Component, OnDestroy, OnInit} from '@angular/core';
 
 import {ActivatedRoute, Router} from '@angular/router';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
+import {Subscription} from 'rxjs';
 import {delay} from 'rxjs/operators';
 import {AccountService} from '../../../core/auth/account.service';
 import {User} from '../../../core/user/user.model';
@@ -69,6 +70,7 @@ export class UserMgmtComponent implements OnInit, OnDestroy {
   ];
   searchingUser = false;
   private sortBy: string;
+  private usersSub?: Subscription;
 
   constructor(
     private userService: UserService,
@@ -99,6 +101,7 @@ export class UserMgmtComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.usersSub?.unsubscribe();
     this.routeData.unsubscribe();
   }
 
@@ -122,6 +125,7 @@ export class UserMgmtComponent implements OnInit, OnDestroy {
   }
 
   loadAll() {
+    this.usersSub?.unsubscribe();
     const req: any = {
       page: this.page - 1,
       size: this.itemsPerPage,
@@ -130,7 +134,7 @@ export class UserMgmtComponent implements OnInit, OnDestroy {
     if (this.search && this.search.trim() !== '') {
       req.login = this.search;
     }
-    this.userService
+    this.usersSub = this.userService
       .query(req)
       .subscribe(
         (res: HttpResponse<User[]>) => this.onSuccess(res.body, res.headers),
@@ -189,6 +193,7 @@ export class UserMgmtComponent implements OnInit, OnDestroy {
   }
 
   searchUser($event) {
+    this.usersSub?.unsubscribe();
     this.search = $event;
     this.page = 1;
     this.previousPage = 1;
@@ -200,7 +205,7 @@ export class UserMgmtComponent implements OnInit, OnDestroy {
         sort: this.sortBy
       };
       this.searchingUser = true;
-      this.userService.query(req).pipe(delay(2000)).subscribe(
+      this.usersSub = this.userService.query(req).pipe(delay(2000)).subscribe(
         (res: HttpResponse<User[]>) => this.onSuccess(res.body, res.headers),
         (res: HttpResponse<any>) => {
           this.searchingUser = false;
@@ -208,6 +213,7 @@ export class UserMgmtComponent implements OnInit, OnDestroy {
         }
       );
     } else {
+      this.searchingUser = false;
       this.loadAll();
     }
   }

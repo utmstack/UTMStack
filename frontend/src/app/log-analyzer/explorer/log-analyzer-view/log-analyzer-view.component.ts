@@ -432,7 +432,6 @@ export class LogAnalyzerViewComponent implements OnInit, OnDestroy {
       this.filterWidth = $event.rectangle.width;
       this.detailWidth = (this.pageWidth - $event.rectangle.width - 10);
       this.fieldWidth = $event.rectangle.width + 'px';
-      this.tableWidth = this.pageWidth - this.filterWidth - 51;
     }
   }
 
