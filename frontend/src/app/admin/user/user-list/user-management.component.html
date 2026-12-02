@@ -84,7 +84,7 @@
       </div>
       <div *ngIf="users" class="pt-3 pb-1 border-top bg-white flex-shrink-0">
         <div class="d-flex justify-content-center">
-          <ngb-pagination (pageChange)="loadPage($event)" [(page)]="page" [boundaryLinks]="true"
+          <ngb-pagination [(page)]="page" (pageChange)="loadPage($event)" [boundaryLinks]="true"
                           [collectionSize]="totalItems"
                           [maxSize]="5"
                           [pageSize]="itemsPerPage" [rotate]="true" [size]="'sm'"></ngb-pagination>

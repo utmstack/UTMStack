@@ -131,14 +131,18 @@ export class UserMgmtComponent implements OnInit, OnDestroy {
       size: this.itemsPerPage,
       sort: this.sortBy
     };
-    if (this.search && this.search.trim() !== '') {
-      req.login = this.search;
+    const trimmedSearch = this.search ? this.search.trim() : '';
+    if (trimmedSearch !== '') {
+      req.login = trimmedSearch;
     }
     this.usersSub = this.userService
       .query(req)
       .subscribe(
         (res: HttpResponse<User[]>) => this.onSuccess(res.body, res.headers),
-        (res: HttpResponse<any>) => this.onError(res.body)
+        (res: HttpResponse<any>) => {
+          this.searchingUser = false;
+          this.onError(res.body);
+        }
       );
   }
 
@@ -156,6 +160,7 @@ export class UserMgmtComponent implements OnInit, OnDestroy {
 
   loadPage(page: number) {
     if (page !== this.previousPage) {
+      this.page = page;
       this.previousPage = page;
       this.transition();
     }
@@ -197,9 +202,10 @@ export class UserMgmtComponent implements OnInit, OnDestroy {
     this.search = $event;
     this.page = 1;
     this.previousPage = 1;
-    if (this.search && this.search.trim() !== '') {
+    const trimmedSearch = this.search ? this.search.trim() : '';
+    if (trimmedSearch !== '') {
       const req = {
-        login: this.search,
+        login: trimmedSearch,
         page: 0,
         size: this.itemsPerPage,
         sort: this.sortBy
