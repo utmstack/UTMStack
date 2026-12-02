@@ -31,7 +31,7 @@ require (
 	github.com/threatwinds/go-sdk v1.2.1
 	github.com/tidwall/gjson v1.20.5
 	github.com/utmstack/UTMStack/upgrade v0.0.0
-	github.com/utmstack/go-sdk/v2 v2.1.1
+	github.com/utmstack/go-sdk/v2 v2.1.2-0.20261127151543-425453d7bd06
 	github.com/utmstack/license-manager-sdk v0.1.0
 	golang.org/x/crypto v0.59.0
 	golang.org/x/sys v0.50.0
