@@ -167,12 +167,6 @@ export class UserMgmtComponent implements OnInit, OnDestroy {
   }
 
   transition() {
-    this.router.navigate(['/management/user'], {
-      queryParams: {
-        page: this.page,
-        sort: this.predicate + ',' + (this.reverse ? 'asc' : 'desc')
-      }
-    });
     this.loadAll();
   }
 
