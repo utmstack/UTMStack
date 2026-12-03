@@ -21,6 +21,7 @@ import com.park.utmstack.util.chart_builder.IndexPropertyType;
 import com.park.utmstack.util.exceptions.ApiException;
 import com.park.utmstack.util.exceptions.OpenSearchIndexNotFoundException;
 import com.park.utmstack.util.exceptions.UtmElasticsearchException;
+import com.utmstack.opensearch_connector.enums.HttpMethod;
 import com.utmstack.opensearch_connector.enums.IndexSortableProperty;
 import com.utmstack.opensearch_connector.enums.TermOrder;
 import com.utmstack.opensearch_connector.exceptions.OpenSearchException;
@@ -28,9 +29,16 @@ import com.utmstack.opensearch_connector.types.ElasticCluster;
 import com.utmstack.opensearch_connector.types.IndexSort;
 import com.utmstack.opensearch_connector.types.SearchSqlResponse;
 import com.utmstack.opensearch_connector.types.SqlQueryRequest;
+import jakarta.json.Json;
+import jakarta.json.JsonObject;
+import jakarta.json.JsonReader;
+import jakarta.json.JsonValue;
 import lombok.extern.slf4j.Slf4j;
+import okhttp3.Response;
 import org.opensearch.client.opensearch._types.FieldValue;
 import org.opensearch.client.opensearch._types.SortOrder;
+import org.opensearch.client.opensearch._types.aggregations.MaxAggregate;
+import org.opensearch.client.opensearch._types.aggregations.TermsAggregationExecutionHint;
 import org.opensearch.client.opensearch._types.query_dsl.Query;
 import org.opensearch.client.opensearch.cat.indices.IndicesRecord;
 import org.opensearch.client.opensearch.core.*;
@@ -45,14 +53,17 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
 import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 
+import java.io.StringReader;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import java.util.stream.Collectors;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 /**
  * @author Leonardo M. López
@@ -61,7 +72,14 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 public class ElasticsearchService {
     private static final String CLASSNAME = "ElasticsearchService";
+    static final int ECHO_BATCH_SIZE = 100;
+    static final int MAX_INDICES_PER_REQUEST = 50;
+    private static final String KEYWORD_SUFFIX = ".keyword";
+    private static final long FIELD_MAPPING_CACHE_TTL_MS = TimeUnit.SECONDS.toMillis(60);
+    private static final int FIELD_MAPPING_CACHE_MAX_ENTRIES = 256;
+
     private final Logger log = LoggerFactory.getLogger(ElasticsearchService.class);
+    private final ConcurrentHashMap<String, CachedMappingTargets> fieldTargetsCache = new ConcurrentHashMap<>();
     private final ApplicationEventService eventService;
     private final UserRepository userRepository;
     private final MailService mailService;
@@ -101,8 +119,7 @@ public class ElasticsearchService {
             String field = keyword != null && keyword.startsWith("event.")
                     ? "utm." + keyword.substring("event.".length())
                     : keyword;
-            return new ArrayList<>(client.getClient().getFieldValues(field, indexPattern,
-                    null, 10000, TermOrder.Count, SortOrder.Desc).keySet());
+            return new ArrayList<>(fetchAggregatedFieldValues(field, indexPattern, null, 10000, true, false).keySet());
         } catch (Exception e) {
             // This endpoint only feeds value suggestions; a field that isn't
             // aggregatable in some generation should yield no suggestions, not
@@ -125,11 +142,54 @@ public class ElasticsearchService {
                                                      boolean orderByCount, boolean sortAsc) {
         final String ctx = CLASSNAME + ".getFieldValuesWithCount";
         try {
-            return client.getClient().getFieldValues(field, index, SearchUtil.toQuery(filters), top,
-                    orderByCount ? TermOrder.Count : TermOrder.Key, sortAsc ? SortOrder.Asc : SortOrder.Desc);
+            return fetchAggregatedFieldValues(field, index, SearchUtil.toQuery(filters), top, orderByCount, sortAsc);
         } catch (Exception e) {
             throw new RuntimeException(ctx + ": " + e.getLocalizedMessage());
         }
+    }
+
+    private Map<String, Long> fetchAggregatedFieldValues(String field, String indexPattern, Query query, Integer top,
+                                                         boolean orderByCount, boolean sortAsc) throws Exception {
+        List<FieldQueryTarget> targets = resolveAggregatableFieldTargets(indexPattern, field);
+        if (targets.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        TermOrder termOrder = orderByCount ? TermOrder.Count : TermOrder.Key;
+        SortOrder sortOrder = sortAsc ? SortOrder.Asc : SortOrder.Desc;
+
+        if (targets.size() == 1) {
+            FieldQueryTarget target = targets.get(0);
+            return executeGetFieldValues(target.field(), String.join(",", target.indices()), query, top, termOrder, sortOrder);
+        }
+
+        Map<String, Long> merged = new HashMap<>();
+        for (FieldQueryTarget target : targets) {
+            Map<String, Long> partial = executeGetFieldValues(
+                    target.field(), String.join(",", target.indices()), query, top, termOrder, sortOrder);
+            if (partial != null) {
+                partial.forEach((k, v) -> merged.merge(k, v, Long::sum));
+            }
+        }
+
+        Comparator<Map.Entry<String, Long>> comparator = orderByCount
+                ? Map.Entry.<String, Long>comparingByValue().thenComparing(Map.Entry.comparingByKey())
+                : Map.Entry.comparingByKey();
+        if (!sortAsc) {
+            comparator = comparator.reversed();
+        }
+
+        int limit = (top != null && top > 0) ? top : merged.size();
+        Map<String, Long> sorted = new LinkedHashMap<>();
+        merged.entrySet().stream()
+                .sorted(comparator)
+                .limit(limit)
+                .forEach(e -> sorted.put(e.getKey(), e.getValue()));
+        return sorted;
+    }
+
+    Map<String, Long> executeGetFieldValues(String field, String index, Query query, Integer top,
+                                            TermOrder termOrder, SortOrder sortOrder) throws Exception {
+        return client.execute(c -> c.getFieldValues(field, index, query, top, termOrder, sortOrder));
     }
 
     /**
@@ -465,10 +525,29 @@ public class ElasticsearchService {
         }
     }
 
+    record FieldQueryTarget(List<String> indices, String field) {}
+
+    private record CachedMappingTargets(List<FieldQueryTarget> targets, long expiresAtMs) {}
+
+    private static final class EchoAccumulator {
+        long count = 0L;
+        long maxEpochMs = Long.MIN_VALUE;
+        String maxTimestamp;
+    }
+
     /**
-     * Returns, in a single request, the echo count and latest echo document for each of the
-     * given parent ids. A parent with no children is simply absent from the returned map.
-     * Each entry is a Map with keys: hasChildren (boolean), echoes (long), last_echo (Map, only when >0).
+     * Returns the echo count and latest echo timestamp for each of the given parent ids.
+     * A parent with no children is simply absent from the returned map.
+     * Each entry is a Map with keys: hasChildren (boolean), echoes (long),
+     * and last_echo (Map containing "@timestamp", only when >0 and a timestamp is present).
+     *
+     * <p>Uses a doc_values-only {@code max(@timestamp)} metric under a {@code map}-executed
+     * {@code terms} aggregation in bounded batches instead of {@code top_hits} / default
+     * {@code global_ordinals}, avoiding full {@code _source} buffering (embedded {@code events[]}
+     * arrays) and high-cardinality fielddata allocation that trip OpenSearch circuit breakers on
+     * instances with many alerts and echoes. Also resolves {@code parentId} (canonical keyword
+     * mapping) vs {@code parentId.keyword} (legacy dynamic text mapping) per index so fresh,
+     * legacy, and mixed upgraded clusters all report accurate echo counts.
      */
     public Map<String, Map<String, Object>> getEchoesByParentIds(List<String> parentIds, String indexPattern) {
         final String ctx = CLASSNAME + ".getEchoesByParentIds";
@@ -476,45 +555,80 @@ public class ElasticsearchService {
             Map<String, Map<String, Object>> out = new HashMap<>();
             if (CollectionUtils.isEmpty(parentIds)) return out;
 
-            SearchRequest request = new SearchRequest.Builder()
-                    .index(indexPattern)
-                    .query(q -> q.terms(t -> t
-                            .field(Constants.alertParentIdKeyword)
-                            .terms(tf -> tf.value(parentIds.stream().map(FieldValue::of).collect(Collectors.toList())))))
-                    .size(0)
-                    .aggregations("by_parent", agg -> agg
-                            .terms(t -> t.field(Constants.alertParentIdKeyword).size(parentIds.size()))
-                            .aggregations("latest", th -> th.topHits(t -> t
-                                    .size(1)
-                                    .sort(s -> s.field(f -> f.field("@timestamp").order(SortOrder.Desc))))))
-                    .build();
+            List<String> uniqueIds = parentIds.stream()
+                    .filter(StringUtils::hasText)
+                    .distinct()
+                    .collect(Collectors.toList());
+            if (uniqueIds.isEmpty()) return out;
 
-            SearchResponse<Map> response = search(request, Map.class);
-            var aggs = response.aggregations();
-            if (aggs == null || !aggs.containsKey("by_parent")) return out;
-            var byParent = aggs.get("by_parent").sterms();
-            if (byParent == null) return out;
+            List<FieldQueryTarget> targets = resolveAggregatableFieldTargets(indexPattern, Constants.alertParentIdKeyword);
+            if (targets.isEmpty()) return out;
 
-            for (var bucket : byParent.buckets().array()) {
-                Map<String, Object> entry = new HashMap<>();
-                entry.put("hasChildren", bucket.docCount() > 0);
-                entry.put("echoes", bucket.docCount());
-                var latestAgg = bucket.aggregations().get("latest");
-                if (latestAgg != null) {
-                    var topHits = latestAgg.topHits();
-                    if (topHits != null && !topHits.hits().hits().isEmpty()) {
-                        var src = topHits.hits().hits().get(0).source();
-                        // Convert the echo source to plain Java (String/Number/Boolean/
-                        // List/Map/null). src.to(Map.class) yields a Map whose values are
-                        // jakarta.json value objects (JsonStringValue etc.), which Jackson
-                        // serializes as {"chars","string","valueType"} wrappers. The frontend
-                        // then runs last_echo["@timestamp"] | date on an object and logs
-                        // "Unable to convert [object Object] into a date", leaving the
-                        // "Last Echo" column blank (issue #2964).
-                        if (src != null) entry.put("last_echo", toPlainValue(src.toJson()));
+            Map<String, EchoAccumulator> accumulators = new HashMap<>();
+
+            for (FieldQueryTarget target : targets) {
+                for (int start = 0; start < uniqueIds.size(); start += ECHO_BATCH_SIZE) {
+                    List<String> batch = uniqueIds.subList(start, Math.min(start + ECHO_BATCH_SIZE, uniqueIds.size()));
+                    List<FieldValue> batchValues = batch.stream().map(FieldValue::of).collect(Collectors.toList());
+
+                    SearchRequest request = new SearchRequest.Builder()
+                            .index(target.indices())
+                            .ignoreUnavailable(true)
+                            .allowNoIndices(true)
+                            .trackTotalHits(t -> t.enabled(false))
+                            .query(q -> q.terms(t -> t
+                                    .field(target.field())
+                                    .terms(tf -> tf.value(batchValues))))
+                            .size(0)
+                            .aggregations("by_parent", agg -> agg
+                                    .terms(t -> t
+                                            .field(target.field())
+                                            .size(batch.size())
+                                            .executionHint(TermsAggregationExecutionHint.Map))
+                                    .aggregations("latest", m -> m.max(mx -> mx.field(Constants.timestamp))))
+                            .build();
+
+                    SearchResponse<Map> response = search(request, Map.class);
+                    if (response == null) continue;
+                    var aggs = response.aggregations();
+                    if (aggs == null || !aggs.containsKey("by_parent")) continue;
+                    var byParent = aggs.get("by_parent").sterms();
+                    if (byParent == null) continue;
+
+                    for (var bucket : byParent.buckets().array()) {
+                        if (bucket.docCount() <= 0) continue;
+                        EchoAccumulator acc = accumulators.computeIfAbsent(bucket.key(), k -> new EchoAccumulator());
+                        acc.count += bucket.docCount();
+
+                        var latestAgg = bucket.aggregations().get("latest");
+                        if (latestAgg != null && latestAgg.isMax()) {
+                            MaxAggregate latest = latestAgg.max();
+                            double val = latest.value();
+                            if (Double.isFinite(val)) {
+                                long epochMs = (long) val;
+                                if (epochMs > acc.maxEpochMs) {
+                                    acc.maxEpochMs = epochMs;
+                                    String ts = latest.valueAsString();
+                                    acc.maxTimestamp = StringUtils.hasText(ts)
+                                            ? ts
+                                            : Instant.ofEpochMilli(epochMs).toString();
+                                }
+                            }
+                        }
                     }
                 }
-                out.put(bucket.key(), entry);
+            }
+
+            for (Map.Entry<String, EchoAccumulator> e : accumulators.entrySet()) {
+                EchoAccumulator acc = e.getValue();
+                if (acc.count <= 0) continue;
+                Map<String, Object> entry = new HashMap<>();
+                entry.put("hasChildren", true);
+                entry.put("echoes", acc.count);
+                if (acc.maxTimestamp != null) {
+                    entry.put("last_echo", Map.of(Constants.timestamp, acc.maxTimestamp));
+                }
+                out.put(e.getKey(), entry);
             }
             return out;
         } catch (Exception e) {
@@ -522,37 +636,154 @@ public class ElasticsearchService {
         }
     }
 
-    /**
-     * Recursively converts a {@link jakarta.json.JsonValue} tree into plain Java
-     * types (String, Long/Double, Boolean, List, Map, null) so that Jackson can
-     * serialize it directly instead of as a wrapper object. Used for the alert
-     * "last_echo" payload (issue #2964).
-     */
-    private static Object toPlainValue(jakarta.json.JsonValue v) {
-        if (v == null || v.getValueType() == jakarta.json.JsonValue.ValueType.NULL) return null;
-        switch (v.getValueType()) {
-            case STRING:
-                return ((jakarta.json.JsonString) v).getString();
-            case NUMBER:
-                jakarta.json.JsonNumber n = (jakarta.json.JsonNumber) v;
-                return n.isIntegral() ? (Object) n.longValue() : (Object) n.bigDecimalValue();
-            case TRUE:
-            case FALSE:
-                return v.getValueType() == jakarta.json.JsonValue.ValueType.TRUE;
-            case OBJECT: {
-                jakarta.json.JsonObject o = (jakarta.json.JsonObject) v;
-                Map<String, Object> m = new LinkedHashMap<>();
-                for (Map.Entry<String, jakarta.json.JsonValue> e : o.entrySet()) m.put(e.getKey(), toPlainValue(e.getValue()));
-                return m;
+    private List<FieldQueryTarget> resolveAggregatableFieldTargets(String indexPattern, String requestedField) {
+        if (!StringUtils.hasText(indexPattern) || !StringUtils.hasText(requestedField)) {
+            return Collections.emptyList();
+        }
+        if (requestedField.startsWith("_")) {
+            return List.of(new FieldQueryTarget(List.of(indexPattern), requestedField));
+        }
+
+        String baseField = requestedField.endsWith(KEYWORD_SUFFIX)
+                ? requestedField.substring(0, requestedField.length() - KEYWORD_SUFFIX.length())
+                : requestedField;
+        String cacheKey = indexPattern + "\0" + requestedField;
+
+        long nowMs = System.currentTimeMillis();
+        CachedMappingTargets cached = fieldTargetsCache.get(cacheKey);
+        if (cached != null && nowMs < cached.expiresAtMs()) {
+            return cached.targets();
+        }
+
+        String mappingJson = fetchFieldMappingJson(indexPattern, baseField);
+        if (mappingJson == null) {
+            return List.of(new FieldQueryTarget(List.of(indexPattern), requestedField));
+        }
+
+        List<FieldQueryTarget> resolved = parseAggregatableFieldTargets(indexPattern, requestedField, baseField, mappingJson);
+        if (fieldTargetsCache.size() >= FIELD_MAPPING_CACHE_MAX_ENTRIES) {
+            fieldTargetsCache.clear();
+        }
+        fieldTargetsCache.put(cacheKey, new CachedMappingTargets(resolved, nowMs + FIELD_MAPPING_CACHE_TTL_MS));
+        return resolved;
+    }
+
+    String fetchFieldMappingJson(String indexPattern, String baseField) {
+        if (!isSafePathSegment(indexPattern) || !isSafePathSegment(baseField)) {
+            return null;
+        }
+        try {
+            return client.execute(c -> {
+                if (c == null) return null;
+                try (Response resp = c.executeHttpRequest(
+                        "/" + indexPattern + "/_mapping/field/" + baseField + "," + baseField + KEYWORD_SUFFIX,
+                        Map.of("ignore_unavailable", "true", "allow_no_indices", "true"),
+                        null,
+                        HttpMethod.GET)) {
+                    if (resp == null || !resp.isSuccessful() || resp.body() == null) {
+                        return null;
+                    }
+                    return resp.body().string();
+                }
+            });
+        } catch (Exception e) {
+            log.debug("{}: field mapping lookup unavailable for {} ({}): {}", CLASSNAME, indexPattern, baseField, e.getMessage());
+            return null;
+        }
+    }
+
+    private static boolean isSafePathSegment(String value) {
+        return StringUtils.hasText(value)
+                && !value.contains("/")
+                && !value.contains("?")
+                && !value.contains("#")
+                && !value.contains("..")
+                && value.chars().noneMatch(Character::isWhitespace);
+    }
+
+    static List<FieldQueryTarget> parseAggregatableFieldTargets(String indexPattern, String requestedField,
+                                                                String baseField, String mappingJson) {
+        String dotKeywordField = baseField + KEYWORD_SUFFIX;
+        String baseLeaf = baseField.contains(".")
+                ? baseField.substring(baseField.lastIndexOf('.') + 1)
+                : baseField;
+        boolean preferDotKeyword = requestedField.endsWith(KEYWORD_SUFFIX);
+
+        List<String> bareIndices = new ArrayList<>();
+        List<String> dotKeywordIndices = new ArrayList<>();
+
+        try (JsonReader reader = Json.createReader(new StringReader(mappingJson))) {
+            JsonObject root = reader.readObject();
+            for (Map.Entry<String, JsonValue> entry : root.entrySet()) {
+                if (entry.getValue().getValueType() != JsonValue.ValueType.OBJECT) continue;
+                JsonObject indexObj = entry.getValue().asJsonObject();
+                JsonValue mappingsVal = indexObj.get("mappings");
+                if (mappingsVal == null || mappingsVal.getValueType() != JsonValue.ValueType.OBJECT) continue;
+                JsonObject mappings = mappingsVal.asJsonObject();
+
+                boolean hasDotKeyword = mappings.containsKey(dotKeywordField);
+                boolean baseAggregatable = false;
+
+                JsonValue baseVal = mappings.get(baseField);
+                if (baseVal != null && baseVal.getValueType() == JsonValue.ValueType.OBJECT) {
+                    JsonValue innerMappingVal = baseVal.asJsonObject().get("mapping");
+                    if (innerMappingVal != null && innerMappingVal.getValueType() == JsonValue.ValueType.OBJECT) {
+                        JsonObject innerMapping = innerMappingVal.asJsonObject();
+                        JsonValue fieldDefVal = innerMapping.containsKey(baseLeaf)
+                                ? innerMapping.get(baseLeaf)
+                                : innerMapping.get(baseField);
+                        if (fieldDefVal != null && fieldDefVal.getValueType() == JsonValue.ValueType.OBJECT) {
+                            JsonObject fieldDef = fieldDefVal.asJsonObject();
+                            String type = fieldDef.getString("type", "");
+                            if ("text".equals(type)) {
+                                if (fieldDef.containsKey("fields")
+                                        && fieldDef.get("fields").getValueType() == JsonValue.ValueType.OBJECT
+                                        && fieldDef.getJsonObject("fields").containsKey("keyword")) {
+                                    hasDotKeyword = true;
+                                }
+                            } else if (StringUtils.hasText(type) && !"object".equals(type) && !"nested".equals(type)) {
+                                baseAggregatable = true;
+                            }
+                        }
+                    }
+                }
+
+                if (baseAggregatable && hasDotKeyword) {
+                    if (preferDotKeyword) {
+                        dotKeywordIndices.add(entry.getKey());
+                    } else {
+                        bareIndices.add(entry.getKey());
+                    }
+                } else if (baseAggregatable) {
+                    bareIndices.add(entry.getKey());
+                } else if (hasDotKeyword) {
+                    dotKeywordIndices.add(entry.getKey());
+                }
             }
-            case ARRAY: {
-                jakarta.json.JsonArray a = (jakarta.json.JsonArray) v;
-                List<Object> l = new ArrayList<>(a.size());
-                for (jakarta.json.JsonValue e : a) l.add(toPlainValue(e));
-                return l;
-            }
-            default:
-                return v.toString();
+        } catch (Exception e) {
+            return List.of(new FieldQueryTarget(List.of(indexPattern), requestedField));
+        }
+
+        if (bareIndices.isEmpty() && dotKeywordIndices.isEmpty()) {
+            return Collections.emptyList();
+        }
+        if (!bareIndices.isEmpty() && dotKeywordIndices.isEmpty()) {
+            return List.of(new FieldQueryTarget(List.of(indexPattern), baseField));
+        }
+        if (bareIndices.isEmpty()) {
+            return List.of(new FieldQueryTarget(List.of(indexPattern), dotKeywordField));
+        }
+
+        List<FieldQueryTarget> targets = new ArrayList<>();
+        appendChunkedTargets(targets, bareIndices, baseField);
+        appendChunkedTargets(targets, dotKeywordIndices, dotKeywordField);
+        return targets;
+    }
+
+    private static void appendChunkedTargets(List<FieldQueryTarget> targets, List<String> indices, String field) {
+        for (int i = 0; i < indices.size(); i += MAX_INDICES_PER_REQUEST) {
+            List<String> chunk = List.copyOf(indices.subList(i, Math.min(i + MAX_INDICES_PER_REQUEST, indices.size())));
+            targets.add(new FieldQueryTarget(chunk, field));
         }
     }
 

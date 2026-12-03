@@ -236,13 +236,19 @@ public class ElasticsearchResource {
                             printerRef[0] = UtilCsv.openCsvStream(response, params.getColumns());
                         }
                         if (enrichEchoes) {
+                            List<String> parentIds = batch.stream()
+                                    .map(d -> d.get("id"))
+                                    .filter(Objects::nonNull)
+                                    .map(Object::toString)
+                                    .distinct()
+                                    .collect(Collectors.toList());
+                            Map<String, Map<String, Object>> echoes = elasticsearchService.getEchoesByParentIds(
+                                    parentIds, params.getIndexPattern());
                             for (Map d : batch) {
                                 Object id = d.get("id");
                                 if (id != null) {
-                                    long countEchoes = elasticsearchService.count(
-                                            List.of(new FilterType("parentId", OperatorType.IS, id.toString())),
-                                            params.getIndexPattern());
-                                    d.put("echoes", countEchoes);
+                                    Map<String, Object> echo = echoes.getOrDefault(id.toString(), Map.of());
+                                    d.put("echoes", echo.getOrDefault("echoes", 0L));
                                 }
                             }
                         }

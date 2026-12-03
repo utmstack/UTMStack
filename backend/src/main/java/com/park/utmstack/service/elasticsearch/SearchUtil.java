@@ -539,13 +539,34 @@ public class SearchUtil {
         }
     }
 
+    /**
+     * Canonical v11-alert-* indices map {@code id} and {@code parentId} as bare
+     * {@code keyword}, whereas pre-standardization upgraded indices mapped them
+     * dynamically as {@code text} with a {@code .keyword} subfield. A {@code terms}
+     * query on a bare {@code text} UUID matches zero documents, so dual-match both
+     * the bare field and {@code .keyword} to keep alert status/tag/incident updates
+     * working on canonical, legacy, and mixed upgraded clusters.
+     */
+    private static boolean isDualKeywordAlertIdField(String field) {
+        return Constants.alertIdKeyword.equals(field) || Constants.alertParentIdKeyword.equals(field);
+    }
+
     private static void buildIsOneOfTermsOperator(BoolQuery.Builder bool, FilterType filter) {
         final String ctx = CLASSNAME + ".buildIsOneOfTermsOperator";
         try {
             filter.validate();
             List<FieldValue> termsValues = ((List<?>) filter.getValue()).stream().map(str -> FieldValue.of((String) str))
                 .collect(Collectors.toList());
-            TermsQuery terms = TermsQuery.of(t -> t.field(filter.getField()).terms(q -> q.value(termsValues)));
+            String field = filter.getField();
+            if (isDualKeywordAlertIdField(field) && !field.endsWith(".keyword")) {
+                BoolQuery.Builder dual = new BoolQuery.Builder();
+                dual.minimumShouldMatch("1");
+                dual.should(s -> s.terms(t -> t.field(field).terms(q -> q.value(termsValues))));
+                dual.should(s -> s.terms(t -> t.field(field + ".keyword").terms(q -> q.value(termsValues))));
+                bool.filter(f -> f.bool(dual.build()));
+                return;
+            }
+            TermsQuery terms = TermsQuery.of(t -> t.field(field).terms(q -> q.value(termsValues)));
             bool.filter(f -> f.terms(terms));
         } catch (Exception e) {
             throw new RuntimeException(ctx + ": " + e.getLocalizedMessage());
@@ -584,12 +605,19 @@ public class SearchUtil {
 
     private static void buildIsOneOfOr(BoolQuery.Builder bool, FilterType filter) {
         List<FieldValue> termsValues = ((List<?>) filter.getValue()).stream().map(str -> FieldValue.of((String) str)).toList();
+        String field = filter.getField();
 
         Query termsQuery = Query.of(q -> q.terms(t -> t
-                .field(filter.getField())
+                .field(field)
                 .terms(terms -> terms.value(termsValues))));
-
         bool.should(termsQuery);
+
+        if (isDualKeywordAlertIdField(field) && !field.endsWith(".keyword")) {
+            Query legacyTermsQuery = Query.of(q -> q.terms(t -> t
+                    .field(field + ".keyword")
+                    .terms(terms -> terms.value(termsValues))));
+            bool.should(legacyTermsQuery);
+        }
     }
 
     /**
