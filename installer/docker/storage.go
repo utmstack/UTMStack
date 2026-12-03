@@ -138,6 +138,10 @@ func EnsureStorageConfig(conf *config.Config, withOpenSearchSecondary bool) erro
 		}
 		if found {
 			secondary = info
+		   if info.ServiceName == "" {
+			   info.ServiceName = "node1"
+		   }
+		   info.URL = info.ServiceName + ":9200"
 		}
 	}
 	body, err := yaml.Marshal(buildStorageConfig(conf.Password, secondary))
