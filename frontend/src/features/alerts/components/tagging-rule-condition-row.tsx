@@ -33,7 +33,7 @@ export function TaggingRuleConditionRow({
       >
         {RULE_FIELDS.map((f) => (
           <option key={f.field} value={f.field}>
-            {f.label}
+            {t(`taggingRules.fields.${f.key}`, { defaultValue: f.label })}
           </option>
         ))}
       </select>

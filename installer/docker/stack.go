@@ -15,20 +15,24 @@ import (
 )
 
 type StackConfig struct {
-	FrontEndNginx       string
-	ServiceResources    map[string]*system.ServiceConfig
-	Threads             int
-	ClickHouseData      string
-	ClickHouseSchema    string
-	ClickHouseConf      string
-	ClickHouseConfigD   string
-	ClickHouseCold      string
-	NATSData            string
-	ValkeyData          string
-	Cert                string
-	EventsEngineWorkdir string
-	LocksDir            string
-	ShmFolder           string
+	FrontEndNginx         string
+	ServiceResources      map[string]*system.ServiceConfig
+	Threads               int
+	ClickHouseData        string
+	ClickHouseSchema      string
+	ClickHouseConf        string
+	ClickHouseConfigD     string
+	ClickHouseCold        string
+	NATSData              string
+	ValkeyData            string
+	ESData                string
+	ESBackups             string
+	OpenSearchEnabled     bool
+	OpenSearchServiceName string
+	Cert                  string
+	EventsEngineWorkdir   string
+	LocksDir              string
+	ShmFolder             string
 }
 
 var (
@@ -72,6 +76,30 @@ func GetStackConfig() *StackConfig {
 		stackConfig.ClickHouseCold = utils.MakeDir(0777, cnf.DataDir, "clickhouse", "cold")
 		stackConfig.NATSData = utils.MakeDir(0777, cnf.DataDir, "nats")
 		stackConfig.ValkeyData = utils.MakeDir(0777, cnf.DataDir, "valkey")
+		// Detect a running opensearch container (from a prior/legacy install) and
+		// keep it alive on update. Detection runs before StackUP prunes anything.
+		if info, err := DetectOpenSearchInfo(); err == nil && info != nil {
+			if cnf.OpenSearchPassword == "" {
+				cnf.OpenSearchPassword = info.Password
+			}
+			if cnf.OpenSearchServiceName == "" {
+				cnf.OpenSearchServiceName = info.ServiceName
+				if err := cnf.Set(); err != nil {
+					fmt.Printf("warning: could not persist opensearch detection: %v\n", err)
+				}
+			}
+		}
+		// Opensearch exists when we detected a running container or the config
+		// already carries it; then its data dirs live on the host.
+		if cnf.OpenSearchPassword != "" || cnf.OpenSearchServiceName != "" {
+			stackConfig.OpenSearchEnabled = true
+			stackConfig.OpenSearchServiceName = cnf.OpenSearchServiceName
+			if stackConfig.OpenSearchServiceName == "" {
+				stackConfig.OpenSearchServiceName = "node1"
+			}
+			stackConfig.ESData = utils.MakeDir(0777, cnf.DataDir, "opensearch", "data")
+			stackConfig.ESBackups = utils.MakeDir(0777, cnf.DataDir, "opensearch", "backups")
+		}
 		stackConfig.LocksDir = utils.MakeDir(0777, cnf.DataDir, "locks")
 		stackConfig.ShmFolder = utils.MakeDir(0777, cnf.DataDir, "tmpfs")
 
@@ -85,6 +113,15 @@ func GetStackConfig() *StackConfig {
 			{Name: "postgres", Priority: 2, MinMemory: 500, MaxMemory: 2 * 1024},
 			{Name: "agentmanager", Priority: 3, MinMemory: 200, MaxMemory: 1024},
 			{Name: "frontend", Priority: 3, MinMemory: 80, MaxMemory: 1024},
+			{Name: "soc-ai", Priority: 3, MinMemory: 256, MaxMemory: 1024},
+		}
+
+		for _, name := range Integrations {
+			Services = append(Services, system.ServiceConfig{Name: integrationServiceName(name), Priority: 3, MinMemory: 128, MaxMemory: 1024})
+		}
+
+		if stackConfig.OpenSearchEnabled {
+			Services = append(Services, system.ServiceConfig{Name: "opensearch", Priority: 1, MinMemory: 5120, MaxMemory: 60 * 1024})
 		}
 
 		if rsrcs, ok := loadPersistedMemoryAllocation(); ok {
@@ -244,3 +281,17 @@ func StackUP(tag string) error {
 
 	return nil
 }
+
+// Integrations are the pullers, one container each, built from integrations/<name>.
+var Integrations = []string{
+	"aws",
+	"azure",
+	"bitdefender",
+	"crowdstrike",
+	"gcp",
+	"o365",
+	"o365_graph",
+	"sophos",
+}
+
+func integrationServiceName(name string) string { return "integration-" + name }

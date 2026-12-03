@@ -44,6 +44,7 @@ type storageOS struct {
 	TenantField       string                   `yaml:"tenantField"`
 	TimestampField    string                   `yaml:"timestampField"`
 	RetentionPolicyID string                   `yaml:"retentionPolicyId"`
+	KeywordFields     []string                 `yaml:"keywordFields"`
 	Layout            map[string]storageLayout `yaml:"layout"`
 }
 
@@ -53,19 +54,23 @@ type storageLayout struct {
 	DateFormat      string `yaml:"dateFormat"`
 }
 
+type FieldMap = map[string]map[string]any
+
 type storageSecond struct {
 	StorageEngine   `yaml:",inline"`
 	Cutover         string   `yaml:"cutover"`
 	Expires         string   `yaml:"expires"`
 	Tenant          string   `yaml:"tenant"`
+	TimeRemap		string	 `yaml:"timeRemap"`
 	Datasets        []string `yaml:"datasets"`
 	TolerateFailure bool     `yaml:"tolerateFailure"`
+	FieldValueMaps  FieldMap `yaml:"fieldValueMaps"`
 }
-
 type osSecondaryInfo struct {
-	URL      string
-	Username string
-	Password string
+	URL         string
+	ServiceName string
+	Username    string
+	Password    string
 }
 
 func buildStorageConfig(password string, secondary *osSecondaryInfo) storageYAML {
@@ -89,23 +94,38 @@ func buildStorageConfig(password string, secondary *osSecondaryInfo) storageYAML
 	if secondary != nil {
 		now := time.Now().UTC()
 		cfg.Secondary = &storageSecond{
+			TimeRemap: "2006-01-02 15:04:05.000",// clickhouse time format
 			StorageEngine: StorageEngine{
 				Engine: "opensearch",
 				OpenSearch: &storageOS{
 					URLs:              []string{"https://" + secondary.URL},
+					KeywordFields:     []string{"dataType", "id", "name", "dataSource"},
 					Username:          secondary.Username,
 					Password:          secondary.Password,
 					TenantField:       "tenantId",
 					TimestampField:    "@timestamp",
 					RetentionPolicyID: "utmstack-logs-retention",
-					Layout:            map[string]storageLayout{"logs": {Prefix: "v11-log", IncludeDataType: true, DateFormat: "2006.01.02"}},
+					Layout:            map[string]storageLayout{"logs": {Prefix: "v11-log", IncludeDataType: true}, "alerts": {Prefix: "v11-alert", DateFormat: "2006-01-02"}},
+				},
+			},
+			FieldValueMaps: FieldMap{
+				"satus": map[string]any{
+					"Automatic review": "1",
+					"Open":             "2",
+					"In review":        "3",
+					"Completed":        "5",
+				},
+				"severity": map[string]any{
+					"high":   "3",
+					"medium": "2",
+					"low":    "1",
 				},
 			},
 			Cutover:         now.Format(time.RFC3339),
 			Expires:         now.Add(90 * 24 * time.Hour).Format(time.RFC3339),
-			Tenant:          "00000000-0000-0000-0000-000000000000",
-			Datasets:        []string{"logs"},
-			TolerateFailure: false,
+			Tenant:          "ce66672c-e36d-4761-a8c8-90058fee1a24",
+			Datasets:        []string{"logs", "alerts"},
+			TolerateFailure: true,
 		}
 	}
 	return cfg
@@ -120,6 +140,10 @@ func EnsureStorageConfig(conf *config.Config, withOpenSearchSecondary bool) erro
 		}
 		if found {
 			secondary = info
+		   if info.ServiceName == "" {
+			   info.ServiceName = "node1"
+		   }
+		   info.URL = info.ServiceName + ":9200"
 		}
 	}
 	body, err := yaml.Marshal(buildStorageConfig(conf.Password, secondary))
@@ -141,10 +165,26 @@ func DetectOpenSearch() (bool, error) {
 	return found, err
 }
 
+// DetectOpenSearchInfo returns the detected container's service name and admin
+// password (env OPENSEARCH_INITIAL_ADMIN_PASSWORD, user always "admin"), so the
+// stack can keep running opensearch on update instead of pruning it.
+func DetectOpenSearchInfo() (*osSecondaryInfo, error) {
+	found, info, err := findOpenSearch()
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		return nil, nil
+	}
+	return info, nil
+}
+
 type psEntry struct {
-	Id    string `json:"Id"`
-	Image string `json:"Image"`
-	State string `json:"State"`
+	Id          string `json:"Id"`
+	Image       string `json:"Image"`
+	State       string `json:"State"`
+	Name        string `json:"Name"`
+	ServiceName string `json:"ServiceName"`
 }
 
 func findOpenSearch() (bool, *osSecondaryInfo, error) {
@@ -161,6 +201,19 @@ func findOpenSearch() (bool, *osSecondaryInfo, error) {
 			continue
 		}
 		info, err := inspectOpenSearch(e.Id)
+		if err == nil {
+			if e.ServiceName != "" {
+				info.ServiceName = e.ServiceName
+			} else if e.Name != "" {
+				info.ServiceName = strings.TrimPrefix(e.Name, "/")
+			}
+			// Reference by service name (as with clickhouse) so a re-deployed
+			// stack resolves it via the swarm overlay network; fall back to the
+			// inspected host if no name is known.
+			if info.ServiceName != "" {
+				info.URL = info.ServiceName + ":9200"
+			}
+		}
 		return err == nil, info, err
 	}
 	return false, nil, nil
@@ -195,11 +248,10 @@ func inspectOpenSearch(id string) (*osSecondaryInfo, error) {
 
 	username, password := "admin", ""
 	for _, kv := range env {
-		if v, ok := strings.CutPrefix(kv, "OS_USERNAME="); ok {
-			username = v
-		}
-		if v, ok := strings.CutPrefix(kv, "OS_PASSWORD="); ok {
-			password = v
+		if v, ok := strings.CutPrefix(kv, "OPENSEARCH_INITIAL_ADMIN_PASSWORD="); ok {
+			if v != "" {
+				password = v
+			}
 		}
 	}
 

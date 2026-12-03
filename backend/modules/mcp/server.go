@@ -44,6 +44,8 @@ func (m *Module) buildServer() *mcp.Server {
 		Version: version,
 	}, nil)
 	m.server = srv
+	m.agent = mcp.NewServer(&mcp.Implementation{Name: name, Title: "UTMStack (SOC agent)", Version: version}, nil)
+	m.agent.AddReceivingMiddleware(agentFilter)
 
 	registerAlerts(m)
 	registerAlertScoring(m)
@@ -68,7 +70,7 @@ func (m *Module) buildServer() *mcp.Server {
 
 	registerResources(m)
 
-	catcher.Info(fmt.Sprintf("MCP server built: %d tools registered", m.toolCount), nil)
+	catcher.Info(fmt.Sprintf("MCP server built: %d tools registered, %d for the SOC agent", m.toolCount, m.agentCount), nil)
 	return srv
 }
 
@@ -146,6 +148,7 @@ type Handler[In, Out any] func(ctx context.Context, actor *authz.Actor, in In) (
 // returns; for tools that have no useful output (mutations) return nil.
 func Add[In, Out any](m *Module, t *mcp.Tool, gate Gate, h Handler[In, Out]) {
 	m.toolCount++
+	describe(t)
 	toolName := t.Name
 	if t.InputSchema == nil {
 		schema, err := inputSchemaFor[In]()
@@ -154,7 +157,7 @@ func Add[In, Out any](m *Module, t *mcp.Tool, gate Gate, h Handler[In, Out]) {
 		}
 		t.InputSchema = schema
 	}
-	mcp.AddTool(m.server, t, func(ctx context.Context, _ *mcp.CallToolRequest, in In) (*mcp.CallToolResult, Out, error) {
+	handler := func(ctx context.Context, _ *mcp.CallToolRequest, in In) (*mcp.CallToolResult, Out, error) {
 		var zero Out
 		actor := ActorFromContext(ctx)
 		if actor == nil {
@@ -170,8 +173,43 @@ func Add[In, Out any](m *Module, t *mcp.Tool, gate Gate, h Handler[In, Out]) {
 			return errorResult(err.Error()), zero, err
 		}
 		m.auditSuccess(ctx, actor, toolName)
-		return nil, out, nil
-	})
+		return nil, asObject(out), nil
+	}
+
+	mcp.AddTool(m.server, t, handler)
+
+	// The same tool, with the same checks, on the short list the SOC agent sees.
+	if _, ok := agentTools[toolName]; ok && m.agent != nil {
+		m.agentCount++
+		onAgent := *t
+		mcp.AddTool(m.agent, &onAgent, handler)
+	}
+}
+
+// asObject keeps structuredContent an object, which is all the protocol allows: a client validates it and
+// rejects a bare list or value. A tool that returns one gets it under "result".
+func asObject[Out any](out Out) Out {
+	v := any(out)
+	if v == nil {
+		return out
+	}
+
+	rv := reflect.ValueOf(v)
+	for rv.Kind() == reflect.Pointer && !rv.IsNil() {
+		rv = rv.Elem()
+	}
+
+	switch rv.Kind() {
+	case reflect.Slice, reflect.Array, reflect.String, reflect.Bool,
+		reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
+		reflect.Float32, reflect.Float64:
+		if w, ok := any(map[string]any{"result": v}).(Out); ok {
+			return w
+		}
+	}
+
+	return out
 }
 
 // errorResult builds a CallToolResult with IsError set and a TextContent

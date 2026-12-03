@@ -15,6 +15,7 @@ import (
 	"github.com/utmstack/utmstack/backend/pkg/eventstore"
 
 	"github.com/threatwinds/go-sdk/catcher"
+	"github.com/utmstack/go-sdk/v2/store/cache"
 	"github.com/utmstack/utmstack/backend/internal/mail"
 	"github.com/utmstack/utmstack/backend/modules/adaudit"
 	"github.com/utmstack/utmstack/backend/modules/alerts"
@@ -40,6 +41,7 @@ import (
 	"github.com/utmstack/utmstack/backend/modules/loganalyzer"
 	mcpmod "github.com/utmstack/utmstack/backend/modules/mcp"
 	"github.com/utmstack/utmstack/backend/modules/notifications"
+	servefile "github.com/utmstack/utmstack/backend/modules/servefile"
 	"github.com/utmstack/utmstack/backend/modules/soar"
 	"github.com/utmstack/utmstack/backend/modules/socai"
 	socai_repository "github.com/utmstack/utmstack/backend/modules/socai/repository"
@@ -76,6 +78,7 @@ type modules struct {
 	mail            *mail.Module
 	compliance      *compliance.Module
 	dashboards      *dashboards.Module
+	servefile       *servefile.Module
 	loganalyzer     *loganalyzer.Module
 	tenant          *tenant.Module
 	alerts          *alerts.Module
@@ -166,6 +169,7 @@ func initModules(db *gorm.DB, events *eventstore.Store, cfg *config) *modules {
 		eventReader = events
 	}
 	dashboardsMod := dashboards.NewModule(db, eventReader)
+	servefileMod := servefile.NewModule(db, cfg.encryptionKey, cfg.uploadDir)
 	loganalyzerMod := loganalyzer.NewModule(db, events)
 
 	userRepo := iam_repository.NewUserRepository(db)
@@ -215,6 +219,11 @@ func initModules(db *gorm.DB, events *eventstore.Store, cfg *config) *modules {
 	eventProcessingMod := eventprocessing.NewModule(db, events, auditMod.Logger(), cfg.playgroundBaseURL, cfg.internalKey)
 
 	alertsMod.SetCorrelationResolver(eventProcessingMod)
+	alertsMod.EnableFloodGuard(
+		floodRuleSwitch{rules: eventProcessingMod.GetCorrelationRuleUsecase()},
+		floodNotifier{producer: notificationsMod.Producer()},
+		floodConfig(cfg.integrationsDir),
+	)
 
 	dsRepo := ns_repository.NewDatasourceRepository(db)
 	dsUC := ns_usecase.NewDatasourceUsecase(dsRepo, eventProcessingMod.GetAssetProjectionUsecase())
@@ -240,12 +249,17 @@ func initModules(db *gorm.DB, events *eventstore.Store, cfg *config) *modules {
 	}
 	rulesUserDir := filepath.Join(env.String(ep_repository.RulesDirEnv, ep_repository.DefaultRulesDir, false), ep_repository.UserSubdir)
 	pipelinesUserDir := filepath.Join(env.String(ep_repository.PipelinesDirEnv, ep_repository.DefaultPipelinesDir, false), ep_repository.UserSubdir)
+	serveFileDir := cfg.uploadDir
 	extraPurgers = append(extraPurgers,
 		func(_ context.Context, id uuid.UUID) error {
 			return os.RemoveAll(filepath.Join(rulesUserDir, id.String()))
 		},
 		func(_ context.Context, id uuid.UUID) error {
 			return os.RemoveAll(filepath.Join(pipelinesUserDir, id.String()))
+		},
+		func(_ context.Context, id uuid.UUID) error {
+			// servefile stores tenant dirs in compact (dash-less) hex, not id.String().
+			return os.RemoveAll(filepath.Join(serveFileDir, strings.ReplaceAll(id.String(), "-", "")))
 		},
 	)
 	tenantMod = tenant.NewModule(db, userUsecase, extraPurgers...)
@@ -281,19 +295,35 @@ func initModules(db *gorm.DB, events *eventstore.Store, cfg *config) *modules {
 		cipher,
 		db,
 	)
+	// Valkey is optional: with no address the client is nil and every call on it is a miss, so the
+	// contribution to ThreatWinds sends everything on every cycle, as it did before.
+	valkey := cache.New(cache.Config{
+		Addr:     env.String("VALKEY_ADDR", "", false),
+		Password: env.String("VALKEY_PASSWORD", "", false),
+	})
+	threatintelMod.EnableContribution(
+		incidentsMod.GetIncidentUsecase(),
+		incidentsMod.GetIncidentAlertUsecase(),
+		events,
+		joblease.New(db),
+		valkey,
+	)
 
 	integrationsMod := integrations.NewModule(db, cipher,
-		env.String("INTEGRATIONS_CONFIG_DIR", "/workdir/pipeline", false),
+		integrationsConfigStore(cipher),
 		dsUC,
 		agentClient,
 	)
+
+	alertScoringMod := alertscoring.NewModule(events, agentClient, datasourcesMod.GetDatasourceUsecase())
+	enableAITriage(alertsMod, socAIMod, aiQuota, alertScoringMod, events)
 
 	var mcpModule *mcpmod.Module
 	if cfg.mcpEnabled {
 		mcpModule = mcpmod.NewModule(&mcpmod.Deps{
 			IAM:             iamMod,
 			Alerts:          alertsMod,
-			AlertScoring:    alertscoring.NewModule(events, agentClient, datasourcesMod.GetDatasourceUsecase()),
+			AlertScoring:    alertScoringMod,
 			Incidents:       incidentsMod,
 			SOAR:            soarMod,
 			Compliance:      complianceMod,
@@ -322,6 +352,7 @@ func initModules(db *gorm.DB, events *eventstore.Store, cfg *config) *modules {
 		mail:            mailMod,
 		compliance:      complianceMod,
 		dashboards:      dashboardsMod,
+		servefile:       servefileMod,
 		loganalyzer:     loganalyzerMod,
 		tenant:          tenantMod,
 		alerts:          alertsMod,

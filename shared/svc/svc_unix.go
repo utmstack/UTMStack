@@ -1,5 +1,5 @@
-//go:build linux || darwin
-// +build linux darwin
+//go:build linux
+// +build linux
 
 package svc
 
@@ -61,4 +61,9 @@ func Status(serviceName string) (string, error) {
 	default:
 		return StatusUnknown, nil
 	}
+}
+
+// EnsureRecovery is a no-op on Linux where systemd manages service restarts.
+func EnsureRecovery(_ string) error {
+	return nil
 }
