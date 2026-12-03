@@ -61,6 +61,7 @@ type storageSecond struct {
 	Cutover         string   `yaml:"cutover"`
 	Expires         string   `yaml:"expires"`
 	Tenant          string   `yaml:"tenant"`
+	TimeRemap		string	 `yaml:"timeRemap"`
 	Datasets        []string `yaml:"datasets"`
 	TolerateFailure bool     `yaml:"tolerateFailure"`
 	FieldValueMaps  FieldMap `yaml:"fieldValueMaps"`
@@ -93,6 +94,7 @@ func buildStorageConfig(password string, secondary *osSecondaryInfo) storageYAML
 	if secondary != nil {
 		now := time.Now().UTC()
 		cfg.Secondary = &storageSecond{
+			TimeRemap: "2006-01-02 15:04:05.000",// clickhouse time format
 			StorageEngine: StorageEngine{
 				Engine: "opensearch",
 				OpenSearch: &storageOS{
@@ -138,6 +140,10 @@ func EnsureStorageConfig(conf *config.Config, withOpenSearchSecondary bool) erro
 		}
 		if found {
 			secondary = info
+		   if info.ServiceName == "" {
+			   info.ServiceName = "node1"
+		   }
+		   info.URL = info.ServiceName + ":9200"
 		}
 	}
 	body, err := yaml.Marshal(buildStorageConfig(conf.Password, secondary))
