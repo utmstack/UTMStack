@@ -3,8 +3,9 @@ package main
 import "time"
 
 const (
-	// The Management Activity API returns partial results, not an error, beyond 24h; 12h leaves boundary margin.
-	maxCollectionWindow = 12 * time.Hour
+	// Keep catch-up slices to 1h so high-volume tenants finish quickly, stay well within
+	// Entra ID token lifetimes, and make steady checkpoint progress across restarts.
+	maxCollectionWindow = 1 * time.Hour
 	// Clamp short of the API's 7 day retention: the request is issued seconds after now is captured.
 	maxCollectionLookback = 6 * 24 * time.Hour
 )
