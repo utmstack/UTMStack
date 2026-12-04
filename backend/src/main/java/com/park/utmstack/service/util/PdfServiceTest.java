@@ -20,8 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class PdfServiceTest {
 
     @Test
-    void propagates408FromWebPdfWithCleanMessage() {
-        String body = "{\"error\":true,\"message\":\"The report took too long to load.\",\"details\":\"System info: ip: '10.0.1.87'\"}";
+    void propagates408FromWebPdfWithControlledMessage() {
+        String body = "{\"error\":true,\"message\":\"internal host 10.0.1.87 leaked\",\"details\":\"System info: ip: '10.0.1.87'\"}";
         RestTemplate failingRest = new RestTemplate() {
             @Override
             public <T> ResponseEntity<T> exchange(String url, HttpMethod method, HttpEntity<?> requestEntity, Class<T> responseType, Object... uriVariables) {

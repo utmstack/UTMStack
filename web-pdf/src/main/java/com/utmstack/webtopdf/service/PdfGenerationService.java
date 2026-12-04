@@ -27,7 +27,7 @@ public class PdfGenerationService {
     static final long MAX_REPORT_WAIT_TIMEOUT_SECONDS = 90L;
 
     private static final Pattern SENSITIVE_QUERY_PARAM =
-            Pattern.compile("(?i)([?&](?:token|key)=)[^&\\s\\]}]+");
+            Pattern.compile("(?i)([?&](?!url=)[^=&\\s\\]}]+=)[^&\\s\\]}]+");
 
     private final PrintOptions printOptions;
     private final WebDriverConfig webDriverConfig;

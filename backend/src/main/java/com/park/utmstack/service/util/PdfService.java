@@ -18,8 +18,6 @@ import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
-import tools.jackson.databind.DeserializationFeature;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Set;
 
@@ -31,9 +29,6 @@ import java.util.Set;
 public class PdfService {
     private final Logger log = LoggerFactory.getLogger(PdfService.class);
     private static final String CLASSNAME = "PdfService";
-    private static final JsonMapper ERROR_BODY_MAPPER = JsonMapper.builder()
-            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .build();
     private final RestTemplate pdfRestTemplate;
 
     public PdfService(@Qualifier("pdfRestTemplate") RestTemplate pdfRestTemplate) {
@@ -109,7 +104,7 @@ public class PdfService {
             if (status == null) {
                 status = HttpStatus.INTERNAL_SERVER_ERROR;
             }
-            String message = extractErrorMessage(e.getResponseBodyAsString(), status);
+            String message = safeErrorMessageForStatus(status);
             log.error("{}: PDF service returned HTTP {}: {}", ctx, status.value(), message);
             throw new ApiException(message, status);
         } catch (ResourceAccessException e) {
@@ -124,19 +119,15 @@ public class PdfService {
         }
     }
 
-    static String extractErrorMessage(String responseBody, HttpStatus status) {
-        if (StringUtils.hasText(responseBody)) {
-            try {
-                PdfServiceResponse parsed = ERROR_BODY_MAPPER.readValue(responseBody, PdfServiceResponse.class);
-                if (parsed != null && StringUtils.hasText(parsed.getMessage())) {
-                    return parsed.getMessage();
-                }
-            } catch (Exception ignored) {
-                // Non-JSON error response; fall back to a concise status-based message below.
-            }
-        }
+    static String safeErrorMessageForStatus(HttpStatus status) {
         if (status == HttpStatus.REQUEST_TIMEOUT) {
             return "The report took too long to load.";
+        }
+        if (status == HttpStatus.BAD_REQUEST) {
+            return "A required element was not found while generating the PDF.";
+        }
+        if (status == HttpStatus.UNAUTHORIZED || status == HttpStatus.FORBIDDEN) {
+            return "PDF service authentication failed.";
         }
         return "PDF service returned HTTP " + status.value();
     }
