@@ -1,13 +1,14 @@
 package upgrade
 
 import (
+	"encoding/base64"
 	"testing"
 )
 
 const (
 	vectorKey       = "vector-test-key-2024"
-	vectorPlain     = "azure-connection-string: Endpoint=sb://utm-ns.servicebus.windows.net/SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=AbCdEf123456"
-	vectorCiphertxt = "U+hxFcgUuspUPg2rQb+UPCetshTslCHcq/0hxHr7jsiB2hOvTZzWuK7sz2bSt89WyCsFAb0ly0J8InYxVHsOeqbeCn78D1FXGvkpRNKpAVQFnEXNNx6ZoNTrY6cD/LRqvmulrNVD4Y4WkjuDjROPl0G/AJCi5nHTC+AdLPLQSGi1q0hHLt3nghAaBKNMSOrH"
+	vectorPlain     = "NOT-A-REAL-VALUE example-connection-string"
+	vectorCiphertxt = "Qy5Qw2UeQzF0p4m9Eq9kJrsQWuEAeTTL6jR/lKEYy6FFywk7y6TWQLtJ5s4CywlI"
 )
 
 func TestEncryptFieldValueMatchesV12Vector(t *testing.T) {
@@ -39,5 +40,23 @@ func TestEncryptDecryptRoundTrip(t *testing.T) {
 func TestEncryptFieldValueEmptyKey(t *testing.T) {
 	if _, err := encryptFieldValue("", "x"); err == nil {
 		t.Fatal("expected error for empty key, got nil")
+	}
+}
+
+func TestDecryptFieldValueRejectsMalformed(t *testing.T) {
+	key := "malformed-key"
+	cases := map[string]string{
+		"not full blocks":    base64.StdEncoding.EncodeToString(make([]byte, 15)),
+		"zero padding byte":  base64.StdEncoding.EncodeToString(append(make([]byte, 15), 0)),
+		"overlong padding":   base64.StdEncoding.EncodeToString(append(make([]byte, 15), 17)),
+		"mismatched padding": base64.StdEncoding.EncodeToString(append(make([]byte, 15), 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2)),
+	}
+	for name, src := range cases {
+		if got, err := decryptFieldValue(key, src); err == nil {
+			t.Errorf("%s: expected error, got %q", name, got)
+		}
+	}
+	if _, err := decryptFieldValue(key, "not-base64!!!"); err == nil {
+		t.Error("non-base64 input must return an error")
 	}
 }

@@ -62,9 +62,16 @@ func decryptFieldValue(key, src string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if len(enc) == 0 || len(enc)%block.BlockSize() != 0 {
+		return "", errors.New("ciphertext is not a whole number of AES blocks")
+	}
 	out := make([]byte, len(enc))
 	cipher.NewCBCDecrypter(block, iv).CryptBlocks(out, enc)
-	return string(pkcs5Unpad(out)), nil
+	unpadded, err := pkcs5Unpad(out)
+	if err != nil {
+		return "", err
+	}
+	return string(unpadded), nil
 }
 
 func pkcs5Pad(data []byte, blockSize int) []byte {
@@ -72,10 +79,18 @@ func pkcs5Pad(data []byte, blockSize int) []byte {
 	return append(data, bytes.Repeat([]byte{byte(padding)}, padding)...)
 }
 
-func pkcs5Unpad(data []byte) []byte {
+func pkcs5Unpad(data []byte) ([]byte, error) {
 	if len(data) == 0 {
-		return data
+		return nil, errors.New("empty padded data")
 	}
-	padding := data[len(data)-1]
-	return data[:len(data)-int(padding)]
+	padding := int(data[len(data)-1])
+	if padding == 0 || padding > len(data) || padding > 16 {
+		return nil, errors.New("invalid PKCS5 padding")
+	}
+	for i := len(data) - padding; i < len(data); i++ {
+		if data[i] != byte(padding) {
+			return nil, errors.New("invalid PKCS5 padding")
+		}
+	}
+	return data[:len(data)-padding], nil
 }
