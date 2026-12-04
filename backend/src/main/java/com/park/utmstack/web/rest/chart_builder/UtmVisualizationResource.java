@@ -312,10 +312,12 @@ public class UtmVisualizationResource {
                 return ResponseEntity.ok().body(responseParser.parse(utmVisualization, response));
             }
 
-            if (!elasticsearchService.indexExist(visualization.getPattern().getPattern()))
+            String indexPattern = visualization.getPattern().getPattern();
+            if (!elasticsearchService.indexExist(indexPattern))
                 return ResponseEntity.ok(Collections.emptyList());
 
-            RequestDsl requestQuery = new RequestDsl(utmVisualization);
+            RequestDsl requestQuery = new RequestDsl(utmVisualization,
+                    field -> elasticsearchService.resolveTermsAggregationField(indexPattern, field));
             SearchResponse<ObjectNode> result;
             if(Objects.nonNull(page) && Objects.nonNull(size)){
                  result = elasticsearchService.search(requestQuery.getSearchSourceBuilder( PageRequest.of(page, size), top).build(), ObjectNode.class);

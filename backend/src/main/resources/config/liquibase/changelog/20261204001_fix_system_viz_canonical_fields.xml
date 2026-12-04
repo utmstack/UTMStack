@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+
+    <changeSet id="20261204001_fix_system_viz_canonical_fields" author="utmstack">
+        <comment>
+            Align system-owned visualizations with canonical v11 OpenSearch mappings:
+            - Fix lowercase datatype.keyword typo (#623) to dataType.keyword
+            - Rewrite bare keyword fields (origin.mac, target.mac, id, tenantId,
+              incidentDetail.incidentName, incidentDetail.incidentId) from .keyword to bare
+            - Rewrite non-existent alert tactic/tactic.keyword references (#735, #736, #767) to technique
+            - Rewrite removed top-level host.keyword and msg.keyword references to origin.host.keyword and utm.msg
+            - Strip .keyword from description on system LIST_CHART visualizations
+        </comment>
+        <sql>UPDATE utm_visualization
+SET filters = REPLACE(filters, '"datatype.keyword"', '"dataType.keyword"')
+WHERE system_owner = true
+  AND filters IS NOT NULL
+  AND filters LIKE '%"datatype.keyword"%';
+
+UPDATE utm_visualization
+SET aggregation = REPLACE(aggregation, '"datatype.keyword"', '"dataType.keyword"')
+WHERE system_owner = true
+  AND aggregation IS NOT NULL
+  AND aggregation LIKE '%"datatype.keyword"%';
+
+UPDATE utm_visualization
+SET query = REPLACE(query, '"datatype.keyword"', '"dataType.keyword"')
+WHERE system_owner = true
+  AND query IS NOT NULL
+  AND query LIKE '%"datatype.keyword"%';
+
+UPDATE utm_visualization
+SET filters = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(filters,
+        '"origin.mac.keyword"', '"origin.mac"'),
+        '"target.mac.keyword"', '"target.mac"'),
+        '"id.keyword"', '"id"'),
+        '"tenantId.keyword"', '"tenantId"'),
+        '"incidentDetail.incidentName.keyword"', '"incidentDetail.incidentName"'),
+        '"incidentDetail.incidentId.keyword"', '"incidentDetail.incidentId"')
+WHERE system_owner = true
+  AND filters IS NOT NULL
+  AND (filters LIKE '%"origin.mac.keyword"%'
+    OR filters LIKE '%"target.mac.keyword"%'
+    OR filters LIKE '%"id.keyword"%'
+    OR filters LIKE '%"tenantId.keyword"%'
+    OR filters LIKE '%"incidentDetail.incidentName.keyword"%'
+    OR filters LIKE '%"incidentDetail.incidentId.keyword"%');
+
+UPDATE utm_visualization
+SET aggregation = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(aggregation,
+        '"origin.mac.keyword"', '"origin.mac"'),
+        '"target.mac.keyword"', '"target.mac"'),
+        '"id.keyword"', '"id"'),
+        '"tenantId.keyword"', '"tenantId"'),
+        '"incidentDetail.incidentName.keyword"', '"incidentDetail.incidentName"'),
+        '"incidentDetail.incidentId.keyword"', '"incidentDetail.incidentId"')
+WHERE system_owner = true
+  AND aggregation IS NOT NULL
+  AND (aggregation LIKE '%"origin.mac.keyword"%'
+    OR aggregation LIKE '%"target.mac.keyword"%'
+    OR aggregation LIKE '%"id.keyword"%'
+    OR aggregation LIKE '%"tenantId.keyword"%'
+    OR aggregation LIKE '%"incidentDetail.incidentName.keyword"%'
+    OR aggregation LIKE '%"incidentDetail.incidentId.keyword"%');
+
+UPDATE utm_visualization
+SET query = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(query,
+        '"origin.mac.keyword"', '"origin.mac"'),
+        '"target.mac.keyword"', '"target.mac"'),
+        '"id.keyword"', '"id"'),
+        '"tenantId.keyword"', '"tenantId"'),
+        '"incidentDetail.incidentName.keyword"', '"incidentDetail.incidentName"'),
+        '"incidentDetail.incidentId.keyword"', '"incidentDetail.incidentId"')
+WHERE system_owner = true
+  AND query IS NOT NULL
+  AND (query LIKE '%"origin.mac.keyword"%'
+    OR query LIKE '%"target.mac.keyword"%'
+    OR query LIKE '%"id.keyword"%'
+    OR query LIKE '%"tenantId.keyword"%'
+    OR query LIKE '%"incidentDetail.incidentName.keyword"%'
+    OR query LIKE '%"incidentDetail.incidentId.keyword"%');
+
+UPDATE utm_visualization
+SET filters = REPLACE(REPLACE(filters,
+        '"tactic.keyword"', '"technique"'),
+        '"tactic"', '"technique"')
+WHERE system_owner = true
+  AND (id_pattern = 2 OR event_type = 'alert-*')
+  AND filters IS NOT NULL
+  AND (filters LIKE '%"tactic.keyword"%' OR filters LIKE '%"tactic"%');
+
+UPDATE utm_visualization
+SET aggregation = REPLACE(REPLACE(aggregation,
+        '"tactic.keyword"', '"technique"'),
+        '"tactic"', '"technique"')
+WHERE system_owner = true
+  AND (id_pattern = 2 OR event_type = 'alert-*')
+  AND aggregation IS NOT NULL
+  AND (aggregation LIKE '%"tactic.keyword"%' OR aggregation LIKE '%"tactic"%');
+
+UPDATE utm_visualization
+SET query = REPLACE(REPLACE(query,
+        '"tactic.keyword"', '"technique"'),
+        '"tactic"', '"technique"')
+WHERE system_owner = true
+  AND (id_pattern = 2 OR event_type = 'alert-*')
+  AND query IS NOT NULL
+  AND (query LIKE '%"tactic.keyword"%' OR query LIKE '%"tactic"%');
+
+UPDATE utm_visualization
+SET filters = REPLACE(REPLACE(filters,
+        '"host.keyword"', '"origin.host.keyword"'),
+        '"msg.keyword"', '"utm.msg"')
+WHERE system_owner = true
+  AND filters IS NOT NULL
+  AND (filters LIKE '%"host.keyword"%' OR filters LIKE '%"msg.keyword"%');
+
+UPDATE utm_visualization
+SET aggregation = REPLACE(REPLACE(aggregation,
+        '"host.keyword"', '"origin.host.keyword"'),
+        '"msg.keyword"', '"utm.msg"')
+WHERE system_owner = true
+  AND aggregation IS NOT NULL
+  AND (aggregation LIKE '%"host.keyword"%' OR aggregation LIKE '%"msg.keyword"%');
+
+UPDATE utm_visualization
+SET query = REPLACE(REPLACE(query,
+        '"host.keyword"', '"origin.host.keyword"'),
+        '"msg.keyword"', '"utm.msg"')
+WHERE system_owner = true
+  AND query IS NOT NULL
+  AND (query LIKE '%"host.keyword"%' OR query LIKE '%"msg.keyword"%');
+
+UPDATE utm_visualization
+SET aggregation = REPLACE(aggregation, '"description.keyword"', '"description"')
+WHERE system_owner = true
+  AND chart_type = 'LIST_CHART'
+  AND aggregation IS NOT NULL
+  AND aggregation LIKE '%"description.keyword"%';
+
+UPDATE utm_visualization
+SET query = REPLACE(query, '"description.keyword"', '"description"')
+WHERE system_owner = true
+  AND chart_type = 'LIST_CHART'
+  AND query IS NOT NULL
+  AND query LIKE '%"description.keyword"%';</sql>
+    </changeSet>
+
+</databaseChangeLog>

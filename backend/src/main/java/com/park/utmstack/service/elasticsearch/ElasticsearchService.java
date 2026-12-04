@@ -636,6 +636,90 @@ public class ElasticsearchService {
         }
     }
 
+    /**
+     * Resolved target field(s) for a TERMS aggregation across an index pattern.
+     * When all matching indices agree on a single aggregatable field (uniform
+     * legacy {@code foo.keyword} or uniform canonical {@code foo}), {@code fallbackField}
+     * is {@code null} and the query uses a native {@code terms.field}. When a cluster
+     * spans both legacy and canonical daily indices, {@code primaryField} holds the
+     * {@code .keyword} subfield (checked first so legacy text shards never touch
+     * fielddata) and {@code fallbackField} holds the bare keyword field.
+     */
+    public record ResolvedTermsField(String primaryField, String fallbackField) {
+        public static ResolvedTermsField single(String field) {
+            return new ResolvedTermsField(field, null);
+        }
+
+        public boolean isMixed() {
+            return fallbackField != null && !fallbackField.equals(primaryField);
+        }
+    }
+
+    public ResolvedTermsField resolveTermsAggregationField(String indexPattern, String requestedField) {
+        if (!StringUtils.hasText(indexPattern) || !StringUtils.hasText(requestedField) || requestedField.startsWith("_")) {
+            return ResolvedTermsField.single(requestedField);
+        }
+
+        ResolvedTermsField direct = toResolvedTermsField(resolveAggregatableFieldTargets(indexPattern, requestedField));
+        if (direct != null) {
+            return direct;
+        }
+
+        // Legacy custom visualizations often aggregate on log.<leaf>[.keyword] (or
+        // event.<leaf>[.keyword]) for fields that v11.3+ pinned into utm.<leaf>.
+        if (requestedField.startsWith("log.") || requestedField.startsWith("event.")) {
+            String leaf = requestedField.startsWith("log.")
+                    ? requestedField.substring("log.".length())
+                    : requestedField.substring("event.".length());
+            if (leaf.endsWith(KEYWORD_SUFFIX)) {
+                leaf = leaf.substring(0, leaf.length() - KEYWORD_SUFFIX.length());
+            }
+            if (StringUtils.hasText(leaf)) {
+                ResolvedTermsField utmResolved = toResolvedTermsField(
+                        resolveAggregatableFieldTargets(indexPattern, "utm." + leaf));
+                if (utmResolved != null) {
+                    return utmResolved;
+                }
+            }
+        }
+
+        return ResolvedTermsField.single(requestedField);
+    }
+
+    private static ResolvedTermsField toResolvedTermsField(List<FieldQueryTarget> targets) {
+        if (targets == null || targets.isEmpty()) {
+            return null;
+        }
+        LinkedHashSet<String> distinct = new LinkedHashSet<>();
+        for (FieldQueryTarget target : targets) {
+            if (StringUtils.hasText(target.field())) {
+                distinct.add(target.field());
+            }
+        }
+        if (distinct.isEmpty()) {
+            return null;
+        }
+        if (distinct.size() == 1) {
+            return ResolvedTermsField.single(distinct.iterator().next());
+        }
+        String keywordCandidate = null;
+        String bareCandidate = null;
+        for (String candidate : distinct) {
+            if (candidate.endsWith(KEYWORD_SUFFIX)) {
+                if (keywordCandidate == null) keywordCandidate = candidate;
+            } else {
+                if (bareCandidate == null) bareCandidate = candidate;
+            }
+        }
+        if (keywordCandidate != null && bareCandidate != null) {
+            // Check .keyword first in Painless so legacy text+keyword shards
+            // resolve via keyword doc_values and never touch fielddata-disabled text.
+            return new ResolvedTermsField(keywordCandidate, bareCandidate);
+        }
+        Iterator<String> it = distinct.iterator();
+        return new ResolvedTermsField(it.next(), it.next());
+    }
+
     private List<FieldQueryTarget> resolveAggregatableFieldTargets(String indexPattern, String requestedField) {
         if (!StringUtils.hasText(indexPattern) || !StringUtils.hasText(requestedField)) {
             return Collections.emptyList();
@@ -741,7 +825,7 @@ public class ElasticsearchService {
                                         && fieldDef.getJsonObject("fields").containsKey("keyword")) {
                                     hasDotKeyword = true;
                                 }
-                            } else if (StringUtils.hasText(type) && !"object".equals(type) && !"nested".equals(type)) {
+                            } else if (StringUtils.hasText(type) && !"object".equals(type) && !"nested".equals(type) && !"flat_object".equals(type)) {
                                 baseAggregatable = true;
                             }
                         }

@@ -57,6 +57,32 @@ export function stringToPath(path) {
 }
 
 /**
+ * Walk a dot-delimited path directly on an object without flattening, so
+ * object-valued fields (such as the flat_object "event" bag root or nested
+ * sub-objects) can still be resolved when flattened leaf maps omit them.
+ */
+function resolvePathDirect(obj: any, path: string): any {
+  if (!obj || typeof obj !== 'object' || !path) {
+    return undefined;
+  }
+  const segments = path.split('.');
+  let current: any = obj;
+  for (const segment of segments) {
+    if (current === null || current === undefined || typeof current !== 'object') {
+      return undefined;
+    }
+    if (!Object.prototype.hasOwnProperty.call(current, segment)) {
+      return undefined;
+    }
+    current = current[segment];
+  }
+  if (current !== null && typeof current === 'object' && !Array.isArray(current) && Object.keys(current).length === 0) {
+    return undefined;
+  }
+  return current;
+}
+
+/**
  * Return value from object based on path to value
  * @param row Object
  * @param field Path to get data
@@ -65,8 +91,12 @@ export function extractValueFromObjectByPath(row: any, field: UtmFieldType) {
   const objectRow = flat(row);
   const fieldExtract = field.field.includes('.keyword') ?
     field.field.replace('.keyword', '') : field.field;
-  const tdValue = convertByType(objectRow[fieldExtract]);
-  return tdValue ? tdValue : '-';
+  let rawValue = objectRow[fieldExtract];
+  if (rawValue === undefined && row && typeof row === 'object') {
+    rawValue = resolvePathDirect(row, fieldExtract);
+  }
+  const tdValue = convertByType(rawValue);
+  return tdValue !== undefined && tdValue !== null && tdValue !== '' ? tdValue : '-';
 }
 
 export function extractFieldValueFromKvArray(row: any, field: UtmFieldType) {
@@ -80,8 +110,13 @@ export function extractFieldValueFromKvArray(row: any, field: UtmFieldType) {
   const fieldExtract = field.field.includes('.keyword') ?
     field.field.replace('.keyword', '') : field.field;
 
-  const tdValue = convertByType(objectRow[fieldExtract]);
-  return tdValue ? tdValue : '-';
+  let rawValue = objectRow[fieldExtract];
+  if (rawValue === undefined && row && typeof row === 'object') {
+    rawValue = resolvePathDirect(row, fieldExtract);
+  }
+
+  const tdValue = convertByType(rawValue);
+  return tdValue !== undefined && tdValue !== null && tdValue !== '' ? tdValue : '-';
 }
 
 export function convertByType(data: any) {

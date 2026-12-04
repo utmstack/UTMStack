@@ -131,4 +131,50 @@ public class SearchUtilFlattenedTest {
             () -> SearchUtil.toQuery(List.of(f(OperatorType.IS_GREATER_THAN, "event.timestamp", "2026-01-01"))));
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
     }
+
+    @Test
+    public void sortByEventBagRootThrowsApiExceptionBadRequest() {
+        SearchRequest.Builder srb = new SearchRequest.Builder();
+        Sort sort = Sort.by(Sort.Order.asc("event"));
+        ApiException ex = assertThrows(ApiException.class, () -> SearchUtil.applySort(srb, sort));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+    }
+
+    @Test
+    public void existOnBagFieldDualReadsEventAndLog() {
+        Query q = SearchUtil.toQuery(List.of(f(OperatorType.EXIST, "log.devname.keyword", null)));
+        BoolQuery b = bool(q);
+        List<Query> dualBools = clauses(b).stream().filter(Query::isBool).toList();
+        assertEquals(1, dualBools.size(), "EXIST on bag field should emit a dual-read bool: " + q);
+        List<String> fields = dualBools.get(0).bool().should().stream()
+            .filter(Query::isExists)
+            .map(s -> s.exists().field())
+            .toList();
+        assertEquals(List.of("event.devname", "log.devname", "log.devname.keyword"), fields);
+        assertEquals("1", dualBools.get(0).bool().minimumShouldMatch());
+    }
+
+    @Test
+    public void doesNotExistOnBagFieldNegatesEventAndLog() {
+        Query q = SearchUtil.toQuery(List.of(f(OperatorType.DOES_NOT_EXIST, "event.devname", null)));
+        BoolQuery b = bool(q);
+        List<String> mustNotFields = b.mustNot().stream()
+            .filter(Query::isExists)
+            .map(m -> m.exists().field())
+            .toList();
+        assertEquals(List.of("event.devname", "log.devname", "log.devname.keyword"), mustNotFields);
+    }
+
+    @Test
+    public void existOnEventBagRootDualReadsEventAndLogRoot() {
+        Query q = SearchUtil.toQuery(List.of(f(OperatorType.EXIST, "event", null)));
+        BoolQuery b = bool(q);
+        List<Query> dualBools = clauses(b).stream().filter(Query::isBool).toList();
+        assertEquals(1, dualBools.size());
+        List<String> fields = dualBools.get(0).bool().should().stream()
+            .filter(Query::isExists)
+            .map(s -> s.exists().field())
+            .toList();
+        assertEquals(List.of("event", "log"), fields);
+    }
 }

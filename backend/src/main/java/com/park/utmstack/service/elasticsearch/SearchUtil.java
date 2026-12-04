@@ -415,7 +415,24 @@ public class SearchUtil {
         final String ctx = CLASSNAME + ".buildExistOperator";
         try {
             filter.validate();
-            bool.filter(f -> f.exists(e -> e.field(filter.getField())));
+            String field = filter.getField();
+            if (isBagField(field)) {
+                String leaf = bagLeaf(field);
+                bool.filter(f -> f.bool(b -> b
+                        .minimumShouldMatch("1")
+                        .should(s -> s.exists(e -> e.field("event." + leaf)))
+                        .should(s -> s.exists(e -> e.field("log." + leaf)))
+                        .should(s -> s.exists(e -> e.field("log." + leaf + ".keyword")))));
+                return;
+            }
+            if ("event".equals(field) || "log".equals(field)) {
+                bool.filter(f -> f.bool(b -> b
+                        .minimumShouldMatch("1")
+                        .should(s -> s.exists(e -> e.field("event")))
+                        .should(s -> s.exists(e -> e.field("log")))));
+                return;
+            }
+            bool.filter(f -> f.exists(e -> e.field(field)));
         } catch (Exception e) {
             throw new RuntimeException(ctx + ": " + e.getLocalizedMessage());
         }
@@ -425,7 +442,20 @@ public class SearchUtil {
         final String ctx = CLASSNAME + ".buildDoesNotExistOperator";
         try {
             filter.validate();
-            bool.mustNot(m -> m.exists(e -> e.field(filter.getField())));
+            String field = filter.getField();
+            if (isBagField(field)) {
+                String leaf = bagLeaf(field);
+                bool.mustNot(m -> m.exists(e -> e.field("event." + leaf)));
+                bool.mustNot(m -> m.exists(e -> e.field("log." + leaf)));
+                bool.mustNot(m -> m.exists(e -> e.field("log." + leaf + ".keyword")));
+                return;
+            }
+            if ("event".equals(field) || "log".equals(field)) {
+                bool.mustNot(m -> m.exists(e -> e.field("event")));
+                bool.mustNot(m -> m.exists(e -> e.field("log")));
+                return;
+            }
+            bool.mustNot(m -> m.exists(e -> e.field(field)));
         } catch (Exception e) {
             throw new RuntimeException(ctx + ": " + e.getLocalizedMessage());
         }
@@ -635,7 +665,7 @@ public class SearchUtil {
                 srb.sort(s -> s.field(f -> f.field("_source").order(SortOrder.Desc)));
             else
                 sort.forEach(order -> {
-                    if (isFlattenedField(order.getProperty())) {
+                    if (isFlattenedField(order.getProperty()) || "event".equals(order.getProperty())) {
                         throw new ApiException(String.format(MSG_SORT_FLATTENED, order.getProperty()), HttpStatus.BAD_REQUEST);
                     }
                     srb.sort(s -> s.field(f -> f.field(order.getProperty())
@@ -673,7 +703,7 @@ public class SearchUtil {
             Sort sort = pageable.getSort();
             if (sort.isSorted()) {
                 sort.forEach(order -> {
-                    if (isFlattenedField(order.getProperty())) {
+                    if (isFlattenedField(order.getProperty()) || "event".equals(order.getProperty())) {
                         throw new ApiException(String.format(MSG_SORT_FLATTENED, order.getProperty()), HttpStatus.BAD_REQUEST);
                     }
                     srb.sort(s -> s.field(f -> f.field(order.getProperty())

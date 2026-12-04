@@ -204,6 +204,23 @@ func TestAlertIndexMappingsCanonical(t *testing.T) {
 			t.Fatalf("alert %s.event must be flat_object, got %v", nested, typ(props["event"]))
 		}
 	}
+	// incidentDetail carries incidentName and incidentId keywords.
+	incObj, ok := m["incidentDetail"].(map[string]any)
+	if !ok {
+		t.Fatalf("alert incidentDetail missing")
+	}
+	incProps, _ := incObj["properties"].(map[string]any)
+	for _, k := range []string{"incidentName", "incidentId"} {
+		if typ(incProps[k]) != "keyword" {
+			t.Fatalf("alert incidentDetail.%s must be keyword, got %v", k, typ(incProps[k]))
+		}
+	}
+	// description carries a .keyword multifield for alert table aggregations.
+	descObj, _ := m["description"].(map[string]any)
+	descFields, _ := descObj["fields"].(map[string]any)
+	if typ(descFields["keyword"]) != "keyword" {
+		t.Fatalf("alert description.fields.keyword must be keyword, got %v", descFields)
+	}
 }
 
 // TestNewBagRetroIsAdditive pins that the existing-index retro is conflict-safe:
