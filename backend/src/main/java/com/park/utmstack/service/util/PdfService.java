@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -98,6 +99,14 @@ public class PdfService {
 
         } catch (ApiException e) {
             throw e;
+        } catch (HttpStatusCodeException e) {
+            HttpStatus status = HttpStatus.resolve(e.getStatusCode().value());
+            if (status == null) {
+                status = HttpStatus.INTERNAL_SERVER_ERROR;
+            }
+            String message = safeErrorMessageForStatus(status);
+            log.error("{}: PDF service returned HTTP {}: {}", ctx, status.value(), message);
+            throw new ApiException(message, status);
         } catch (ResourceAccessException e) {
             // The PDF service did not answer within the read timeout (issue
             // #2934). Fail fast with a clear message so the UI can close its
@@ -108,6 +117,19 @@ public class PdfService {
             log.error("{}: Exception occurred while requesting PDF service: {}", ctx, e.getMessage());
             throw new ApiException(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
         }
+    }
+
+    static String safeErrorMessageForStatus(HttpStatus status) {
+        if (status == HttpStatus.REQUEST_TIMEOUT) {
+            return "The report took too long to load.";
+        }
+        if (status == HttpStatus.BAD_REQUEST) {
+            return "A required element was not found while generating the PDF.";
+        }
+        if (status == HttpStatus.UNAUTHORIZED || status == HttpStatus.FORBIDDEN) {
+            return "PDF service authentication failed.";
+        }
+        return "PDF service returned HTTP " + status.value();
     }
 
     /**
