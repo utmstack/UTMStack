@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
+	"time"
 
 	"github.com/glebarez/sqlite"
 	"github.com/utmstack/UTMStack/agent/config"
@@ -28,6 +30,7 @@ const (
 
 type Database struct {
 	db     *gorm.DB
+	path   string
 	locker sync.RWMutex
 }
 
@@ -105,43 +108,134 @@ func (d *Database) Close() error {
 	return sqlDB.Close()
 }
 
+// FindUnprocessedOlderThan returns at most limit unprocessed logs created before cutoff,
+// ordered oldest-first, so in-flight rows awaiting acks are not prematurely re-enqueued.
+func (d *Database) FindUnprocessedOlderThan(cutoff time.Time, limit int) ([]models.Log, error) {
+	if limit <= 0 {
+		limit = 2000
+	}
+	d.locker.RLock()
+	defer d.locker.RUnlock()
+	var logs []models.Log
+	err := d.db.Where("processed = ? AND created_at < ?", false, cutoff).
+		Order("created_at ASC").
+		Limit(limit).
+		Find(&logs).Error
+	if err != nil {
+		return nil, err
+	}
+	return logs, nil
+}
+
 const HardCapMultiplier = 5
 
-func (d *Database) DeleteOld(data interface{}, retentionMegabytes int) (processedDeleted int, unprocessedDeleted int, err error) {
-	d.locker.Lock()
-	defer d.locker.Unlock()
-	currentSize, err := GetDatabaseSizeInMB()
-	if err != nil {
-		return 0, 0, fmt.Errorf("error getting database size: %v", err)
+// liveAndDiskBytesLocked returns (liveBytes, freelistBytes, onDiskBytes).
+// Caller must hold d.locker (RLock or Lock).
+func (d *Database) liveAndDiskBytesLocked() (int64, int64, int64) {
+	var pageCount, freelistCount, pageSize int64
+	_ = d.db.Raw("PRAGMA page_count;").Scan(&pageCount).Error
+	_ = d.db.Raw("PRAGMA freelist_count;").Scan(&freelistCount).Error
+	_ = d.db.Raw("PRAGMA page_size;").Scan(&pageSize).Error
+	if pageSize <= 0 {
+		pageSize = 4096
 	}
+	livePages := pageCount - freelistCount
+	if livePages < 0 {
+		livePages = 0
+	}
+	liveBytes := livePages * pageSize
+	freelistBytes := freelistCount * pageSize
 
-	for currentSize > retentionMegabytes {
+	var onDiskBytes int64
+	dbPath := d.path
+	if dbPath == "" {
+		dbPath = config.LogsDBFile
+	}
+	if fi, err := os.Stat(dbPath); err == nil {
+		onDiskBytes += fi.Size()
+	}
+	if wi, err := os.Stat(dbPath + "-wal"); err == nil {
+		onDiskBytes += wi.Size()
+	}
+	return liveBytes, freelistBytes, onDiskBytes
+}
+
+// DeleteOld reclaims space in bounded per-batch lock slices so live writers
+// (CreateBatch / MarkProcessedBatch) are never starved during cleanup.
+// Uses SQLite live page accounting (page_count - freelist_count) rather than raw
+// file size inside the DELETE loop so WAL tombstones cannot trick the loop into
+// wiping undelivered (processed = false) logs.
+func (d *Database) DeleteOld(data interface{}, retentionMegabytes int) (processedDeleted int, unprocessedDeleted int, err error) {
+	if retentionMegabytes < 1 {
+		retentionMegabytes = 1
+	}
+	retentionBytes := int64(retentionMegabytes) * 1024 * 1024
+	hardCapBytes := retentionBytes * HardCapMultiplier
+
+	// Phase 1: delete oldest processed rows in small lock slices until live data
+	// fits within retentionBytes (or no processed rows remain).
+	for {
+		d.locker.Lock()
+		liveBytes, _, onDiskBytes := d.liveAndDiskBytesLocked()
+		if liveBytes <= retentionBytes && onDiskBytes <= retentionBytes {
+			d.locker.Unlock()
+			break
+		}
 		result := d.deleteOldestBatch(data, "processed = ?", true)
-		if result.Error != nil || result.RowsAffected == 0 {
+		d.locker.Unlock()
+
+		if result.Error != nil {
+			return processedDeleted, unprocessedDeleted, result.Error
+		}
+		if result.RowsAffected == 0 {
 			break
 		}
 		processedDeleted += int(result.RowsAffected)
-		currentSize, err = GetDatabaseSizeInMB()
-		if err != nil {
-			break
-		}
+		runtime.Gosched()
 	}
 
-	hardCap := retentionMegabytes * HardCapMultiplier
-	for currentSize > hardCap {
+	// Checkpoint WAL to truncate tombstone pages before deciding whether
+	// undelivered logs actually exceed the hard cap.
+	if processedDeleted > 0 {
+		d.locker.Lock()
+		_ = d.db.Exec("PRAGMA wal_checkpoint(TRUNCATE);").Error
+		d.locker.Unlock()
+	}
+
+	// Phase 2: only delete undelivered (processed = false) rows if actual LIVE
+	// page bytes still exceed hardCapBytes after all processed rows are gone.
+	for {
+		d.locker.Lock()
+		liveBytes, _, _ := d.liveAndDiskBytesLocked()
+		if liveBytes <= hardCapBytes {
+			d.locker.Unlock()
+			break
+		}
 		result := d.deleteOldestBatch(data, "processed = ?", false)
-		if result.Error != nil || result.RowsAffected == 0 {
+		d.locker.Unlock()
+
+		if result.Error != nil {
+			return processedDeleted, unprocessedDeleted, result.Error
+		}
+		if result.RowsAffected == 0 {
 			break
 		}
 		unprocessedDeleted += int(result.RowsAffected)
-		currentSize, err = GetDatabaseSizeInMB()
-		if err != nil {
-			break
-		}
+		runtime.Gosched()
 	}
 
+	// Phase 3: checkpoint WAL and only run VACUUM when physical disk usage exceeds
+	// the hard cap and at least half of the database pages are reclaimable freelist.
+	// Otherwise SQLite reuses freelist pages directly without blocking live writers.
 	if processedDeleted+unprocessedDeleted > 0 {
-		d.db.Exec("VACUUM;")
+		d.locker.Lock()
+		_ = d.db.Exec("PRAGMA wal_checkpoint(TRUNCATE);").Error
+		liveBytes, freelistBytes, onDiskBytes := d.liveAndDiskBytesLocked()
+		if onDiskBytes > hardCapBytes && freelistBytes > liveBytes {
+			_ = d.db.Exec("VACUUM;").Error
+			_ = d.db.Exec("PRAGMA wal_checkpoint(TRUNCATE);").Error
+		}
+		d.locker.Unlock()
 	}
 
 	return processedDeleted, unprocessedDeleted, nil
@@ -183,7 +277,7 @@ func Open(path string) (*Database, error) {
 		}
 	}
 
-	return &Database{db: conn}, nil
+	return &Database{db: conn, path: path}, nil
 }
 
 func GetDB() (*Database, error) {
