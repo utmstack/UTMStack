@@ -17,6 +17,7 @@ import (
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/health"
 	grpcHealth "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/keepalive"
 )
 
 func startHTTPServer(middlewares *Middlewares, cert string, key string) {
@@ -195,6 +196,16 @@ func startGRPCServer(middlewares *Middlewares, cert string, key string) error {
 
 	server := grpc.NewServer(
 		grpc.Creds(transportCredentials),
+		grpc.KeepaliveParams(keepalive.ServerParameters{
+			MaxConnectionAge:      10 * time.Minute,
+			MaxConnectionAgeGrace: 30 * time.Second,
+			Time:                  30 * time.Second,
+			Timeout:               10 * time.Second,
+		}),
+		grpc.KeepaliveEnforcementPolicy(keepalive.EnforcementPolicy{
+			MinTime:             15 * time.Second,
+			PermitWithoutStream: true,
+		}),
 		grpc.ChainUnaryInterceptor(middlewares.GrpcAuth),
 		grpc.ChainStreamInterceptor(middlewares.GrpcStreamAuth),
 	)

@@ -26,9 +26,11 @@ type LogProcessor struct {
 }
 
 const (
-	logBatchSize     = 64
-	ackBatchSize     = 64
-	ackFlushInterval = 200 * time.Millisecond
+	logBatchSize        = 64
+	ackBatchSize        = 64
+	ackFlushInterval    = 200 * time.Millisecond
+	requeueMinAge       = 30 * time.Second
+	requeueBatchLimit   = 2000
 )
 
 var (
@@ -360,26 +362,33 @@ func (l *LogProcessor) cleanCountedLogsOnce(ctx context.Context) {
 			unprocessedDeleted, database.HardCapMultiplier, dataRetention)
 	}
 
-	unprocessed := make([]models.Log, 0, 10)
-	found, err := l.db.Find(&unprocessed, "processed", false)
+	// Skip re-enqueue if LogQueue is already heavily loaded by live ingestion.
+	if len(LogQueue) >= (cap(LogQueue)*3)/4 {
+		return
+	}
+
+	cutoff := time.Now().Add(-requeueMinAge)
+	unprocessed, err := l.db.FindUnprocessedOlderThan(cutoff, requeueBatchLimit)
 	if err != nil {
 		utils.Logger.ErrorF("error finding unprocessed logs: %s", err)
 		return
 	}
 
-	if found {
-		for _, log := range unprocessed {
-			select {
-			case <-ctx.Done():
-				return
-			case LogQueue <- &plugins.Log{
-				Id:         log.ID,
-				Raw:        log.Log,
-				DataType:   log.Type,
-				DataSource: log.DataSource,
-				Timestamp:  log.CreatedAt.Format(time.RFC3339Nano),
-			}:
-			}
+	for _, log := range unprocessed {
+		select {
+		case <-ctx.Done():
+			return
+		case LogQueue <- &plugins.Log{
+			Id:         log.ID,
+			Raw:        log.Log,
+			DataType:   log.Type,
+			DataSource: log.DataSource,
+			Timestamp:  log.CreatedAt.Format(time.RFC3339Nano),
+		}:
+		default:
+			// Queue filled while draining backlog; resume on next cleanup tick
+			// rather than blocking CleanCountedLogs or starving live producers.
+			return
 		}
 	}
 }
