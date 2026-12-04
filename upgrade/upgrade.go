@@ -15,6 +15,7 @@ type Config struct {
 	EngineDir       string
 	FiltersDir      string
 	VersionOldFile  string
+	EncryptionKey   string
 }
 
 // Run performs the one-time v11 -> v12 conversion. The installer's
@@ -64,7 +65,7 @@ func Run(db *gorm.DB, cnf Config) error {
 	if err := convertAPIKeys(db); err != nil {
 		return err
 	}
-	if err := convertPlugins(db, cnf.IntegrationsDir); err != nil {
+	if err := convertPlugins(db, cnf.IntegrationsDir, cnf.EncryptionKey); err != nil {
 		return err
 	}
 	if err := convertCorrelationRules(db, cnf.RulesDir, cnf.EngineDir); err != nil {
