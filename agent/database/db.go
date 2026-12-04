@@ -131,11 +131,17 @@ const HardCapMultiplier = 5
 
 // liveAndDiskBytesLocked returns (liveBytes, freelistBytes, onDiskBytes).
 // Caller must hold d.locker (RLock or Lock).
-func (d *Database) liveAndDiskBytesLocked() (int64, int64, int64) {
+func (d *Database) liveAndDiskBytesLocked() (int64, int64, int64, error) {
 	var pageCount, freelistCount, pageSize int64
-	_ = d.db.Raw("PRAGMA page_count;").Scan(&pageCount).Error
-	_ = d.db.Raw("PRAGMA freelist_count;").Scan(&freelistCount).Error
-	_ = d.db.Raw("PRAGMA page_size;").Scan(&pageSize).Error
+	if err := d.db.Raw("PRAGMA page_count;").Scan(&pageCount).Error; err != nil {
+		return 0, 0, 0, fmt.Errorf("reading sqlite page_count: %w", err)
+	}
+	if err := d.db.Raw("PRAGMA freelist_count;").Scan(&freelistCount).Error; err != nil {
+		return 0, 0, 0, fmt.Errorf("reading sqlite freelist_count: %w", err)
+	}
+	if err := d.db.Raw("PRAGMA page_size;").Scan(&pageSize).Error; err != nil {
+		return 0, 0, 0, fmt.Errorf("reading sqlite page_size: %w", err)
+	}
 	if pageSize <= 0 {
 		pageSize = 4096
 	}
@@ -151,13 +157,12 @@ func (d *Database) liveAndDiskBytesLocked() (int64, int64, int64) {
 	if dbPath == "" {
 		dbPath = config.LogsDBFile
 	}
-	if fi, err := os.Stat(dbPath); err == nil {
-		onDiskBytes += fi.Size()
+	for _, p := range []string{dbPath, dbPath + "-wal", dbPath + "-shm"} {
+		if fi, err := os.Stat(p); err == nil {
+			onDiskBytes += fi.Size()
+		}
 	}
-	if wi, err := os.Stat(dbPath + "-wal"); err == nil {
-		onDiskBytes += wi.Size()
-	}
-	return liveBytes, freelistBytes, onDiskBytes
+	return liveBytes, freelistBytes, onDiskBytes, nil
 }
 
 // DeleteOld reclaims space in bounded per-batch lock slices so live writers
@@ -176,8 +181,12 @@ func (d *Database) DeleteOld(data interface{}, retentionMegabytes int) (processe
 	// fits within retentionBytes (or no processed rows remain).
 	for {
 		d.locker.Lock()
-		liveBytes, _, onDiskBytes := d.liveAndDiskBytesLocked()
-		if liveBytes <= retentionBytes && onDiskBytes <= retentionBytes {
+		liveBytes, _, _, sizeErr := d.liveAndDiskBytesLocked()
+		if sizeErr != nil {
+			d.locker.Unlock()
+			return processedDeleted, unprocessedDeleted, sizeErr
+		}
+		if liveBytes <= retentionBytes {
 			d.locker.Unlock()
 			break
 		}
@@ -196,17 +205,22 @@ func (d *Database) DeleteOld(data interface{}, retentionMegabytes int) (processe
 
 	// Checkpoint WAL to truncate tombstone pages before deciding whether
 	// undelivered logs actually exceed the hard cap.
-	if processedDeleted > 0 {
-		d.locker.Lock()
+	d.locker.Lock()
+	_, _, onDiskBeforeCheckpoint, sizeErr := d.liveAndDiskBytesLocked()
+	if sizeErr == nil && (processedDeleted > 0 || onDiskBeforeCheckpoint > retentionBytes) {
 		_ = d.db.Exec("PRAGMA wal_checkpoint(TRUNCATE);").Error
-		d.locker.Unlock()
 	}
+	d.locker.Unlock()
 
 	// Phase 2: only delete undelivered (processed = false) rows if actual LIVE
 	// page bytes still exceed hardCapBytes after all processed rows are gone.
 	for {
 		d.locker.Lock()
-		liveBytes, _, _ := d.liveAndDiskBytesLocked()
+		liveBytes, _, _, sizeErr := d.liveAndDiskBytesLocked()
+		if sizeErr != nil {
+			d.locker.Unlock()
+			return processedDeleted, unprocessedDeleted, sizeErr
+		}
 		if liveBytes <= hardCapBytes {
 			d.locker.Unlock()
 			break
@@ -230,8 +244,8 @@ func (d *Database) DeleteOld(data interface{}, retentionMegabytes int) (processe
 	if processedDeleted+unprocessedDeleted > 0 {
 		d.locker.Lock()
 		_ = d.db.Exec("PRAGMA wal_checkpoint(TRUNCATE);").Error
-		liveBytes, freelistBytes, onDiskBytes := d.liveAndDiskBytesLocked()
-		if onDiskBytes > hardCapBytes && freelistBytes > liveBytes {
+		liveBytes, freelistBytes, onDiskBytes, sizeErr := d.liveAndDiskBytesLocked()
+		if sizeErr == nil && onDiskBytes > hardCapBytes && freelistBytes > liveBytes {
 			_ = d.db.Exec("VACUUM;").Error
 			_ = d.db.Exec("PRAGMA wal_checkpoint(TRUNCATE);").Error
 		}
