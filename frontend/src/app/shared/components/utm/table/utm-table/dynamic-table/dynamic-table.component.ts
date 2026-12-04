@@ -155,7 +155,7 @@ export class UtmDynamicTableComponent implements OnInit, OnChanges, OnDestroy {
     // returns 400 for them (they live in a flat_object bag). On upgraded
     // instances the field list expands the bag to concrete sub-fields, so this
     // guard hides the sort arrow before the user can trigger the 400 (#2909).
-    if (column.field && column.field.startsWith('event.')) {
+    if (column.field && (column.field === 'event' || column.field.startsWith('event.'))) {
       return false;
     }
     if (column.type === ElasticDataTypesEnum.TEXT || column.type === ElasticDataTypesEnum.STRING) {

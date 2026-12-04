@@ -6,10 +6,12 @@ import com.park.utmstack.domain.chart_builder.types.aggregation.AggregationType;
 import com.park.utmstack.domain.chart_builder.types.aggregation.Bucket;
 import com.park.utmstack.domain.chart_builder.types.aggregation.Metric;
 import com.park.utmstack.domain.chart_builder.types.query.FilterType;
+import com.park.utmstack.service.elasticsearch.ElasticsearchService;
 import com.park.utmstack.service.elasticsearch.SearchUtil;
 import com.park.utmstack.util.TimezoneUtil;
 import com.park.utmstack.util.exceptions.UtmElasticsearchException;
 import com.park.utmstack.util.exceptions.UtmSerializationException;
+import org.opensearch.client.json.JsonData;
 import org.opensearch.client.opensearch._types.SortOrder;
 import org.opensearch.client.opensearch._types.aggregations.*;
 import org.opensearch.client.opensearch.core.SearchRequest;
@@ -19,22 +21,34 @@ import org.springframework.util.Assert;
 import org.springframework.util.CollectionUtils;
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public class RequestDsl {
     private static final String CLASSNAME = "RequestDsl";
     public static final String GEO_HIT_AGG = "_geo_hit";
+    static final String MIXED_TERMS_SCRIPT =
+            "if (doc.containsKey(params.f1)) { return doc[params.f1].size() > 0 ? doc[params.f1] : null; } "
+                    + "if (doc.containsKey(params.f2)) { return doc[params.f2].size() > 0 ? doc[params.f2] : null; } "
+                    + "return null;";
     public static final List<String> GEO_SOURCE_INCLUDES = List.of(
             "origin.geolocation.latitude", "origin.geolocation.longitude",
             "source.geolocation.latitude", "source.geolocation.longitude",
             "destination.geolocation.latitude", "destination.geolocation.longitude");
     private final SearchRequest.Builder searchRequestBuilder;
     private final UtmVisualization visualization;
+    private final Function<String, ElasticsearchService.ResolvedTermsField> termsFieldResolver;
 
     public RequestDsl(UtmVisualization visualization) {
+        this(visualization, null);
+    }
+
+    public RequestDsl(UtmVisualization visualization,
+                      Function<String, ElasticsearchService.ResolvedTermsField> termsFieldResolver) {
         Assert.notNull(visualization, "Constructor parameter: visualization must not be null");
         searchRequestBuilder = new SearchRequest.Builder().index(visualization.getPattern().getPattern());
         this.visualization = visualization;
+        this.termsFieldResolver = termsFieldResolver;
     }
 
     public SearchRequest.Builder getSearchSourceBuilder() throws UtmElasticsearchException {
@@ -183,10 +197,26 @@ public class RequestDsl {
             while (bucket != null) {
                 switch (bucket.getAggregation()) {
                     case TERMS:
-                        TermsAggregation term = new TermsAggregation.Builder().field(bucket.getField())
-                                .size(bucket.getTerms().getSize()).order(List.of(Map.of(bucket.getTerms().getSortBy(),
-                                        bucket.getTerms().getAsc() ? SortOrder.Asc : SortOrder.Desc))).build();
-                        bucketAggregations.put(bucket.toString(), new Aggregation.Builder().terms(term));
+                        ElasticsearchService.ResolvedTermsField resolved = termsFieldResolver != null
+                                ? termsFieldResolver.apply(bucket.getField())
+                                : null;
+                        TermsAggregation.Builder termBuilder = new TermsAggregation.Builder()
+                                .size(bucket.getTerms().getSize())
+                                .order(List.of(Map.of(bucket.getTerms().getSortBy(),
+                                        bucket.getTerms().getAsc() ? SortOrder.Asc : SortOrder.Desc)));
+                        if (resolved != null && resolved.isMixed()) {
+                            termBuilder.script(s -> s.inline(i -> i
+                                    .lang("painless")
+                                    .source(MIXED_TERMS_SCRIPT)
+                                    .params("f1", JsonData.of(resolved.primaryField()))
+                                    .params("f2", JsonData.of(resolved.fallbackField()))));
+                        } else {
+                            String targetField = (resolved != null && resolved.primaryField() != null)
+                                    ? resolved.primaryField()
+                                    : bucket.getField();
+                            termBuilder.field(targetField);
+                        }
+                        bucketAggregations.put(bucket.toString(), new Aggregation.Builder().terms(termBuilder.build()));
                         break;
                     case RANGE:
                         RangeAggregation range = new RangeAggregation.Builder().field(bucket.getField())

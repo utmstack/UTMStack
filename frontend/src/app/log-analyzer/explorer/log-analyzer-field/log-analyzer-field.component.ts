@@ -54,23 +54,37 @@ export class LogAnalyzerFieldComponent implements OnInit, OnDestroy {
         this.loadFields();
       });
 
-    this.indexFieldController.$field.subscribe(async (field) => {
-      if (field) {
-        const indexToAdd = await this.getIndexField(field);
-        if (indexToAdd !== -1) {
-          this.addToColumns(this.fieldsOriginal[indexToAdd]);
-        } else {
-          const regex = /\.(\d+)\./g;
-          if (regex.test(field)) {
-            const referenceField = field.replace(regex, '.');
-            const refFieldIndex = await this.getIndexField(referenceField);
-            if (refFieldIndex !== -1) {
-              this.addToColumns({ name: field, type: this.fieldsOriginal[refFieldIndex].type });
+    this.indexFieldController.$field
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(async (field) => {
+        if (field) {
+          const indexToAdd = await this.getIndexField(field);
+          if (indexToAdd !== -1) {
+            this.addToColumns(this.fieldsOriginal[indexToAdd]);
+          } else {
+            const regex = /\.(\d+)\./g;
+            let added = false;
+            if (regex.test(field)) {
+              const referenceField = field.replace(regex, '.');
+              const refFieldIndex = await this.getIndexField(referenceField);
+              if (refFieldIndex !== -1) {
+                this.addToColumns({ name: field, type: this.fieldsOriginal[refFieldIndex].type });
+                added = true;
+              }
+            }
+            // Sub-fields of the flat_object event/log bags are not listed in
+            // OpenSearch _mapping, so synthesize a FLATTENED column when toggled
+            // from the expanded log detail view (mirrors doSearch()).
+            if (!added) {
+              const trimmed = field.trim();
+              const isBagPath = /^(event|log)\.[^./]+(\.[^./]+)*$/.test(trimmed) && trimmed.split('.').length >= 2;
+              if (isBagPath) {
+                this.addToColumns({ name: trimmed, type: ElasticDataTypesEnum.FLATTENED });
+              }
             }
           }
         }
-      }
-    });
+      });
   }
 
   async getIndexField(field: string): Promise<number> {
