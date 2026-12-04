@@ -14,9 +14,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Set;
 
@@ -28,6 +31,9 @@ import java.util.Set;
 public class PdfService {
     private final Logger log = LoggerFactory.getLogger(PdfService.class);
     private static final String CLASSNAME = "PdfService";
+    private static final JsonMapper ERROR_BODY_MAPPER = JsonMapper.builder()
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .build();
     private final RestTemplate pdfRestTemplate;
 
     public PdfService(@Qualifier("pdfRestTemplate") RestTemplate pdfRestTemplate) {
@@ -98,6 +104,14 @@ public class PdfService {
 
         } catch (ApiException e) {
             throw e;
+        } catch (HttpStatusCodeException e) {
+            HttpStatus status = HttpStatus.resolve(e.getStatusCode().value());
+            if (status == null) {
+                status = HttpStatus.INTERNAL_SERVER_ERROR;
+            }
+            String message = extractErrorMessage(e.getResponseBodyAsString(), status);
+            log.error("{}: PDF service returned HTTP {}: {}", ctx, status.value(), message);
+            throw new ApiException(message, status);
         } catch (ResourceAccessException e) {
             // The PDF service did not answer within the read timeout (issue
             // #2934). Fail fast with a clear message so the UI can close its
@@ -108,6 +122,23 @@ public class PdfService {
             log.error("{}: Exception occurred while requesting PDF service: {}", ctx, e.getMessage());
             throw new ApiException(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
         }
+    }
+
+    static String extractErrorMessage(String responseBody, HttpStatus status) {
+        if (StringUtils.hasText(responseBody)) {
+            try {
+                PdfServiceResponse parsed = ERROR_BODY_MAPPER.readValue(responseBody, PdfServiceResponse.class);
+                if (parsed != null && StringUtils.hasText(parsed.getMessage())) {
+                    return parsed.getMessage();
+                }
+            } catch (Exception ignored) {
+                // Non-JSON error response; fall back to a concise status-based message below.
+            }
+        }
+        if (status == HttpStatus.REQUEST_TIMEOUT) {
+            return "The report took too long to load.";
+        }
+        return "PDF service returned HTTP " + status.value();
     }
 
     /**
