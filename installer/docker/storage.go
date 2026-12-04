@@ -109,7 +109,7 @@ func buildStorageConfig(password string, secondary *osSecondaryInfo) storageYAML
 				},
 			},
 			FieldValueMaps: FieldMap{
-				"satus": map[string]any{
+				"status": map[string]any{
 					"Automatic review": 1,
 					"Open":             2,
 					"In review":        3,
