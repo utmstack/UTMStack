@@ -109,16 +109,16 @@ func buildStorageConfig(password string, secondary *osSecondaryInfo) storageYAML
 				},
 			},
 			FieldValueMaps: FieldMap{
-				"satus": map[string]any{
-					"Automatic review": "1",
-					"Open":             "2",
-					"In review":        "3",
-					"Completed":        "5",
+				"status": map[string]any{
+					"Automatic review": 1,
+					"Open":             2,
+					"In review":        3,
+					"Completed":        5,
 				},
 				"severity": map[string]any{
-					"high":   "3",
-					"medium": "2",
-					"low":    "1",
+					"high":   3,
+					"medium": 2,
+					"low":    1,
 				},
 			},
 			Cutover:         now.Format(time.RFC3339),
