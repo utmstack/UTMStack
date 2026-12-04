@@ -1,6 +1,7 @@
 package upgrade
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -25,9 +26,41 @@ type v11ModuleGroup struct {
 }
 
 type v11ModuleGroupConf struct {
-	GroupID int64
-	Key     string `gorm:"column:conf_key"`
-	Value   string `gorm:"column:conf_value"`
+	GroupID  int64
+	Key      string `gorm:"column:conf_key"`
+	Value    string `gorm:"column:conf_value"`
+	DataType string `gorm:"column:conf_data_type"`
+}
+
+// v12SensitiveKeys mirrors backend schema_provider.go per-field types: only
+// these are decrypted by the v12 pullers, so v11 values stored plaintext for
+// them must be encrypted at conversion time.
+var v12SensitiveKeys = map[string]map[string]bool{
+	"aws":         {"aws_secret_access_key": true},
+	"azure":       {"eventHubConnection": true, "storageConnection": true},
+	"bitdefender": {"connectionKey": true},
+	"crowdstrike": {"crowdstrike_client_secret": true},
+	"gcp":         {"jsonKey": true},
+	"o365":        {"office365_client_secret": true},
+	"o365_graph":  {"o365_graph_client_secret": true},
+	"sophos":      {"sophos_x_api_key": true},
+}
+
+func storedPlaintext(dataType string) bool {
+	switch dataType {
+	case "password", "file":
+		return false
+	default:
+		return true
+	}
+}
+
+func v11ValueNeedsEncryption(vendor, key, dataType string) bool {
+	if !storedPlaintext(dataType) {
+		return false
+	}
+	sensitive, ok := v12SensitiveKeys[vendor]
+	return ok && sensitive[key]
 }
 
 var v12PluginNames = map[string]string{
@@ -47,7 +80,7 @@ func v12PluginKey(moduleName string) string {
 	return strings.ToLower(moduleName)
 }
 
-func convertPlugins(db *gorm.DB, yamlDir string) error {
+func convertPlugins(db *gorm.DB, yamlDir, encryptionKey string) error {
 	if !tableExists(db, "utm_module_group") {
 		logSkipTable("utm_module_group")
 		return nil
@@ -68,18 +101,12 @@ func convertPlugins(db *gorm.DB, yamlDir string) error {
 	}
 
 	var confs []v11ModuleGroupConf
-	if err := db.Raw(`SELECT group_id, conf_key, conf_value FROM utm_module_group_configuration`).Scan(&confs).Error; err != nil {
+	if err := db.Raw(`SELECT group_id, conf_key, conf_value, conf_data_type FROM utm_module_group_configuration`).Scan(&confs).Error; err != nil {
 		return err
 	}
-	confByGroup := map[int64]map[string]string{}
+	confsByGroup := map[int64][]v11ModuleGroupConf{}
 	for _, c := range confs {
-		if c.Key == "" {
-			continue
-		}
-		if confByGroup[c.GroupID] == nil {
-			confByGroup[c.GroupID] = map[string]string{}
-		}
-		confByGroup[c.GroupID][c.Key] = c.Value
+		confsByGroup[c.GroupID] = append(confsByGroup[c.GroupID], c)
 	}
 
 	groupsByPlugin := map[string][]pluginConfigGroup{}
@@ -94,12 +121,9 @@ func convertPlugins(db *gorm.DB, yamlDir string) error {
 			continue
 		}
 		key := v12PluginKey(moduleName)
-		config := map[string]string{}
-		for k, v := range confByGroup[g.ID] {
-			if v == "" {
-				continue
-			}
-			config[k] = v
+		config, err := buildGroupConfig(key, encryptionKey, confsByGroup[g.ID])
+		if err != nil {
+			return fmt.Errorf("plugin group %s: %w", g.GroupName, err)
 		}
 		groupsByPlugin[key] = append(groupsByPlugin[key], pluginConfigGroup{
 			Name:        g.GroupName,
@@ -118,6 +142,27 @@ func convertPlugins(db *gorm.DB, yamlDir string) error {
 
 	catcher.Info("v11 upgrade: plugin groups converted", map[string]any{"groups": migrated})
 	return nil
+}
+
+// buildGroupConfig converts one v11 group's config rows into the v12 shape:
+// empty values are dropped, and values v11 stored plaintext that v12 treats
+// as sensitive are encrypted so the v12 puller can decrypt them.
+func buildGroupConfig(vendor, encryptionKey string, rows []v11ModuleGroupConf) (map[string]string, error) {
+	config := map[string]string{}
+	for _, r := range rows {
+		if r.Key == "" || r.Value == "" {
+			continue
+		}
+		v := r.Value
+		if v11ValueNeedsEncryption(vendor, r.Key, r.DataType) {
+			var err error
+			if v, err = encryptFieldValue(encryptionKey, v); err != nil {
+				return nil, fmt.Errorf("encrypt %s: %w", r.Key, err)
+			}
+		}
+		config[r.Key] = v
+	}
+	return config, nil
 }
 
 type pluginConfigGroup struct {
