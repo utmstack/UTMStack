@@ -2,9 +2,11 @@ package handler
 
 import (
 	"errors"
+	"fmt"
+	"net/http"
+
 	"github.com/google/uuid"
 	iam_connectors "github.com/utmstack/utmstack/backend/modules/iam/connectors"
-	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/threatwinds/go-sdk/catcher"
@@ -25,6 +27,8 @@ type UserHandler struct {
 func NewUserHandler(userUsecase connectors.UserUsecase) *UserHandler {
 	return &UserHandler{userUsecase: userUsecase}
 }
+
+var ErrorInvalidEmail error = fmt.Errorf("invalid email")
 
 // @Summary     List users
 // @Tags        Users
@@ -88,6 +92,12 @@ func (h *UserHandler) Create(c *gin.Context) {
 
 	creationOption := iam_connectors.CreateUserOptions{Invite: true}
 
+
+	if ok:=input.CheckValidEmail();!ok{
+		c.JSON(http.StatusBadRequest, gin.H{"error": ErrorInvalidEmail})
+		return
+	}
+
 	if input.Password!=nil && *input.Password!="" {
 
 		if err:=input.CheckValidPassword();err!=nil{
@@ -128,6 +138,13 @@ func (h *UserHandler) Update(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+
+
+	if ok:=input.CheckValidEmail();!ok{
+		c.JSON(http.StatusBadRequest, gin.H{"error": ErrorInvalidEmail})
+		return
+	}
+
 	resp, err := h.userUsecase.Update(c.Request.Context(), id, input)
 	audit.Record(c, audit_connectors.Event{Action: "user.update"}, audit_domain.USER_UPDATE_ATTEMPT, audit_domain.USER_UPDATE_SUCCESS, err)
 	if err != nil {
