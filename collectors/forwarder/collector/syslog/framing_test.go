@@ -2,6 +2,7 @@ package syslog
 
 import (
 	"bufio"
+	"io"
 	"strings"
 	"testing"
 )
@@ -69,5 +70,25 @@ func TestReadSyslogMessageSurvivesMixedLinesOnOneConnection(t *testing.T) {
 		if got != want {
 			t.Fatalf("line %d = %q, want %q", i, got, want)
 		}
+	}
+}
+
+// The final frame on a clean close may lack its trailing newline. It must be
+// delivered, not dropped as a read error.
+func TestReadNewlineFrameFinalFrameWithoutTrailingNewline(t *testing.T) {
+	reader := bufio.NewReader(strings.NewReader("first\nsecond without newline"))
+
+	m1, err := readNewlineFrame(reader)
+	if err != nil || m1 != "first\n" {
+		t.Fatalf("m1 = (%q, %v), want (\"first\\n\", nil)", m1, err)
+	}
+
+	m2, err := readNewlineFrame(reader)
+	if err != nil || m2 != "second without newline" {
+		t.Fatalf("m2 = (%q, %v), want (\"second without newline\", nil) — the final frame must survive a clean close", m2, err)
+	}
+
+	if _, err := readNewlineFrame(reader); err != io.EOF {
+		t.Fatalf("expected io.EOF after the stream is drained, got %v", err)
 	}
 }
