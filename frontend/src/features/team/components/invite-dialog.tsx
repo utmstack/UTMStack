@@ -47,7 +47,9 @@ export function InviteDialog({
   }, [email, password]);
 
   const isLocal = mode === "local";
-  const emailValid = /.+@.+\..+/.test(email.trim());
+  const emailValid =
+    !email.includes("..") &&
+    /^[^@.]+@[^@.]+(\.[^@.]+)*\.[A-Za-z]{2,}$/.test(email.trim());
   const emailInvalid = idle && email.length > 0 && !emailValid;
   const pwdInvalid =
     idle && isLocal && password.length > 0 && !isPasswordValid(password);
