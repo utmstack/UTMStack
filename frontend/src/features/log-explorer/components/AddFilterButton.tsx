@@ -38,7 +38,7 @@ export function AddFilterButton({
 }) {
   const { t } = useTranslation()
   const selectable = useMemo(
-    () => fields.filter((f) => !f.name.endsWith('.keyword')).sort((a, b) => a.name.localeCompare(b.name)),
+    () => fields.sort((a, b) => a.name.localeCompare(b.name)),
     [fields]
   )
   const [open, setOpen] = useState(false)
@@ -63,15 +63,13 @@ export function AddFilterButton({
   const op = BUILDER_OPS.find((o) => o.id === operator)
   const needsValue = op?.needsValue ?? true
   const freeText = op?.freeText ?? false
-  const fieldDef = selectable.find((f) => f.name === field)
-  const aggField = fieldDef?.type === 'text' && !field.endsWith('.keyword') ? `${field}.keyword` : field
 
   useEffect(() => {
     if (!open || !needsValue || freeText || !field) return
     setLoadingValues(true)
     setValues([])
     svc
-      .topValues(dataset, pattern, aggField, filters, 100)
+      .topValues(dataset, pattern, field, filters, 100)
       .then((r) => setValues(r.top ?? []))
       .catch(() => setValues([]))
       .finally(() => setLoadingValues(false))
