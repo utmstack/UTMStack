@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"fmt"
+	"strconv"
 
 	"github.com/utmstack/UTMStack/agent/config"
 	"github.com/utmstack/UTMStack/agent/models"
@@ -21,6 +22,14 @@ func RegisterAgent(cnf *config.Config, UTMKey string) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	ctx = metadata.AppendToOutgoingContext(ctx, "connection-key", UTMKey)
 	defer cancel()
+
+	// A re-install keeps the previous agent config on the host; present it so
+	// the manager can re-issue the same key to its rightful holder.
+	if prev, err := config.GetCurrentConfig(); err == nil && prev.AgentID != 0 && prev.AgentKey != "" {
+		ctx = metadata.AppendToOutgoingContext(ctx,
+			"agent-id", strconv.FormatUint(uint64(prev.AgentID), 10),
+			"agent-key", prev.AgentKey)
+	}
 
 	ip, err := utils.GetIPAddress()
 	if err != nil {
