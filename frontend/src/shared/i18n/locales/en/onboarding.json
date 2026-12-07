@@ -2,11 +2,18 @@
     "adminEmail": {
         "title": "Set your admin email",
         "subtitle": "Required before you continue",
-        "description": "Your administrator account still uses the default email. Set a real address — it's needed for password recovery, notifications and alert emails.",
+        "description": "Your administrator account still uses the default email. Set a real address and a strong password — they're needed for password recovery, notifications and alert emails.",
         "emailLabel": "Email address",
+        "currentPasswordLabel": "Current password",
+        "currentPasswordPlaceholder": "Enter your current password",
+        "newPasswordLabel": "New password",
+        "newPasswordPlaceholder": "At least 8 characters",
+        "repeatPasswordLabel": "Repeat new password",
+        "repeatPasswordPlaceholder": "Re-enter the new password",
         "save": "Save and continue",
         "saving": "Saving…",
-        "success": "Admin email set. Next, configure your mail server.",
-        "error": "Could not save your email. Please try again."
+        "success": "Admin email and password set. Next, configure your mail server.",
+        "currentPasswordError": "Current password is incorrect.",
+        "error": "Could not save your email and password. Please try again."
     }
 }

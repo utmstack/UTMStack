@@ -5,8 +5,10 @@ import { Loader2, Mail, ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
+import { PasswordInput } from '@/shared/components/ui/password-input'
 import { IS_FEDERATION } from '@/shared/config/mode'
 import { useAuth } from '@/features/auth'
+import { AuthHttpError } from '@/features/auth/services/auth-http.service'
 
 // The seeded admin ships with the placeholder "admin"; treat it (and an empty
 // email) as "not configured yet".
@@ -18,26 +20,35 @@ function needsAdminEmail(email: string | undefined): boolean {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const MIN_PASSWORD_LEN = 8
 
 /**
  * First-run blocking gate (ported from v11): an admin still on the default email
- * ("admin") must set a real address before using the app — password
- * reset, notifications, alert emails and threat-intel registration all depend on
- * it. The modal can't be dismissed; after saving, the admin is guided to the
- * mail-server settings (non-blocking). Instance mode only — the federation
- * console has its own onboarding.
+ * ("admin") must set a real address and a strong password before using the app
+ * — password reset, notifications, alert emails and threat-intel registration
+ * all depend on it. The modal can't be dismissed; after saving, the admin is
+ * guided to the mail-server settings (non-blocking). Instance mode only — the
+ * federation console has its own onboarding.
  */
 export function AdminSetupGate() {
-  const { user, isAdmin, updateMe } = useAuth()
+  const { user, isAdmin, updateMe, changePassword } = useAuth()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [repeatPassword, setRepeatPassword] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   if (IS_FEDERATION || !isAdmin || !user || !needsAdminEmail(user.email)) return null
 
-  const valid = EMAIL_RE.test(email.trim())
+  const emailValid = EMAIL_RE.test(email.trim())
+  const passwordValid = currentPassword.length > 0 && newPassword.length >= MIN_PASSWORD_LEN
+  const repeatValid = repeatPassword.length > 0 && repeatPassword === newPassword
+  const valid = emailValid && passwordValid && repeatValid
+  // SSO accounts have no local password, so only the email is changed.
+  const passwordChange = !user.federated
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -46,17 +57,27 @@ export function AdminSetupGate() {
     setError(null)
     try {
       // Send the existing name/lang too so a partial update never wipes them.
-      await updateMe({
+      const emailUpdate = updateMe({
         email: email.trim(),
         name: user.name,
         lang_key: user.lang_key,
       })
+      // One loading state until both requests have responded; the password
+      // change keeps this session signed in and ends every other one.
+      const passwordUpdate = passwordChange
+        ? changePassword({ current_password: currentPassword, new_password: newPassword })
+        : Promise.resolve()
+      await Promise.all([emailUpdate, passwordUpdate])
       toast.success(t('onboarding.adminEmail.success'))
       // Guide the admin to configure the mail server next (like v11). The gate
       // closes on its own once the user's email updates in context.
       navigate('/settings/email')
-    } catch {
-      setError(t('onboarding.adminEmail.error'))
+    } catch (err) {
+      setError(
+        err instanceof AuthHttpError && err.status === 401
+          ? t('onboarding.adminEmail.currentPasswordError')
+          : t('onboarding.adminEmail.error'),
+      )
       setSaving(false)
     }
   }
@@ -100,6 +121,69 @@ export function AdminSetupGate() {
               className="pl-9"
             />
           </div>
+
+          {!user.federated && (
+            <>
+              <div>
+                <label
+                  htmlFor="admin-current-password"
+                  className="block text-xs font-medium text-foreground/80"
+                >
+                  {t('onboarding.adminEmail.currentPasswordLabel')}
+                </label>
+                <PasswordInput
+                  id="admin-current-password"
+                  required
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(e) => {
+                    setCurrentPassword(e.target.value)
+                    setError(null)
+                  }}
+                  placeholder={t('onboarding.adminEmail.currentPasswordPlaceholder')}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <label htmlFor="admin-new-password" className="block text-xs font-medium text-foreground/80">
+                  {t('onboarding.adminEmail.newPasswordLabel')}
+                </label>
+                <PasswordInput
+                  id="admin-new-password"
+                  required
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => {
+                    setNewPassword(e.target.value)
+                    setError(null)
+                  }}
+                  placeholder={t('onboarding.adminEmail.newPasswordPlaceholder')}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="admin-repeat-password"
+                  className="block text-xs font-medium text-foreground/80"
+                >
+                  {t('onboarding.adminEmail.repeatPasswordLabel')}
+                </label>
+                <PasswordInput
+                  id="admin-repeat-password"
+                  required
+                  autoComplete="new-password"
+                  value={repeatPassword}
+                  onChange={(e) => {
+                    setRepeatPassword(e.target.value)
+                    setError(null)
+                  }}
+                  placeholder={t('onboarding.adminEmail.repeatPasswordPlaceholder')}
+                  className="mt-1"
+                />
+              </div>
+            </>
+          )}
+
           {error && <p className="text-xs text-destructive">{error}</p>}
           <Button type="submit" className="mt-2 h-10 w-full" disabled={!valid || saving}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
