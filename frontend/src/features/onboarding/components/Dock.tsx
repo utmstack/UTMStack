@@ -2,6 +2,7 @@
 // never covers a page, drawer or dialog, and it gets shorter when the top bar has less room
 // (narrow windows, SOC-AI panel open).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Compass, Play } from 'lucide-react'
 import { X } from 'lucide-react'
 import { dismissOnboarding, startTour, useDemo } from '../services/onboarding-state'
@@ -50,6 +51,7 @@ function sizeFor(room: number): Size {
 }
 
 export function Dock({ stepsCount }: { stepsCount: number }) {
+  const { t } = useTranslation()
   const demo = useDemo()
   const gap = useTopbarGap()
   const ref = useRef<HTMLDivElement>(null)
@@ -74,6 +76,10 @@ export function Dock({ stepsCount }: { stepsCount: number }) {
 
   const label = (full: string, short: string) => (size === 'full' || size === 'medium' ? full : short)
 
+  const resumeLabel = label(t('onboarding.tour.dock.resumeFull', { step: demo.step + 1, total: stepsCount }), t('onboarding.tour.dock.resume'))
+  const guidedLabel = label(t('onboarding.tour.dock.guided'), t('onboarding.tour.dock.tour'))
+  const guidedTitle = canResume ? t('onboarding.tour.dock.guidedTitleResume') : t('onboarding.tour.dock.guidedTitle')
+
   return (
     <div
       ref={ref}
@@ -84,7 +90,7 @@ export function Dock({ stepsCount }: { stepsCount: number }) {
       {size === 'full' && (
         <>
           <span className="flex items-center gap-1.5 pl-2.5 pr-1 text-[11px] text-muted-foreground">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Onboarding wizard
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> {t('onboarding.tour.dock.wizard')}
           </span>
           <span className="mx-1 h-4 w-px bg-border" />
         </>
@@ -94,10 +100,10 @@ export function Dock({ stepsCount }: { stepsCount: number }) {
           type="button"
           onClick={() => startTour('guided', canResume ? demo.step : 0)}
           className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium hover:bg-muted"
-          title={canResume ? 'Continue the guided tour where you left it' : 'Take the guided tour'}
+          title={guidedTitle}
         >
           <Compass size={14} className="text-primary" />
-          {canResume ? label(`Resume tour ${demo.step + 1}/${stepsCount}`, 'Resume') : label('Guided tour', 'Tour')}
+          {canResume ? resumeLabel : guidedLabel}
         </button>
       )}
       {size !== 'mini' && (
@@ -105,8 +111,8 @@ export function Dock({ stepsCount }: { stepsCount: number }) {
           type="button"
           onClick={() => dismissOnboarding()}
           className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          title="Ignore the onboarding and never show it again"
-          aria-label="Ignore the onboarding and never show it again"
+          title={t('onboarding.tour.dock.ignore')}
+          aria-label={t('onboarding.tour.dock.ignore')}
         >
           <X size={13} />
         </button>
@@ -116,7 +122,7 @@ export function Dock({ stepsCount }: { stepsCount: number }) {
           type="button"
           onClick={() => startTour('guided', canResume ? demo.step : 0)}
           className="rounded-full p-1.5 hover:bg-muted"
-          title={canResume ? 'Resume the guided tour' : 'Take the guided tour'}
+          title={guidedTitle}
         >
           <Compass size={14} className="text-primary" />
         </button>
@@ -126,9 +132,9 @@ export function Dock({ stepsCount }: { stepsCount: number }) {
           type="button"
           onClick={() => startTour('auto', canResume ? demo.step : 0)}
           className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium hover:bg-muted"
-          title="Let the demo play by itself"
+          title={t('onboarding.tour.dock.autoplayTitle')}
         >
-          <Play size={13} className="text-primary" /> Autoplay
+          <Play size={13} className="text-primary" /> {t('onboarding.tour.dock.autoplay')}
         </button>
       )}
     </div>

@@ -20,5 +20,207 @@
         "success": "E-mail et mot de passe de l'administrateur définis. Configurez ensuite votre serveur de messagerie.",
         "currentPasswordError": "Le mot de passe actuel est incorrect.",
         "error": "Impossible d'enregistrer votre e-mail et votre mot de passe. Veuillez réessayer."
+    },
+    "tour": {
+        "chapters": {
+            "overview": "Overview",
+            "threatManagement": "Threat management",
+            "investigateAlert": "Investigate an alert",
+            "logExplorer": "Log Explorer",
+            "dashboards": "Dashboards",
+            "automation": "Automated response",
+            "threatIntel": "Threat intelligence",
+            "compliance": "Compliance",
+            "identity": "Identity",
+            "dataCollection": "Data collection",
+            "detection": "Detection",
+            "multitenancy": "Multitenancy",
+            "end": "That’s the tour"
+        },
+        "steps": {
+            "welcome": {
+                "title": "Welcome to your UTMStack console",
+                "body": "This is the security team’s daily workspace: every source, alert, incident and machine you connect shows up here, on your own data.\n\nUse Next to move on. Leave the tour at any moment to explore on your own, and come back with Guided tour at the top."
+            },
+            "overviewKpis": {
+                "title": "The day at a glance",
+                "body": "Alerts in the last 24 hours, open incidents, high-severity detections and the automation playbooks that are switched on. Every card opens the page behind it."
+            },
+            "overviewSources": {
+                "title": "Every source in one place",
+                "body": "Servers, workstations, firewalls, Microsoft 365 and cloud accounts send their events to UTMStack. This card shows what is sending data right now and how much."
+            },
+            "overviewAi": {
+                "title": "Ask your security data",
+                "body": "SOC-AI, the built-in AI agent, works on your own logs, alerts and incidents. Ask it to hunt for a threat, check an IP address or hash, write a detection rule, or summarize how the system is doing."
+            },
+            "overviewAiAnswer": {
+                "title": "Answers built from your own data",
+                "body": "SOC-AI checked the alerts, incidents, data sources and automation with its own tools and wrote this status report. Every number comes from the console, and the buttons take you straight to the right page."
+            },
+            "alertsList": {
+                "title": "Alerts from 750 correlation rules",
+                "body": "Correlation rules watch every event as it arrives. When one matches, an alert lands here with its MITRE ATT&CK technique, the affected host, the attacker and the severity. Repeats of the same attack roll up as echoes instead of flooding the list."
+            },
+            "alertsTriage": {
+                "title": "Triage by status",
+                "body": "Work the queue by status: Open, In review, Completed. Above it you can search, filter by severity or any field, change the time range, export to CSV, or switch to the Overview charts."
+            },
+            "alertOpen": {
+                "title": "Everything about one attack",
+                "body": "Opening an alert shows what happened and why it matters: the rule, a plain description, how to fix it, MITRE references, and whether it already belongs to an incident."
+            },
+            "alertActions": {
+                "title": "Act without leaving the alert",
+                "body": "Set the status, add tags, assign an analyst, write notes or turn the alert into an incident. Tags can also be applied automatically by tagging rules, for example to mark known false positives."
+            },
+            "alertEvents": {
+                "title": "The evidence behind it",
+                "body": "Parties shows who attacked whom, with country and network owner. Events lists the raw logs that triggered the rule, and History records every change the team made. One click opens the same logs in the Log Explorer."
+            },
+            "alertSocai": {
+                "title": "SOC-AI investigates for you",
+                "body": "With the alert open, SOC-AI already knows what you are looking at. It checks the attacker, the host and the related logs with its own tools, explains the attack and suggests the next steps. Try your own questions in this panel."
+            },
+            "incidents": {
+                "title": "Incidents group the story",
+                "body": "Related alerts become one incident with an owner, a status and a timeline. Switch to Board for a kanban view."
+            },
+            "incidentOpen": {
+                "title": "One place to work the case",
+                "body": "The incident keeps its linked alerts, the notes of everyone who worked on it and the full history of changes, so anyone can pick it up. SOC-AI can summarize it and propose next steps."
+            },
+            "adversaries": {
+                "title": "Who is attacking, and what",
+                "body": "The adversary view connects outside attackers to the machines and accounts they target. Hover a band to follow one attacker, or change the time range to see how a campaign grew."
+            },
+            "logsSearch": {
+                "title": "Search every log, old or new",
+                "body": "Search any value across all fields and all sources. The field list on the left shows the top values for any field; click one to filter. Older logs are searchable right away, with no restore step."
+            },
+            "logsSql": {
+                "title": "Or ask in SQL",
+                "body": "Switch to SQL mode to filter, count and group with plain SQL. Save useful searches and share them with the team."
+            },
+            "dashboards": {
+                "title": "Dashboards you can build in seconds",
+                "body": "Charts, counters, maps and tables from any field of any log. Build widgets by hand, or click \"Edit with AI\" and describe what you want to see."
+            },
+            "dashboardsAi": {
+                "title": "Describe it, and the widget appears",
+                "body": "Tell SOC-AI what you want to see and it builds the widget on the dashboard for you. Ask it to change a chart type or remove a widget the same way."
+            },
+            "soarFlows": {
+                "title": "Automation flows (SOAR)",
+                "body": "Flows run on their own when an alert matches their conditions: block an attacker on the firewall, disable a compromised account, kill a process, open an incident, notify the team."
+            },
+            "soarEditor": {
+                "title": "Build flows visually",
+                "body": "Drag steps from the palette, branch on the results, and the commands run on the agent that matches. Flows you own can also be described to \"Edit with AI\" and drawn for you."
+            },
+            "soarHistory": {
+                "title": "Every action on record",
+                "body": "Each step a flow ran, on which machine, with what result. Failed or unreachable steps stand out so nothing is silently missed."
+            },
+            "soarConsole": {
+                "title": "A remote console on every agent",
+                "body": "Run commands on any machine with the UTMStack agent, Windows, Linux or macOS, straight from the browser. Every command is logged for audit."
+            },
+            "threatIntel": {
+                "title": "Know who you are dealing with",
+                "body": "The Indicators page looks up any IP, domain, hash, URL or CVE against threat feeds and your own logs at once. Indicators, threat actors and feeds stay up to date automatically, and known-bad addresses raise their own alerts."
+            },
+            "tiAnalyst": {
+                "title": "An AI analyst for threat intelligence",
+                "body": "Ask about any IP address, domain, hash, URL, CVE or threat actor. The AI Analyst checks ThreatWinds intelligence together with your own alerts and incidents, shows its work step by step, and gives a verdict with its evidence."
+            },
+            "compliance": {
+                "title": "Compliance, mapped and measured",
+                "body": "Frameworks such as CMMC, NIST, ISO 27001 and PCI DSS come built in. Each control is checked against your real logs, and reports can be scheduled and emailed to auditors."
+            },
+            "complianceReport": {
+                "title": "Evidence for every control",
+                "body": "Open a framework to see which controls pass, which fail and the evidence behind each one, then export the report."
+            },
+            "userAuditor": {
+                "title": "Every account, every change",
+                "body": "The User Auditor follows Active Directory and Linux accounts from the logs: who logged on, who was created, added to an admin group, locked out or left unused for months."
+            },
+            "datasources": {
+                "title": "Data sources",
+                "body": "Agents on servers and laptops, firewalls and switches sending syslog or NetFlow, and cloud services read through their APIs. See each source’s status, volume and last event, and open a console on any agent."
+            },
+            "integrations": {
+                "title": "Connect almost anything",
+                "body": "Step-by-step guides for Windows, Linux and macOS agents, firewalls, antivirus, Microsoft 365, Azure, AWS, Google Cloud, GitHub and more. Unknown formats can be added as custom integrations."
+            },
+            "alertingRules": {
+                "title": "Detection rules you can read and change",
+                "body": "Hundreds of correlation rules ship with UTMStack, each with its MITRE technique and impact. Switch them on or off, edit them, write your own, or test them against a sample before saving."
+            },
+            "pipelines": {
+                "title": "Parsing pipelines",
+                "body": "Pipelines turn raw logs into clean, named fields that rules, searches and dashboards can use. Test one against a sample log before you save it."
+            },
+            "tenants": {
+                "title": "Many companies, one console",
+                "body": "Run several companies or business units from one installation, each with its own data, users and settings. Managed service providers use this to serve all their customers."
+            },
+            "finish": {
+                "title": "Thank you",
+                "body": "Thanks for taking the tour. The console is all yours — explore it at your own pace, and ask SOC-AI anything about your data."
+            }
+        },
+        "ui": {
+            "stepAria": "Tour step {{step}} of {{total}}: {{title}}",
+            "pause": "Pause",
+            "resume": "Resume",
+            "finish": "Finish",
+            "next": "Next",
+            "back": "Back",
+            "showCard": "Show the tour card",
+            "foldCard": "Fold the card away",
+            "exit": "Exit tour",
+            "exitTitle": "Leave the tour and explore on your own (Esc)",
+            "working": "Showing you on the console…",
+            "autoplay": "Autoplay",
+            "autoplayOn": "Autoplay on",
+            "autoplayTitleOff": "Play the tour automatically",
+            "autoplayTitleOn": "Stop playing automatically"
+        },
+        "dock": {
+            "wizard": "Onboarding wizard",
+            "guided": "Guided tour",
+            "tour": "Tour",
+            "resume": "Resume",
+            "resumeFull": "Resume tour {{step}}/{{total}}",
+            "guidedTitle": "Take the guided tour",
+            "guidedTitleResume": "Continue the guided tour where you left it",
+            "ignore": "Ignore the onboarding and never show it again",
+            "autoplay": "Autoplay",
+            "autoplayTitle": "Let the demo play by itself"
+        }
+    },
+    "welcome": {
+        "close": "Close and see the demo",
+        "badge": "Online demo",
+        "title": "Explore the UTMStack console",
+        "subtitle": "The real console, running on your real data. The tour only points and explains — it never changes anything:",
+        "smallScreen": "The console is made for computer screens. It works here, but a laptop or desktop shows it best.",
+        "how": "How do you want to start?",
+        "ignore": "Never show this again",
+        "mode": {
+            "guided": "Guided tour",
+            "guidedHint": "At your own pace",
+            "auto": "Watch it play",
+            "autoHint": "Hands-free",
+            "explore": "Explore alone",
+            "exploreHint": "Click around freely"
+        },
+        "button": {
+            "guided": "Start the tour",
+            "auto": "Play the demo",
+            "explore": "Go to the console"
+        }
     }
 }

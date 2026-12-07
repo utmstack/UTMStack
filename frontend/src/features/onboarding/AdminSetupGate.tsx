@@ -21,14 +21,6 @@ function needsAdminEmail(email: string | undefined): boolean {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-/**
- * First-run blocking gate (ported from v11): an admin still on the default email
- * ("admin") must set a real address and a strong password before using the app
- * — password reset, notifications, alert emails and threat-intel registration
- * all depend on it. The modal can't be dismissed; after saving, the admin is
- * guided to the mail-server settings (non-blocking). Instance mode only — the
- * federation console has its own onboarding.
- */
 export function AdminSetupGate() {
   const { user, isAdmin, updateMe, changePassword } = useAuth()
   const { t } = useTranslation()
@@ -40,8 +32,6 @@ export function AdminSetupGate() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Errors surface only after the user pauses typing (200ms), not mid-keystroke.
-  // Must run before the early return so the hook order never changes.
   const [idle, setIdle] = useState(true)
   useEffect(() => {
     setIdle(false)
@@ -56,7 +46,6 @@ export function AdminSetupGate() {
   const repeatValid = repeatPassword.length > 0 && repeatPassword === newPassword
   const valid = emailValid && passwordValid && repeatValid
   const newPwdInvalid = idle && newPassword.length > 0 && !isPasswordValid(newPassword)
-  // SSO accounts have no local password, so only the email is changed.
   const passwordChange = !user.federated
 
   const pwdChecks: { ok: boolean; label: string }[] = [
@@ -77,24 +66,17 @@ export function AdminSetupGate() {
     setSaving(true)
     setError(null)
     try {
-      // Send the existing name/lang too so a partial update never wipes them.
-      const emailUpdate = updateMe({
+      if (passwordChange) {
+        await changePassword({ current_password: currentPassword, new_password: newPassword })
+      }
+      await updateMe({
         email: email.trim(),
         name: user.name,
         lang_key: user.lang_key,
       })
-      // One loading state until both requests have responded; the password
-      // change keeps this session signed in and ends every other one.
-      const passwordUpdate = passwordChange
-        ? changePassword({ current_password: currentPassword, new_password: newPassword })
-        : Promise.resolve()
-      await Promise.all([emailUpdate, passwordUpdate])
+      setSaving(false)
       toast.success(t('onboarding.adminEmail.success'))
-      // The onboarding only starts here: the email request returned without error. It is never
-      // enabled anywhere else, and once it is, the admin email being real is guaranteed.
       enableOnboarding(0)
-      // Guide the admin to configure the mail server next (like v11). The gate
-      // closes on its own once the user's email updates in context.
       navigate('/settings/email')
     } catch (err) {
       setError(

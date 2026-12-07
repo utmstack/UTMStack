@@ -1,10 +1,11 @@
 // The onboarding controls on top of the console: guided tour and header indicator.
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { useBilling } from '@/features/billing/services/billing.context'
 import { getDemo, setDemo, startDemo, useDemo, onboardingStep, setOnboardingStep, disableOnboarding, type EntryMode } from '../services/onboarding-state'
-import { STEPS } from '../tour/steps'
+import { useTourSteps } from '../tour/steps'
 import { Tour } from '../tour/Tour'
 import { Dock } from './Dock'
 import { Welcome } from './Welcome'
@@ -34,25 +35,39 @@ export function OnboardingLayer() {
   const demo = useDemo()
   const { user, isAdmin, isAuthenticated, isPlatformAdmin } = useAuth()
   const { license } = useBilling()
-  // The onboarding only exists once the admin email setup created its entry; the visitor's place
-  // is remembered there so a reload resumes the tour where it was left.
-  const leftStep = onboardingStep()
+  const { i18n } = useTranslation()
+  const lang = i18n.resolvedLanguage ?? i18n.language
+  // The steps are i18n objects that change identity with the language; remember them in a ref
+  // so the effect below can read the current list without re-arming on every render.
+  const allSteps = useTourSteps()
+  const stepsRef = useRef(allSteps)
+  stepsRef.current = allSteps
   useEntryLinks()
 
-  if (!isAuthenticated) return null
+  // No onboarding entry: never show, never persist. The entry is created by the admin email
+  // setup, so by the time it exists the email is already real.
+  const visible = isAuthenticated && !!user && isAdmin && onboardingStep() !== null
 
-  // No onboarding entry: never show, never persist.
-  if (leftStep === null) return null
+  // Build the live step list once per language: the tenant stop only exists with the MSSP
+  // license (same gate as the sidebar). When the language flips mid-tour, re-apply the resume
+  // so the texts and targets switch over.
+  useEffect(() => {
+    if (!visible) return
+    const leftStep = onboardingStep() ?? 0
+    const steps = isPlatformAdmin && license?.mssp === true ? stepsRef.current : stepsRef.current.filter((s) => s.id !== 'tenants')
+    if (demo.tour) {
+      if (demo.step < steps.length) setDemo({ step: Math.min(demo.step, steps.length - 1) })
+      return
+    }
+    const step = Math.min(leftStep, steps.length - 1)
+    if (!demo.welcome && !demo.resumeSet) setDemo({ tour: 'guided', paused: true, step, resumeSet: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang, visible])
 
-  // The seeded admin ships with the placeholder "admin" (or no email at all); the entry is
-  // created by the setup gate, so by the time it exists the email is already real.
-  if (!user || !isAdmin) return null
+  if (!visible) return null
 
-  // Tenant management is a platform-admin feature behind the MSSP license flag (same gate as
-  // the sidebar); anyone else never sees that step.
-  const steps = isPlatformAdmin && license?.mssp === true ? STEPS : STEPS.filter((s) => s.id !== 'tenants')
-  const step = Math.min(leftStep, steps.length - 1)
-  if (!demo.tour && !demo.welcome && !demo.resumeSet) setDemo({ tour: 'guided', paused: true, step, resumeSet: true })
+  // The live step list for this render (the effect above owns the resume math; this is display).
+  const steps = isPlatformAdmin && license?.mssp === true ? allSteps : allSteps.filter((s) => s.id !== 'tenants')
 
   return (
     <>

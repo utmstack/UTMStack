@@ -18,6 +18,14 @@ vi.mock('@/features/billing/services/billing.context', () => ({
   useBilling: () => ({ license: { mssp: true } }),
 }))
 
+// No i18next instance in the test env: identity t() so the keys render as-is.
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (k: string) => k, i18n: { resolvedLanguage: 'en', language: 'en' } }),
+}))
+vi.mock('@/shared/i18n', () => ({
+  default: { t: (k: string) => k },
+}))
+
 import { OnboardingLayer } from './OnboardingLayer'
 import { setDemo, enableOnboarding, disableOnboarding } from '../services/onboarding-state'
 

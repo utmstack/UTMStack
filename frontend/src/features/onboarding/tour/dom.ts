@@ -1,7 +1,10 @@
 // Finding and driving elements of the real console for the tour: the tour points at what is on
 // screen and, when it plays by itself, clicks and types like a person would.
+import i18n from '@/shared/i18n'
 
-/** How the tour finds an element: a CSS selector, optionally narrowed to elements whose text matches. */
+/** How the tour finds an element: a CSS selector, optionally narrowed to elements whose text matches.
+ * A target can also carry an i18n key (`tr`): the tour then resolves the *current* language's
+ * string at match time, so it keeps pointing at the right console label no matter the UI language. */
 export interface Target {
   selector: string
   text?: string | RegExp
@@ -11,12 +14,25 @@ export interface Target {
   within?: string
   /** Highlight an ancestor instead: how many levels to climb, or a selector to climb to. */
   up?: number | string
+  /** i18n key of the console text this target stands for (resolved at match time). */
+  tr?: string
 }
 
 export type TargetSpec = string | Target
 
 function norm(t: TargetSpec): Target {
   return typeof t === 'string' ? { selector: t } : t
+}
+
+/** Resolve a target to a concrete selector. When it carries an i18n key (`tr`), the live
+ * language's string is dropped into the selector in place of `{tr}`, so the tour keeps pointing
+ * at the right console label (a placeholder, an aria-label, …) in whatever language the UI is in. */
+function resolveSelector(t: Target): string {
+  if (t.tr) {
+    const translated = i18n.t(t.tr)
+    return t.selector.replace('{tr}', translated)
+  }
+  return t.selector
 }
 
 /** True when the element is rendered and at least partly inside the window. */
@@ -33,14 +49,18 @@ const isDemoUi = (el: Element) => !!el.closest('[data-demo-ui]')
 
 export function find(spec: TargetSpec): HTMLElement | null {
   const t = norm(spec)
+  const selector = resolveSelector(t)
   const roots: ParentNode[] = t.within ? [...document.querySelectorAll(t.within)] : [document]
   const all: HTMLElement[] = []
   for (const root of roots) {
-    for (const el of root.querySelectorAll<HTMLElement>(t.selector)) {
+    for (const el of root.querySelectorAll<HTMLElement>(selector)) {
       if (isDemoUi(el)) continue
-      if (t.text !== undefined) {
+      // A `tr` target matches on the live translation of its key; a `text` target on the literal.
+      const needle = t.tr !== undefined ? i18n.t(t.tr) : t.text
+      if (needle !== undefined) {
         const text = (el.innerText || el.textContent || '').trim()
-        if (typeof t.text === 'string' ? !text.toLowerCase().includes(t.text.toLowerCase()) : !t.text.test(text)) continue
+        const match = typeof needle === 'string' ? text.toLowerCase().includes(needle.toLowerCase()) : needle.test(text)
+        if (!match) continue
       }
       all.push(el)
     }

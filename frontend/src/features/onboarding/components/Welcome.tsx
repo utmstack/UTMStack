@@ -3,17 +3,19 @@
 // itself, or exploring alone. It shows once, right after the admin email setup; the visitor can
 // also dismiss the onboarding for good with "Never show this again".
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Compass, EyeOff, MousePointerClick, PlayCircle, X } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
-import { dismissOnboarding, setDemo, startDemo, useDemo, type EntryMode } from '../services/onboarding-state'
+import { dismissOnboarding, setDemo, startDemo, useDemo } from '../services/onboarding-state'
 
-const MODES: { id: EntryMode; label: string; hint: string; button: string; icon: typeof Compass }[] = [
-  { id: 'guided', label: 'Guided tour', hint: 'At your own pace', button: 'Start the tour', icon: Compass },
-  { id: 'auto', label: 'Watch it play', hint: 'Hands-free', button: 'Play the demo', icon: PlayCircle },
-  { id: 'explore', label: 'Explore alone', hint: 'Click around freely', button: 'Go to the console', icon: MousePointerClick },
-]
+const MODES = [
+  { id: 'guided', label: 'onboarding.welcome.mode.guided', hint: 'onboarding.welcome.mode.guidedHint', icon: Compass },
+  { id: 'auto', label: 'onboarding.welcome.mode.auto', hint: 'onboarding.welcome.mode.autoHint', icon: PlayCircle },
+  { id: 'explore', label: 'onboarding.welcome.mode.explore', hint: 'onboarding.welcome.mode.exploreHint', icon: MousePointerClick },
+] as const
 
 export function Welcome() {
+  const { t } = useTranslation()
   const demo = useDemo()
   const mode = MODES.find((m) => m.id === demo.entryMode) ?? MODES[0]
   const close = () => startDemo('explore')
@@ -39,7 +41,7 @@ export function Welcome() {
           onClick={close}
           className="absolute right-3 top-3 z-10 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           aria-label="Close and see the demo"
-          title="Close and see the demo"
+          title={t('onboarding.welcome.close')}
         >
           <X size={18} />
         </button>
@@ -47,24 +49,24 @@ export function Welcome() {
           <div className="flex items-center gap-2.5">
             <img src="/logo.svg" alt="" className="h-7 w-7" />
             <span className="text-[17px] tracking-tight">UTMStack</span>
-            <span className="ml-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">Online demo</span>
+            <span className="ml-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{t('onboarding.welcome.badge')}</span>
           </div>
           <h1 id="demo-welcome-title" className="mt-3.5 text-[21px] font-semibold leading-tight">
-            Explore the UTMStack console
+            {t('onboarding.welcome.title')}
           </h1>
           <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted-foreground">
-            The real console, running on your real data. The tour only points and explains — it never changes anything:
+            {t('onboarding.welcome.subtitle')}
           </p>
           {typeof window !== 'undefined' && window.innerWidth < 900 && (
             <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12.5px] text-foreground">
-              The console is made for computer screens. It works here, but a laptop or desktop shows it best.
+              {t('onboarding.welcome.smallScreen')}
             </p>
           )}
         </div>
 
         <div className="px-6 pb-5 pt-1">
-          <div className="text-[12px] font-medium text-muted-foreground">How do you want to start?</div>
-          <div role="radiogroup" aria-label="How do you want to start?" className="mt-2 grid grid-cols-3 gap-2">
+          <div className="text-[12px] font-medium text-muted-foreground">{t('onboarding.welcome.how')}</div>
+          <div role="radiogroup" aria-label={t('onboarding.welcome.how')} className="mt-2 grid grid-cols-3 gap-2">
             {MODES.map((m) => {
               const selected = m.id === mode.id
               const Icon = m.icon
@@ -81,9 +83,9 @@ export function Welcome() {
                   )}
                 >
                   <Icon size={17} className={cn(selected ? 'text-primary' : 'text-muted-foreground')} />
-                  <span className="mt-1.5 text-[13px] font-semibold leading-tight">{m.label}</span>
-                  <span className="mt-0.5 text-[11.5px] text-muted-foreground">{m.hint}</span>
-                  <span className={cn('mt-2 text-[12px] font-medium', selected ? 'text-primary' : 'text-muted-foreground')}>{m.button}</span>
+                  <span className="mt-1.5 text-[13px] font-semibold leading-tight">{t(m.label)}</span>
+                  <span className="mt-0.5 text-[11.5px] text-muted-foreground">{t(m.hint)}</span>
+                  <span className={cn('mt-2 text-[12px] font-medium', selected ? 'text-primary' : 'text-muted-foreground')}>{t(`onboarding.welcome.button.${m.id}`)}</span>
                 </button>
               )
             })}
@@ -94,14 +96,14 @@ export function Welcome() {
               onClick={() => dismissOnboarding()}
               className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[12px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
-              <EyeOff size={13} /> Never show this again
+              <EyeOff size={13} /> {t('onboarding.welcome.ignore')}
             </button>
             <button
               type="button"
               onClick={() => startDemo(mode.id)}
               className="rounded-lg bg-primary px-3.5 py-2 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              {mode.button}
+              {t(`onboarding.welcome.button.${mode.id}`)}
             </button>
           </div>
         </div>

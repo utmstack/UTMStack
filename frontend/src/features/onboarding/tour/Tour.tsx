@@ -3,6 +3,7 @@
 // types for the visitor and moves on by itself. The card folds into a pill when it is in the way.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, Compass, Pause, Play, X } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { exitTour, setDemo, useDemo } from '@/features/onboarding/services/onboarding-state'
@@ -101,10 +102,13 @@ function usePointer() {
 }
 
 export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepChange?: (step: number) => void; onFinish?: () => void }) {
+  const { t } = useTranslation()
   const demo = useDemo()
   const navigate = useNavigate()
   const location = useLocation()
   const step = steps[Math.min(demo.step, steps.length - 1)]
+  // The step counter is spoken in the visitor's language.
+  const stepAria = (title: string) => t('onboarding.tour.ui.stepAria', { step: demo.step + 1, total: steps.length, title })
   const [phase, setPhase] = useState<'working' | 'showing'>('working')
   const [targetEl, setTargetEl] = useState<HTMLElement | null>(null)
   const [rect, setRect] = useState<Rect | null>(null)
@@ -256,7 +260,7 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
       {minimized && (
         <div
           role="dialog"
-          aria-label={`Tour step ${demo.step + 1} of ${steps.length}: ${step.title}`}
+          aria-label={stepAria(step.title)}
           className="demo-card demo-pill fixed z-[9100] flex items-center gap-1 rounded-full border border-border bg-card p-1 pl-3 text-card-foreground shadow-xl"
           style={{ left: cornerRef.current.endsWith('left') ? MARGIN : undefined, right: cornerRef.current.endsWith('right') ? MARGIN : undefined, top: box.y }}
         >
@@ -270,7 +274,7 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
               type="button"
               onClick={() => setDemo({ paused: !demo.paused })}
               className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-              title={demo.paused ? 'Resume' : 'Pause'}
+              title={demo.paused ? t('onboarding.tour.ui.resume') : t('onboarding.tour.ui.pause')}
             >
               {demo.paused ? <Play size={13} /> : <Pause size={13} />}
             </button>
@@ -280,13 +284,13 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
             onClick={() => go(demo.step + 1)}
             className="flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-[12px] font-semibold text-primary-foreground hover:bg-primary/90"
           >
-            {isLast ? 'Finish' : 'Next'} {!isLast && <ArrowRight size={12} />}
+            {isLast ? t('onboarding.tour.ui.finish') : t('onboarding.tour.ui.next')} {!isLast && <ArrowRight size={12} />}
           </button>
           <button
             type="button"
             onClick={() => setDemo({ tourMinimized: false })}
             className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-            title="Show the tour card"
+            title={t('onboarding.tour.ui.showCard')}
           >
             <ChevronUp size={14} />
           </button>
@@ -298,7 +302,7 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
       <div
         ref={cardRef}
         role="dialog"
-        aria-label={`Tour step ${demo.step + 1} of ${steps.length}: ${step.title}`}
+        aria-label={stepAria(step.title)}
         className="demo-card fixed z-[9100] overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-2xl"
         style={{ left: box.x, top: box.y, width: cardW }}
       >
@@ -321,7 +325,7 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
                 type="button"
                 onClick={() => setDemo({ tourMinimized: true })}
                 className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                title="Fold the card away"
+                title={t('onboarding.tour.ui.foldCard')}
               >
                 <ChevronDown size={14} />
               </button>
@@ -329,9 +333,9 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
                 type="button"
                 onClick={() => exitTour()}
                 className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                title="Leave the tour and explore on your own (Esc)"
+                title={t('onboarding.tour.ui.exitTitle')}
               >
-                <X size={13} /> Exit tour
+                <X size={13} /> {t('onboarding.tour.ui.exit')}
               </button>
             </div>
           </div>
@@ -343,7 +347,7 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
                 <i />
                 <i />
               </span>
-              Showing you on the console…
+              {t('onboarding.tour.ui.working')}
             </p>
           ) : (
             <p className="mt-1.5 whitespace-pre-line text-[13px] leading-relaxed text-muted-foreground">{step.body}</p>
@@ -375,10 +379,10 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
               'flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[12px] font-medium transition-colors',
               auto ? 'text-primary hover:bg-primary/10' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
-            title={auto ? 'Stop playing automatically' : 'Play the tour automatically'}
+            title={auto ? t('onboarding.tour.ui.autoplayTitleOn') : t('onboarding.tour.ui.autoplayTitleOff')}
           >
             {auto ? <Pause size={13} /> : <Play size={13} />}
-            {auto ? 'Autoplay on' : 'Autoplay'}
+            {auto ? t('onboarding.tour.ui.autoplayOn') : t('onboarding.tour.ui.autoplay')}
           </button>
           <div className="flex items-center gap-1.5">
             {auto && demo.paused && (
@@ -387,7 +391,7 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
                 onClick={() => setDemo({ paused: false })}
                 className="flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-[12px] font-medium hover:bg-muted"
               >
-                <Play size={13} /> Resume
+                <Play size={13} /> {t('onboarding.tour.ui.resume')}
               </button>
             )}
             <button
@@ -396,14 +400,14 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
               onClick={() => go(demo.step - 1)}
               className="flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-[12px] font-medium transition-colors hover:bg-muted disabled:opacity-40"
             >
-              <ArrowLeft size={13} /> Back
+              <ArrowLeft size={13} /> {t('onboarding.tour.ui.back')}
             </button>
             <button
               type="button"
               onClick={() => go(demo.step + 1)}
               className="flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-[12px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              {isLast ? 'Finish' : 'Next'} {!isLast && <ArrowRight size={13} />}
+              {isLast ? t('onboarding.tour.ui.finish') : t('onboarding.tour.ui.next')} {!isLast && <ArrowRight size={13} />}
             </button>
           </div>
         </div>
