@@ -23,204 +23,204 @@
     },
     "tour": {
         "chapters": {
-            "overview": "Overview",
-            "threatManagement": "Threat management",
-            "investigateAlert": "Investigate an alert",
-            "logExplorer": "Log Explorer",
-            "dashboards": "Dashboards",
-            "automation": "Automated response",
-            "threatIntel": "Threat intelligence",
-            "compliance": "Compliance",
-            "identity": "Identity",
-            "dataCollection": "Data collection",
-            "detection": "Detection",
+            "overview": "Visão geral",
+            "threatManagement": "Gestão de ameaças",
+            "investigateAlert": "Investigar um alerta",
+            "logExplorer": "Explorador de registros",
+            "dashboards": "Painéis",
+            "automation": "Resposta automatizada",
+            "threatIntel": "Inteligência de ameaças",
+            "compliance": "Conformidade",
+            "identity": "Identidade",
+            "dataCollection": "Recolha de dados",
+            "detection": "Detecção",
             "multitenancy": "Multitenancy",
-            "end": "That’s the tour"
+            "end": "Foi a visita"
         },
         "steps": {
             "welcome": {
-                "title": "Welcome to your UTMStack console",
-                "body": "This is the security team’s daily workspace: every source, alert, incident and machine you connect shows up here, on your own data.\n\nUse Next to move on. Leave the tour at any moment to explore on your own, and come back with Guided tour at the top."
+                "title": "Bem-vindo ao seu console do UTMStack",
+                "body": "Este é o espaço de trabalho diário da equipa de segurança: cada fonte, alerta, incidente e máquina que ligar aparece aqui, com os seus próprios dados.\n\nUse Próximo para avançar. Saia da visita a qualquer momento para explorar por sua conta, e volte com Visita guiada no topo."
             },
             "overviewKpis": {
-                "title": "The day at a glance",
-                "body": "Alerts in the last 24 hours, open incidents, high-severity detections and the automation playbooks that are switched on. Every card opens the page behind it."
+                "title": "O dia de uma vez",
+                "body": "Alertas nas últimas 24 horas, incidentes abertos, deteções de gravidade alta e os playbooks de automação que estão ativos. Cada cartão abre a página por trás dele."
             },
             "overviewSources": {
-                "title": "Every source in one place",
-                "body": "Servers, workstations, firewalls, Microsoft 365 and cloud accounts send their events to UTMStack. This card shows what is sending data right now and how much."
+                "title": "Todas as fontes num só sítio",
+                "body": "Servidores, estações de trabalho, firewalls, Microsoft 365 e contas de nuvem enviam os seus eventos para o UTMStack. Este cartão mostra o que está a enviar dados neste momento e em que volume."
             },
             "overviewAi": {
-                "title": "Ask your security data",
-                "body": "SOC-AI, the built-in AI agent, works on your own logs, alerts and incidents. Ask it to hunt for a threat, check an IP address or hash, write a detection rule, or summarize how the system is doing."
+                "title": "Pergunte aos seus dados de segurança",
+                "body": "O SOC-AI, o agente de IA integrado, trabalha com os seus próprios registos, alertas e incidentes. Peça-lhe que caçe uma ameaça, verifique um endereço IP ou um hash, escreva uma regra de deteção ou resuma como o sistema está a funcionar."
             },
             "overviewAiAnswer": {
-                "title": "Answers built from your own data",
-                "body": "SOC-AI checked the alerts, incidents, data sources and automation with its own tools and wrote this status report. Every number comes from the console, and the buttons take you straight to the right page."
+                "title": "Respostas construídas a partir dos seus próprios dados",
+                "body": "O SOC-AI verificou os alertas, incidentes, fontes de dados e a automação com as suas próprias ferramentas e escreveu este relatório de estado. Cada número vem do console, e os botões levam-no diretamente para a página certa."
             },
             "alertsList": {
-                "title": "Alerts from 750 correlation rules",
-                "body": "Correlation rules watch every event as it arrives. When one matches, an alert lands here with its MITRE ATT&CK technique, the affected host, the attacker and the severity. Repeats of the same attack roll up as echoes instead of flooding the list."
+                "title": "Alertas de 750 regras de correlação",
+                "body": "As regras de correlação vigiam cada evento à medida que chega. Quando uma corresponde, um alerta chega aqui com a sua técnica MITRE ATT&CK, o host afetado, o atacante e a gravidade. As repetições do mesmo ataque são agrupadas como ecos, em vez de inundarem a lista."
             },
             "alertsTriage": {
-                "title": "Triage by status",
-                "body": "Work the queue by status: Open, In review, Completed. Above it you can search, filter by severity or any field, change the time range, export to CSV, or switch to the Overview charts."
+                "title": "Triagem por status",
+                "body": "Trabalhe a fila por status: Aberto, Em análise, Concluído. Acima dela pode pesquisar, filtrar por gravidade ou qualquer campo, alterar o intervalo de tempo, exportar para CSV, ou mudar para os gráficos de Visão geral."
             },
             "alertOpen": {
-                "title": "Everything about one attack",
-                "body": "Opening an alert shows what happened and why it matters: the rule, a plain description, how to fix it, MITRE references, and whether it already belongs to an incident."
+                "title": "Tudo sobre um ataque",
+                "body": "Abrir um alerta mostra o que aconteceu e porquê é importante: a regra, uma descrição simples, como corrigir, referências MITRE, e se ele já pertence a um incidente."
             },
             "alertActions": {
-                "title": "Act without leaving the alert",
-                "body": "Set the status, add tags, assign an analyst, write notes or turn the alert into an incident. Tags can also be applied automatically by tagging rules, for example to mark known false positives."
+                "title": "Aja sem sair do alerta",
+                "body": "Defina o status, adicione etiquetas, atribua um analista, escreva notas ou transforme o alerta em incidente. As etiquetas também podem ser aplicadas automaticamente por regras de etiquetagem, por exemplo para marcar falsos positivos conhecidos."
             },
             "alertEvents": {
-                "title": "The evidence behind it",
-                "body": "Parties shows who attacked whom, with country and network owner. Events lists the raw logs that triggered the rule, and History records every change the team made. One click opens the same logs in the Log Explorer."
+                "title": "A prova por trás",
+                "body": "Partes mostra quem atacou quem, com o país e o proprietário da rede. Eventos lista os registos brutos que dispararam a regra, e Histórico regista cada mudança que a equipa fez. Um clique abre os mesmos registos no Explorador de registros."
             },
             "alertSocai": {
-                "title": "SOC-AI investigates for you",
-                "body": "With the alert open, SOC-AI already knows what you are looking at. It checks the attacker, the host and the related logs with its own tools, explains the attack and suggests the next steps. Try your own questions in this panel."
+                "title": "O SOC-AI investiga por si",
+                "body": "Com o alerta aberto, o SOC-AI já sabe no que está a ver. Verifica o atacante, a máquina e os registos relacionados com as suas próprias ferramentas, explica o ataque e sugere os próximos passos. Experimente as suas próprias perguntas neste painel."
             },
             "incidents": {
-                "title": "Incidents group the story",
-                "body": "Related alerts become one incident with an owner, a status and a timeline. Switch to Board for a kanban view."
+                "title": "Os incidentes agrupam a história",
+                "body": "Alertas relacionados tornam-se num incidente com um responsável, um status e uma linha temporal. Mude para Quadro para uma visão kanban."
             },
             "incidentOpen": {
-                "title": "One place to work the case",
-                "body": "The incident keeps its linked alerts, the notes of everyone who worked on it and the full history of changes, so anyone can pick it up. SOC-AI can summarize it and propose next steps."
+                "title": "Um só sítio para trabalhar o caso",
+                "body": "O incidente guarda os seus alertas vinculados, as notas de todos que nele trabalharam e o histórico completo de mudanças, para que qualquer pessoa o possa retomar. O SOC-AI pode resumir e propor os próximos passos."
             },
             "adversaries": {
-                "title": "Who is attacking, and what",
-                "body": "The adversary view connects outside attackers to the machines and accounts they target. Hover a band to follow one attacker, or change the time range to see how a campaign grew."
+                "title": "Quem está a atacar, e o quê",
+                "body": "A vista de adversários liga os atacantes externos às máquinas e contas que visam. Passe o rato sobre uma faixa para seguir um atacante, ou mude o intervalo de tempo para ver como a campanha cresceu."
             },
             "logsSearch": {
-                "title": "Search every log, old or new",
-                "body": "Search any value across all fields and all sources. The field list on the left shows the top values for any field; click one to filter. Older logs are searchable right away, with no restore step."
+                "title": "Pesquise todos os registos, novos ou antigos",
+                "body": "Pesquise qualquer valor em todos os campos e todas as fontes. A lista de campos à esquerda mostra os valores mais frequentes de qualquer campo; clique num para filtrar. Os registos antigos são pesquisáveis de imediato, sem passo de restauro."
             },
             "logsSql": {
-                "title": "Or ask in SQL",
-                "body": "Switch to SQL mode to filter, count and group with plain SQL. Save useful searches and share them with the team."
+                "title": "Ou pergunte em SQL",
+                "body": "Mude para o modo SQL para filtrar, contar e agrupar com SQL puro. Guarde as pesquisas úteis e partilhe-as com a equipa."
             },
             "dashboards": {
-                "title": "Dashboards you can build in seconds",
-                "body": "Charts, counters, maps and tables from any field of any log. Build widgets by hand, or click \"Edit with AI\" and describe what you want to see."
+                "title": "Painéis que constrói em segundos",
+                "body": "Gráficos, contadores, mapas e tabelas a partir de qualquer campo de qualquer registo. Construa os widgets à mão, ou clique em \"Edit with AI\" e descreva o que quer ver."
             },
             "dashboardsAi": {
-                "title": "Describe it, and the widget appears",
-                "body": "Tell SOC-AI what you want to see and it builds the widget on the dashboard for you. Ask it to change a chart type or remove a widget the same way."
+                "title": "Descreva, e o widget aparece",
+                "body": "Diga ao SOC-AI o que quer ver e ele constrói o widget no painel por si. Peça-lhe do mesmo modo para mudar o tipo de gráfico ou remover um widget."
             },
             "soarFlows": {
-                "title": "Automation flows (SOAR)",
-                "body": "Flows run on their own when an alert matches their conditions: block an attacker on the firewall, disable a compromised account, kill a process, open an incident, notify the team."
+                "title": "Fluxos de automação (SOAR)",
+                "body": "Os fluxos correm sozinhos quando um alerta corresponde às suas condições: bloquear um atacante no firewall, desativar uma conta comprometida, matar um processo, abrir um incidente, notificar a equipa."
             },
             "soarEditor": {
-                "title": "Build flows visually",
-                "body": "Drag steps from the palette, branch on the results, and the commands run on the agent that matches. Flows you own can also be described to \"Edit with AI\" and drawn for you."
+                "title": "Construa fluxos visualmente",
+                "body": "Arraste os passos da paleta, ramifique pelos resultados, e os comandos correm no agente que corresponde. Os fluxos que são seus também podem ser descritos ao \"Edit with AI\" e ele desenha-os por si."
             },
             "soarHistory": {
-                "title": "Every action on record",
-                "body": "Each step a flow ran, on which machine, with what result. Failed or unreachable steps stand out so nothing is silently missed."
+                "title": "Cada ação registada",
+                "body": "Cada passo que um fluxo correu, em que máquina, com que resultado. Os passos falhados ou inacessíveis destacam-se, para que nada passe despercebido em silêncio."
             },
             "soarConsole": {
-                "title": "A remote console on every agent",
-                "body": "Run commands on any machine with the UTMStack agent, Windows, Linux or macOS, straight from the browser. Every command is logged for audit."
+                "title": "Um console remoto em cada agente",
+                "body": "Corra comandos em qualquer máquina com o agente UTMStack, Windows, Linux ou macOS, diretamente do navegador. Cada comando fica registado para auditoria."
             },
             "threatIntel": {
-                "title": "Know who you are dealing with",
-                "body": "The Indicators page looks up any IP, domain, hash, URL or CVE against threat feeds and your own logs at once. Indicators, threat actors and feeds stay up to date automatically, and known-bad addresses raise their own alerts."
+                "title": "Saiba com quem está a lidar",
+                "body": "A página de Indicadores consulta qualquer IP, domínio, hash, URL ou CVE contra as feeds de ameaças e os seus próprios registos ao mesmo tempo. Indicadores, atores de ameaça e feeds ficam atualizados automaticamente, e endereços conhecidos como maliciosos disparam os seus próprios alertas."
             },
             "tiAnalyst": {
-                "title": "An AI analyst for threat intelligence",
-                "body": "Ask about any IP address, domain, hash, URL, CVE or threat actor. The AI Analyst checks ThreatWinds intelligence together with your own alerts and incidents, shows its work step by step, and gives a verdict with its evidence."
+                "title": "Um analista de IA para inteligência de ameaças",
+                "body": "Pergunte sobre qualquer endereço IP, domínio, hash, URL, CVE ou ator de ameaça. O Analista de IA verifica a inteligência da ThreatWinds em conjunto com os seus próprios alertas e incidentes, mostra o seu trabalho passo a passo, e dá um veredicto com as suas provas."
             },
             "compliance": {
-                "title": "Compliance, mapped and measured",
-                "body": "Frameworks such as CMMC, NIST, ISO 27001 and PCI DSS come built in. Each control is checked against your real logs, and reports can be scheduled and emailed to auditors."
+                "title": "Conformidade, mapeada e medida",
+                "body": "Frameworks como CMMC, NIST, ISO 27001 e PCI DSS vêm integrados. Cada controlo é verificado contra os seus registos reais, e os relatórios podem ser agendados e enviados por e-mail aos auditores."
             },
             "complianceReport": {
-                "title": "Evidence for every control",
-                "body": "Open a framework to see which controls pass, which fail and the evidence behind each one, then export the report."
+                "title": "Prova para cada controlo",
+                "body": "Abra um framework para ver quais controlos passam, quais falham e a prova por trás de cada um, depois exporte o relatório."
             },
             "userAuditor": {
-                "title": "Every account, every change",
-                "body": "The User Auditor follows Active Directory and Linux accounts from the logs: who logged on, who was created, added to an admin group, locked out or left unused for months."
+                "title": "Cada conta, cada mudança",
+                "body": "O Auditor de utilizadores segue as contas do Active Directory e do Linux a partir dos registos: quem fez login, quem foi criado, adicionado a um grupo de administradores, bloqueado ou deixado sem uso durante meses."
             },
             "datasources": {
-                "title": "Data sources",
-                "body": "Agents on servers and laptops, firewalls and switches sending syslog or NetFlow, and cloud services read through their APIs. See each source’s status, volume and last event, and open a console on any agent."
+                "title": "Fontes de dados",
+                "body": "Agentes em servidores e portáteis, firewalls e switches que enviam syslog ou NetFlow, e serviços de nuvem lidos pelas suas APIs. Veja o estado, o volume e o último evento de cada fonte, e abra um console em qualquer agente."
             },
             "integrations": {
-                "title": "Connect almost anything",
-                "body": "Step-by-step guides for Windows, Linux and macOS agents, firewalls, antivirus, Microsoft 365, Azure, AWS, Google Cloud, GitHub and more. Unknown formats can be added as custom integrations."
+                "title": "Ligue quase tudo",
+                "body": "Guias passo a passo para agentes Windows, Linux e macOS, firewalls, antivírus, Microsoft 365, Azure, AWS, Google Cloud, GitHub e mais. Formatos desconhecidos podem ser adicionados como integrações personalizadas."
             },
             "alertingRules": {
-                "title": "Detection rules you can read and change",
-                "body": "Hundreds of correlation rules ship with UTMStack, each with its MITRE technique and impact. Switch them on or off, edit them, write your own, or test them against a sample before saving."
+                "title": "Regras de deteção que pode ler e mudar",
+                "body": "Centenas de regras de correlação vêm com o UTMStack, cada uma com a sua técnica MITRE e o seu impacto. Ligue-as ou desligue-as, edite-as, escreva as suas, ou teste-as contra uma amostra antes de guardar."
             },
             "pipelines": {
-                "title": "Parsing pipelines",
-                "body": "Pipelines turn raw logs into clean, named fields that rules, searches and dashboards can use. Test one against a sample log before you save it."
+                "title": "Pipeline de análise",
+                "body": "Os pipelines transformam registos brutos em campos limpos e nomeados que as regras, as pesquisas e os painéis podem usar. Teste um contra um registo de amostra antes de o guardar."
             },
             "tenants": {
-                "title": "Many companies, one console",
-                "body": "Run several companies or business units from one installation, each with its own data, users and settings. Managed service providers use this to serve all their customers."
+                "title": "Várias empresas, um console",
+                "body": "Gerir várias empresas ou unidades de negócio a partir de uma só instalação, cada uma com os seus próprios dados, utilizadores e definições. Os prestadores de serviços geridos usam isto para servir todos os seus clientes."
             },
             "finish": {
-                "title": "Thank you",
-                "body": "Thanks for taking the tour. The console is all yours — explore it at your own pace, and ask SOC-AI anything about your data."
+                "title": "Obrigado",
+                "body": "Obrigado por fazer a visita. O console é todo seu — explore-o ao seu ritmo, e pergunte ao SOC-AI qualquer coisa sobre os seus dados."
             }
         },
         "ui": {
-            "stepAria": "Tour step {{step}} of {{total}}: {{title}}",
-            "pause": "Pause",
-            "resume": "Resume",
-            "finish": "Finish",
-            "next": "Next",
-            "back": "Back",
-            "showCard": "Show the tour card",
-            "foldCard": "Fold the card away",
-            "exit": "Exit tour",
-            "exitTitle": "Leave the tour and explore on your own (Esc)",
-            "working": "Showing you on the console…",
-            "autoplay": "Autoplay",
-            "autoplayOn": "Autoplay on",
-            "autoplayTitleOff": "Play the tour automatically",
-            "autoplayTitleOn": "Stop playing automatically"
+            "stepAria": "Passo {{step}} de {{total}} da visita: {{title}}",
+            "pause": "Pausar",
+            "resume": "Retomar",
+            "finish": "Terminar",
+            "next": "Próximo",
+            "back": "Voltar",
+            "showCard": "Mostrar o cartão da visita",
+            "foldCard": "Dobrar o cartão",
+            "exit": "Sair da visita",
+            "exitTitle": "Sair da visita e explorar por sua conta (Esc)",
+            "working": "A mostrar-lhe no console…",
+            "autoplay": "Reprodução automática",
+            "autoplayOn": "Reprodução automática ativa",
+            "autoplayTitleOff": "Reproduzir a visita automaticamente",
+            "autoplayTitleOn": "Parar a reprodução automática"
         },
         "dock": {
-            "wizard": "Onboarding wizard",
-            "guided": "Guided tour",
-            "tour": "Tour",
-            "resume": "Resume",
-            "resumeFull": "Resume tour {{step}}/{{total}}",
-            "guidedTitle": "Take the guided tour",
-            "guidedTitleResume": "Continue the guided tour where you left it",
-            "ignore": "Ignore the onboarding and never show it again",
-            "autoplay": "Autoplay",
-            "autoplayTitle": "Let the demo play by itself"
+            "wizard": "Assistente de introdução",
+            "guided": "Visita guiada",
+            "tour": "Visita",
+            "resume": "Retomar",
+            "resumeFull": "Retomar a visita {{step}}/{{total}}",
+            "guidedTitle": "Fazer a visita guiada",
+            "guidedTitleResume": "Continuar a visita guiada onde a deixou",
+            "ignore": "Ignorar a introdução e nunca mais mostrar",
+            "autoplay": "Reprodução automática",
+            "autoplayTitle": "Deixar a demonstração correr sozinha"
         }
     },
     "welcome": {
-        "close": "Close and see the demo",
-        "badge": "Online demo",
-        "title": "Explore the UTMStack console",
-        "subtitle": "The real console, running on your real data. The tour only points and explains — it never changes anything:",
-        "smallScreen": "The console is made for computer screens. It works here, but a laptop or desktop shows it best.",
-        "how": "How do you want to start?",
-        "ignore": "Never show this again",
+        "close": "Fechar e ver a demonstração",
+        "badge": "Demonstração online",
+        "title": "Explore o console do UTMStack",
+        "subtitle": "O console real, a correr com os seus dados reais. A visita apenas aponta e explica — nunca muda nada:",
+        "smallScreen": "O console foi feito para ecrãs de computador. Funciona aqui, mas num portátil ou desktop fica melhor.",
+        "how": "Como quer começar?",
+        "ignore": "Não mostrar mais isto",
         "mode": {
-            "guided": "Guided tour",
-            "guidedHint": "At your own pace",
-            "auto": "Watch it play",
-            "autoHint": "Hands-free",
-            "explore": "Explore alone",
-            "exploreHint": "Click around freely"
+            "guided": "Visita guiada",
+            "guidedHint": "Ao seu ritmo",
+            "auto": "Ver a demonstração",
+            "autoHint": "Sem intervenção",
+            "explore": "Explorar sozinho",
+            "exploreHint": "Clique à vontade"
         },
         "button": {
-            "guided": "Start the tour",
-            "auto": "Play the demo",
-            "explore": "Go to the console"
+            "guided": "Começar a visita",
+            "auto": "Ver a demonstração",
+            "explore": "Ir para o console"
         }
     }
 }
