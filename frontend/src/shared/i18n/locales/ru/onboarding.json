@@ -8,6 +8,11 @@
         "currentPasswordPlaceholder": "Введите текущий пароль",
         "newPasswordLabel": "Новый пароль",
         "newPasswordPlaceholder": "Не менее 8 символов",
+        "passwordRules": {
+            "length": "Не менее 8 символов",
+            "case": "Хотя бы одна заглавная и одна строчная буква",
+            "special": "Хотя бы один специальный символ"
+        },
         "repeatPasswordLabel": "Повторите новый пароль",
         "repeatPasswordPlaceholder": "Введите новый пароль ещё раз",
         "save": "Сохранить и продолжить",

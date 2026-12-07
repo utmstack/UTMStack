@@ -2,11 +2,23 @@
     "adminEmail": {
         "title": "Imposta l'email dell'amministratore",
         "subtitle": "Richiesto prima di continuare",
-        "description": "Il tuo account amministratore usa ancora l'email predefinita. Imposta un indirizzo reale — serve per il recupero della password, le notifiche e le email di avviso.",
+        "description": "Il tuo account amministratore usa ancora l'email e la password predefinite. Imposta un indirizzo reale e una password forte — servono per il recupero della password, le notifiche e le email di avviso.",
         "emailLabel": "Indirizzo email",
+        "currentPasswordLabel": "Password attuale",
+        "currentPasswordPlaceholder": "Inserisci la password attuale",
+        "newPasswordLabel": "Nuova password",
+        "newPasswordPlaceholder": "Almeno 8 caratteri",
+        "repeatPasswordLabel": "Ripeti la nuova password",
+        "repeatPasswordPlaceholder": "Inserisci di nuovo la nuova password",
+        "passwordRules": {
+            "length": "Almeno 8 caratteri",
+            "case": "Almeno un carattere maiuscolo e uno minuscolo",
+            "special": "Almeno un carattere speciale"
+        },
         "save": "Salva e continua",
         "saving": "Salvataggio…",
-        "success": "Email dell'amministratore impostata. Ora configura il tuo server di posta.",
-        "error": "Impossibile salvare la tua email. Riprova."
+        "success": "Email e password dell'amministratore impostate. Ora configura il tuo server di posta.",
+        "currentPasswordError": "La password attuale non è corretta.",
+        "error": "Impossibile salvare la tua email e password. Riprova."
     }
 }

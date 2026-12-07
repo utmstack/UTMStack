@@ -5,6 +5,17 @@ import type { UserBase } from "../types/team.types";
 
 export const PAGE_SIZE = 20;
 
+/* Shared by team invite and first-run admin setup so password strength rules
+ * stay one definition. */
+export function isPasswordValid(pw: string): boolean {
+  return (
+    pw.length >= 8 &&
+    /[A-Z]/.test(pw) &&
+    /[a-z]/.test(pw) &&
+    /[^A-Za-z0-9]/.test(pw)
+  );
+}
+
 /* Roles & permissions arrive from the backend as English DB strings. Translate the
  * stable identifiers (role name, permission resource/action) with a fallback to the
  * backend value so any custom/unknown role still renders something sensible. */

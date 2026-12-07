@@ -2,11 +2,23 @@
     "adminEmail": {
         "title": "Définir l'e-mail de l'administrateur",
         "subtitle": "Requis avant de continuer",
-        "description": "Votre compte administrateur utilise encore l'e-mail par défaut. Définissez une adresse réelle — elle est nécessaire pour la récupération du mot de passe, les notifications et les e-mails d'alerte.",
+        "description": "Votre compte administrateur utilise encore l'e-mail et le mot de passe par défaut. Définissez une adresse réelle et un mot de passe fort — ils sont nécessaires pour la récupération du mot de passe, les notifications et les e-mails d'alerte.",
         "emailLabel": "Adresse e-mail",
+        "currentPasswordLabel": "Mot de passe actuel",
+        "currentPasswordPlaceholder": "Saisissez votre mot de passe actuel",
+        "newPasswordLabel": "Nouveau mot de passe",
+        "newPasswordPlaceholder": "Au moins 8 caractères",
+        "repeatPasswordLabel": "Répétez le nouveau mot de passe",
+        "repeatPasswordPlaceholder": "Saisissez à nouveau le nouveau mot de passe",
+        "passwordRules": {
+            "length": "Au moins 8 caractères",
+            "case": "Au moins une majuscule et une minuscule",
+            "special": "Au moins un caractère spécial"
+        },
         "save": "Enregistrer et continuer",
         "saving": "Enregistrement…",
-        "success": "E-mail de l'administrateur défini. Configurez ensuite votre serveur de messagerie.",
-        "error": "Impossible d'enregistrer votre e-mail. Veuillez réessayer."
+        "success": "E-mail et mot de passe de l'administrateur définis. Configurez ensuite votre serveur de messagerie.",
+        "currentPasswordError": "Le mot de passe actuel est incorrect.",
+        "error": "Impossible d'enregistrer votre e-mail et votre mot de passe. Veuillez réessayer."
     }
 }

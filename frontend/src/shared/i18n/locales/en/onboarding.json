@@ -8,6 +8,11 @@
         "currentPasswordPlaceholder": "Enter your current password",
         "newPasswordLabel": "New password",
         "newPasswordPlaceholder": "At least 8 characters",
+        "passwordRules": {
+            "length": "At least 8 characters",
+            "case": "At least one uppercase and one lowercase letter",
+            "special": "At least one special character"
+        },
         "repeatPasswordLabel": "Repeat new password",
         "repeatPasswordPlaceholder": "Re-enter the new password",
         "save": "Save and continue",

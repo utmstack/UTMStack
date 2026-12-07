@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Loader2, Mail, ShieldAlert } from 'lucide-react'
+import { AlertCircle, Check, Loader2, Mail, ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
@@ -9,6 +9,7 @@ import { PasswordInput } from '@/shared/components/ui/password-input'
 import { IS_FEDERATION } from '@/shared/config/mode'
 import { useAuth } from '@/features/auth'
 import { AuthHttpError } from '@/features/auth/services/auth-http.service'
+import { isPasswordValid } from '@/features/team/lib/team-utils'
 
 // The seeded admin ships with the placeholder "admin"; treat it (and an empty
 // email) as "not configured yet".
@@ -20,7 +21,6 @@ function needsAdminEmail(email: string | undefined): boolean {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const MIN_PASSWORD_LEN = 8
 
 /**
  * First-run blocking gate (ported from v11): an admin still on the default email
@@ -41,14 +41,36 @@ export function AdminSetupGate() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // Errors surface only after the user pauses typing (200ms), not mid-keystroke.
+  // Must run before the early return so the hook order never changes.
+  const [idle, setIdle] = useState(true)
+  useEffect(() => {
+    setIdle(false)
+    const handle = setTimeout(() => setIdle(true), 200)
+    return () => clearTimeout(handle)
+  }, [newPassword])
+
   if (IS_FEDERATION || !isAdmin || !user || !needsAdminEmail(user.email)) return null
 
   const emailValid = EMAIL_RE.test(email.trim())
-  const passwordValid = currentPassword.length > 0 && newPassword.length >= MIN_PASSWORD_LEN
+  const passwordValid = currentPassword.length > 0 && isPasswordValid(newPassword)
   const repeatValid = repeatPassword.length > 0 && repeatPassword === newPassword
   const valid = emailValid && passwordValid && repeatValid
+  const newPwdInvalid = idle && newPassword.length > 0 && !isPasswordValid(newPassword)
   // SSO accounts have no local password, so only the email is changed.
   const passwordChange = !user.federated
+
+  const pwdChecks: { ok: boolean; label: string }[] = [
+    { ok: newPassword.length >= 8, label: t('onboarding.adminEmail.passwordRules.length') },
+    {
+      ok: /[A-Z]/.test(newPassword) && /[a-z]/.test(newPassword),
+      label: t('onboarding.adminEmail.passwordRules.case'),
+    },
+    {
+      ok: /[^A-Za-z0-9]/.test(newPassword),
+      label: t('onboarding.adminEmail.passwordRules.special'),
+    },
+  ]
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -144,7 +166,7 @@ export function AdminSetupGate() {
                   className="mt-1"
                 />
               </div>
-              <div>
+              <div className="space-y-1.5">
                 <label htmlFor="admin-new-password" className="block text-xs font-medium text-foreground/80">
                   {t('onboarding.adminEmail.newPasswordLabel')}
                 </label>
@@ -158,8 +180,35 @@ export function AdminSetupGate() {
                     setError(null)
                   }}
                   placeholder={t('onboarding.adminEmail.newPasswordPlaceholder')}
-                  className="mt-1"
+                  className={newPwdInvalid ? 'border-red-500' : undefined}
                 />
+                <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                  {pwdChecks.map((c) => {
+                    const showRed = idle && newPassword.length > 0 && !c.ok
+                    return (
+                      <span
+                        key={c.label}
+                        className={
+                          'flex items-center gap-1 text-[11px] ' +
+                          (c.ok
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : showRed
+                              ? 'text-red-500'
+                              : 'text-muted-foreground')
+                        }
+                      >
+                        {c.ok ? (
+                          <Check size={11} strokeWidth={3} />
+                        ) : showRed ? (
+                          <AlertCircle size={11} />
+                        ) : (
+                          <span className="inline-block h-1 w-1 rounded-full bg-current" />
+                        )}
+                        {c.label}
+                      </span>
+                    )
+                  })}
+                </div>
               </div>
               <div>
                 <label

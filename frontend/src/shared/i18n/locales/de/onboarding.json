@@ -2,11 +2,23 @@
     "adminEmail": {
         "title": "Administrator-E-Mail festlegen",
         "subtitle": "Erforderlich, bevor Sie fortfahren",
-        "description": "Ihr Administratorkonto verwendet noch die Standard-E-Mail. Legen Sie eine echte Adresse fest — sie wird für Passwort-Wiederherstellung, Benachrichtigungen und Alarm-E-Mails benötigt.",
+        "description": "Ihr Administratorkonto verwendet noch die Standard-E-Mail und das Standard-Passwort. Legen Sie eine echte Adresse und ein starkes Passwort fest — sie werden für die Passwort-Wiederherstellung, Benachrichtigungen und Alarm-E-Mails benötigt.",
         "emailLabel": "E-Mail-Adresse",
+        "currentPasswordLabel": "Aktuelles Passwort",
+        "currentPasswordPlaceholder": "Geben Sie Ihr aktuelles Passwort ein",
+        "newPasswordLabel": "Neues Passwort",
+        "newPasswordPlaceholder": "Mindestens 8 Zeichen",
+        "repeatPasswordLabel": "Neues Passwort wiederholen",
+        "repeatPasswordPlaceholder": "Geben Sie das neue Passwort erneut ein",
+        "passwordRules": {
+            "length": "Mindestens 8 Zeichen",
+            "case": "Mindestens ein Groß- und ein Klein Buchstabe",
+            "special": "Mindestens ein Sonderzeichen"
+        },
         "save": "Speichern und fortfahren",
         "saving": "Wird gespeichert…",
-        "success": "Administrator-E-Mail festgelegt. Konfigurieren Sie als Nächstes Ihren Mailserver.",
-        "error": "Ihre E-Mail konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+        "success": "Administrator-E-Mail und -Passwort festgelegt. Konfigurieren Sie als Nächstes Ihren Mailserver.",
+        "currentPasswordError": "Das aktuelle Passwort ist falsch.",
+        "error": "Ihre E-Mail und Ihr Passwort konnten nicht gespeichert werden. Bitte versuchen Sie es erneut."
     }
 }

@@ -2,11 +2,23 @@
     "adminEmail": {
         "title": "Configura el email del administrador",
         "subtitle": "Requerido antes de continuar",
-        "description": "Tu cuenta de administrador todavía usa el email por defecto. Pon una dirección real — se necesita para recuperar la contraseña, las notificaciones y los correos de alertas.",
+        "description": "Tu cuenta de administrador todavía usa el email y la contraseña por defecto. Pon una dirección real y una contraseña fuerte — se necesitan para recuperar la contraseña, las notificaciones y los correos de alertas.",
         "emailLabel": "Correo electrónico",
+        "currentPasswordLabel": "Contraseña actual",
+        "currentPasswordPlaceholder": "Introduce tu contraseña actual",
+        "newPasswordLabel": "Nueva contraseña",
+        "newPasswordPlaceholder": "Al menos 8 caracteres",
+        "repeatPasswordLabel": "Repite la nueva contraseña",
+        "repeatPasswordPlaceholder": "Vuelve a introducir la nueva contraseña",
+        "passwordRules": {
+            "length": "Al menos 8 caracteres",
+            "case": "Al menos una mayúscula y una minúscula",
+            "special": "Al menos un carácter especial"
+        },
         "save": "Guardar y continuar",
         "saving": "Guardando…",
-        "success": "Email del administrador configurado. Ahora configura tu servidor de correo.",
-        "error": "No se pudo guardar tu email. Inténtalo de nuevo."
+        "success": "Email y contraseña del administrador configurados. Ahora configura tu servidor de correo.",
+        "currentPasswordError": "La contraseña actual no es correcta.",
+        "error": "No se pudo guardar tu email y contraseña. Inténtalo de nuevo."
     }
 }
