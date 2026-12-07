@@ -19,7 +19,7 @@ type AuthUsecase interface {
 	EmptyLogin(ctx context.Context, input dto.LoginRequest, lc LoginContext) (*dto.EmptyLoginResponse, error)
 	Me(ctx context.Context, userID uuid.UUID) (*dto.UserResponse, error)
 	UpdateMe(ctx context.Context, userID uuid.UUID, input dto.UpdateMeRequest) (*dto.UserResponse, error)
-	ChangePassword(ctx context.Context, userID uuid.UUID, input dto.ChangePasswordRequest) error
+	ChangePassword(ctx context.Context, userID uuid.UUID, preserveSessionID uuid.UUID, input dto.ChangePasswordRequest) error
 	Refresh(ctx context.Context, input dto.RefreshRequest, lc LoginContext) (*dto.TokenPair, error)
 	Logout(ctx context.Context, input dto.LogoutRequest) error
 	ListSessions(ctx context.Context, userID, currentSessionID uuid.UUID) ([]dto.SessionResponse, error)

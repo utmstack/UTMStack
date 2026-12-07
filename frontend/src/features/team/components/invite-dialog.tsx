@@ -5,21 +5,12 @@ import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { cn } from "@/shared/lib/utils";
 import { toast } from "sonner";
-import { userError } from "../lib/team-utils";
+import { userError, isPasswordValid } from "../lib/team-utils";
 import { usersHttpService } from "../services/team-http.service";
 import type { Role } from "../types/team.types";
 import { RolePicker } from "./role-picker";
 
 type Mode = "invite" | "local";
-
-function isPasswordValid(pw: string): boolean {
-  return (
-    pw.length >= 8 &&
-    /[A-Z]/.test(pw) &&
-    /[a-z]/.test(pw) &&
-    /[^A-Za-z0-9]/.test(pw)
-  );
-}
 
 export function InviteDialog({
   roles,
@@ -47,7 +38,9 @@ export function InviteDialog({
   }, [email, password]);
 
   const isLocal = mode === "local";
-  const emailValid = /.+@.+\..+/.test(email.trim());
+  const emailValid =
+    !email.includes("..") &&
+    /^[^@.]+@[^@.]+(\.[^@.]+)*\.[A-Za-z]{2,}$/.test(email.trim());
   const emailInvalid = idle && email.length > 0 && !emailValid;
   const pwdInvalid =
     idle && isLocal && password.length > 0 && !isPasswordValid(password);

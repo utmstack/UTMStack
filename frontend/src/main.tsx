@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './app/styles/index.css'
+import '@/features/onboarding/onboarding.css'
 import { resolveFederationMode } from './shared/config/mode-bootstrap'
 
 // Resolve the run mode (instance vs federation) from the backend BEFORE loading

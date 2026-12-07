@@ -90,6 +90,10 @@ func PostInstallation() error {
 
 	fmt.Println(" [OK]")
 
+	// Must run before the prune above can touch the stack; only acts on an
+	// update from an older major line.
+	ReexposeAgentManagerPort()
+
 	fmt.Print("  Cleaning up Docker system")
 
 	if err := utils.RunCmd("docker", "system", "prune", "-a", "-f"); err != nil {

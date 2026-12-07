@@ -2,11 +2,224 @@
     "adminEmail": {
         "title": "Définir l'e-mail de l'administrateur",
         "subtitle": "Requis avant de continuer",
-        "description": "Votre compte administrateur utilise encore l'e-mail par défaut. Définissez une adresse réelle — elle est nécessaire pour la récupération du mot de passe, les notifications et les e-mails d'alerte.",
+        "description": "Votre compte administrateur utilise encore l'e-mail et le mot de passe par défaut. Définissez une adresse réelle et un mot de passe fort — ils sont nécessaires pour la récupération du mot de passe, les notifications et les e-mails d'alerte.",
         "emailLabel": "Adresse e-mail",
+        "currentPasswordLabel": "Mot de passe actuel",
+        "currentPasswordPlaceholder": "Saisissez votre mot de passe actuel",
+        "newPasswordLabel": "Nouveau mot de passe",
+        "newPasswordPlaceholder": "Au moins 8 caractères",
+        "repeatPasswordLabel": "Répétez le nouveau mot de passe",
+        "repeatPasswordPlaceholder": "Saisissez à nouveau le nouveau mot de passe",
+        "passwordRules": {
+            "length": "Au moins 8 caractères",
+            "case": "Au moins une majuscule et une minuscule",
+            "special": "Au moins un caractère spécial"
+        },
         "save": "Enregistrer et continuer",
         "saving": "Enregistrement…",
-        "success": "E-mail de l'administrateur défini. Configurez ensuite votre serveur de messagerie.",
-        "error": "Impossible d'enregistrer votre e-mail. Veuillez réessayer."
+        "success": "E-mail et mot de passe de l'administrateur définis. Configurez ensuite votre serveur de messagerie.",
+        "currentPasswordError": "Le mot de passe actuel est incorrect.",
+        "error": "Impossible d'enregistrer votre e-mail et votre mot de passe. Veuillez réessayer."
+    },
+    "tour": {
+        "chapters": {
+            "overview": "Vue d'ensemble",
+            "threatManagement": "Gestion des menaces",
+            "investigateAlert": "Investiguer une alerte",
+            "logExplorer": "Explorateur de logs",
+            "dashboards": "Tableaux de bord",
+            "automation": "Réponse automatisée",
+            "threatIntel": "Renseignement sur les menaces",
+            "compliance": "Conformité",
+            "identity": "Identité",
+            "dataCollection": "Collecte de données",
+            "detection": "Détection",
+            "multitenancy": "Multi-tenant",
+            "end": "C'est la fin du tour"
+        },
+        "steps": {
+            "welcome": {
+                "title": "Bienvenue dans votre console UTMStack",
+                "body": "C'est l'espace de travail quotidien de l'équipe de sécurité : toutes les sources, alertes, incidents et machines que vous connectez apparaissent ici, sur vos propres données.\n\nUtilisez Suivant pour avancer. Vous pouvez quitter le tour à tout moment pour explorer par vous-même, et y revenir avec « Tour guidé » en haut."
+            },
+            "overviewKpis": {
+                "title": "La journée en un coup d'œil",
+                "body": "Les alertes des dernières 24 heures, les incidents ouverts, les détections de sévérité élevée et les playbooks d'automatisation activés. Chaque carte ouvre la page derrière elle."
+            },
+            "overviewSources": {
+                "title": "Toutes les sources au même endroit",
+                "body": "Serveurs, postes de travail, pare-feu, comptes Microsoft 365 et comptes cloud envoient leurs événements à UTMStack. Cette carte montre ce qui envoie des données en ce moment et en quelle quantité."
+            },
+            "overviewAi": {
+                "title": "Interrogez vos données de sécurité",
+                "body": "SOC-AI, l'agent IA intégré, travaille sur vos propres logs, alertes et incidents. Demandez-lui de chasser une menace, de vérifier une adresse IP ou un hash, d'écrire une règle de détection, ou de résumer l'état du système."
+            },
+            "overviewAiAnswer": {
+                "title": "Des réponses construites à partir de vos données",
+                "body": "SOC-AI a consulté les alertes, les incidents, les sources de données et l'automatisation avec ses propres outils, et a rédigé ce rapport d'état. Chaque chiffre provient de la console, et les boutons vous mènent directement à la bonne page."
+            },
+            "alertsList": {
+                "title": "Des alertes issues de 750 règles de corrélation",
+                "body": "Les règles de corrélation observent chaque événement à son arrivée. Quand l'une d'elles est déclenchée, une alerte apparaît ici avec sa technique MITRE ATT&CK, l'hôte affecté, l'attaquant et la sévérité. Les répétitions de la même attaque sont regroupées en échos au lieu d'inonder la liste."
+            },
+            "alertsTriage": {
+                "title": "Trier par statut",
+                "body": "Traitez la file par statut : Ouverte, En revue, Terminée. Au-dessus, vous pouvez rechercher, filtrer par sévérité ou tout autre champ, changer l'intervalle de temps, exporter en CSV, ou passer aux graphiques d'Aperçu."
+            },
+            "alertOpen": {
+                "title": "Tout savoir sur une attaque",
+                "body": "Ouvrir une alerte montre ce qui s'est passé et pourquoi c'est important : la règle, une description simple, la marche à suivre pour corriger, les références MITRE, et si elle appartient déjà à un incident."
+            },
+            "alertActions": {
+                "title": "Agir sans quitter l'alerte",
+                "body": "Définissez le statut, ajoutez des étiquettes, assignez un analyste, rédigez des notes ou transformez l'alerte en incident. Les étiquettes peuvent aussi être appliquées automatiquement par des règles d'étiquetage, par exemple pour marquer les faux positifs connus."
+            },
+            "alertEvents": {
+                "title": "Les preuves à l'appui",
+                "body": "Parties montre qui a attaqué qui, avec le pays et le propriétaire du réseau. Événements liste les logs bruts qui ont déclenché la règle, et Historique enregistre chaque modification effectuée par l'équipe. Un clic ouvre les mêmes logs dans l'Explorateur de logs."
+            },
+            "alertSocai": {
+                "title": "SOC-AI mène l'investigation pour vous",
+                "body": "Avec l'alerte ouverte, SOC-AI sait déjà ce que vous regardez. Il examine l'attaquant, l'hôte et les logs associés avec ses propres outils, explique l'attaque et propose les prochaines étapes. Essayez vos propres questions dans ce panneau."
+            },
+            "incidents": {
+                "title": "Les incidents regroupent l'histoire",
+                "body": "Les alertes liées deviennent un incident unique avec un responsable, un statut et une chronologie. Passez en mode Kanban pour une vue tableau."
+            },
+            "incidentOpen": {
+                "title": "Un seul endroit pour traiter l'affaire",
+                "body": "L'incident conserve ses alertes liées, les notes de tous ceux qui y ont travaillé et l'historique complet des modifications, pour que n'importe qui puisse en reprendre la main. SOC-AI peut le résumer et proposer les prochaines étapes."
+            },
+            "adversaries": {
+                "title": "Qui attaque, et quoi",
+                "body": "La vue adversaires relie les attaquants externes aux machines et aux comptes qu'ils visent. Survolez une bande pour suivre un attaquant, ou changez l'intervalle de temps pour voir comment une campagne a grandi."
+            },
+            "logsSearch": {
+                "title": "Recherchez dans tous les logs, récents ou anciens",
+                "body": "Recherchez n'importe quelle valeur dans tous les champs et toutes les sources. La liste des champs à gauche affiche les valeurs les plus fréquentes de chaque champ ; cliquez sur l'une d'elles pour filtrer. Les logs anciens sont immédiatement consultables, sans étape de restauration."
+            },
+            "logsSql": {
+                "title": "Ou demandez en SQL",
+                "body": "Passez en mode SQL pour filtrer, compter et regrouper en SQL pur. Enregistrez les recherches utiles et partagez-les avec l'équipe."
+            },
+            "dashboards": {
+                "title": "Des tableaux de bord construits en quelques secondes",
+                "body": "Graphiques, compteurs, cartes et tableaux à partir de n'importe quel champ de n'importe quel log. Construisez les widgets à la main, ou cliquez sur « Modifier avec l'IA » et décrivez ce que vous voulez voir."
+            },
+            "dashboardsAi": {
+                "title": "Décrivez, et le widget apparaît",
+                "body": "Dites à SOC-AI ce que vous voulez voir et il construit le widget sur le tableau de bord pour vous. Demandez-lui de changer un type de graphique ou de supprimer un widget de la même façon."
+            },
+            "soarFlows": {
+                "title": "Flux d'automatisation (SOAR)",
+                "body": "Les flux s'exécutent tout seuls quand une alerte correspond à leurs conditions : bloquer un attaquant sur le pare-feu, désactiver un compte compromis, tuer un processus, ouvrir un incident, notifier l'équipe."
+            },
+            "soarEditor": {
+                "title": "Construisez des flux visuellement",
+                "body": "Glissez les étapes depuis la palette, branchez sur les résultats, et les commandes s'exécutent sur l'agent concerné. Les flux qui vous appartiennent peuvent aussi être décrits à « Modifier avec l'IA » et dessinés pour vous."
+            },
+            "soarHistory": {
+                "title": "Chaque action est consignée",
+                "body": "Chaque étape exécutée par un flux, sur quelle machine, avec quel résultat. Les étapes échouées ou injoignables se détachent pour que rien ne passe inaperçu."
+            },
+            "soarConsole": {
+                "title": "Une console distante sur chaque agent",
+                "body": "Exécutez des commandes sur n'importe quelle machine avec l'agent UTMStack, Windows, Linux ou macOS, directement depuis le navigateur. Chaque commande est consignée pour l'audit."
+            },
+            "threatIntel": {
+                "title": "Sachez à qui vous avez affaire",
+                "body": "La page Indicateurs cherche n'importe quelle IP, domaine, hash, URL ou CVE dans les flux de menace et vos propres logs en même temps. Les indicateurs, les acteurs de menace et les flux restent à jour automatiquement, et les adresses connues comme malveillantes déclenchent leurs propres alertes."
+            },
+            "tiAnalyst": {
+                "title": "Un analyste IA pour le renseignement sur les menaces",
+                "body": "Posez des questions sur n'importe quelle adresse IP, domaine, hash, URL, CVE ou acteur de menace. L'Analyste IA croise le renseignement ThreatWinds avec vos propres alertes et incidents, montre son raisonnement étape par étape, et rend un verdict avec ses preuves."
+            },
+            "compliance": {
+                "title": "La conformité, cartographiée et mesurée",
+                "body": "Les cadres comme CMMC, NIST, ISO 27001 et PCI DSS sont intégrés. Chaque contrôle est vérifié contre vos logs réels, et les rapports peuvent être programmés et envoyés par e-mail aux auditeurs."
+            },
+            "complianceReport": {
+                "title": "Des preuves pour chaque contrôle",
+                "body": "Ouvrez un cadre pour voir quels contrôles passent, lesquels échouent et les preuves derrière chacun, puis exportez le rapport."
+            },
+            "userAuditor": {
+                "title": "Chaque compte, chaque modification",
+                "body": "L'Auditeur d'utilisateurs suit les comptes Active Directory et Linux à partir des logs : qui s'est connecté, qui a été créé, ajouté à un groupe administrateur, verrouillé ou resté inutilisé pendant des mois."
+            },
+            "datasources": {
+                "title": "Sources de données",
+                "body": "Des agents sur serveurs et portables, des pare-feu et commutateurs envoyant syslog ou NetFlow, et des services cloud lus via leurs API. Voyez l'état, le volume et le dernier événement de chaque source, et ouvrez une console sur n'importe quel agent."
+            },
+            "integrations": {
+                "title": "Connectez presque tout",
+                "body": "Des guides pas à pas pour les agents Windows, Linux et macOS, les pare-feu, les antivirus, Microsoft 365, Azure, AWS, Google Cloud, GitHub et bien plus. Les formats inconnus peuvent être ajoutés en tant qu'intégrations personnalisées."
+            },
+            "alertingRules": {
+                "title": "Des règles de détection que l'on peut lire et modifier",
+                "body": "Des centaines de règles de corrélation sont livrées avec UTMStack, chacune avec sa technique MITRE et son impact. Activez-les ou désactivez-les, modifiez-les, écrivez les vôtres, ou testez-les sur un exemple avant d'enregistrer."
+            },
+            "pipelines": {
+                "title": "Pipelines d'analyse",
+                "body": "Les pipelines transforment les logs bruts en champs propres et nommés, exploitables par les règles, les recherches et les tableaux de bord. Testez-en un sur un log d'exemple avant de l'enregistrer."
+            },
+            "tenants": {
+                "title": "Plusieurs entreprises, une seule console",
+                "body": "Gérez plusieurs entreprises ou unités commerciales depuis une seule installation, chacune avec ses propres données, utilisateurs et paramètres. Les prestataires de services gérés s'en servent pour servir tous leurs clients."
+            },
+            "finish": {
+                "title": "Merci",
+                "body": "Merci d'avoir fait le tour. La console est à vous — explorez-la à votre rythme, et posez à SOC-AI toutes les questions sur vos données."
+            }
+        },
+        "ui": {
+            "stepAria": "Étape {{step}} sur {{total}} : {{title}}",
+            "pause": "Pause",
+            "resume": "Reprendre",
+            "finish": "Terminer",
+            "next": "Suivant",
+            "back": "Précédent",
+            "showCard": "Afficher la carte du tour",
+            "foldCard": "Replier la carte",
+            "exit": "Quitter le tour",
+            "exitTitle": "Quitter le tour et explorer par vous-même (Échap)",
+            "working": "Vous montre quelque chose dans la console…",
+            "autoplay": "Lecture automatique",
+            "autoplayOn": "Lecture auto activée",
+            "autoplayTitleOff": "Lire le tour automatiquement",
+            "autoplayTitleOn": "Arrêter la lecture automatique"
+        },
+        "dock": {
+            "wizard": "Assistant d'intégration",
+            "guided": "Tour guidé",
+            "tour": "Tour",
+            "resume": "Reprendre",
+            "resumeFull": "Reprendre le tour {{step}}/{{total}}",
+            "guidedTitle": "Faire le tour guidé",
+            "guidedTitleResume": "Reprendre le tour guidé là où vous l'aviez laissé",
+            "ignore": "Ignorer l'intégration et ne plus l'afficher",
+            "autoplay": "Lecture automatique",
+            "autoplayTitle": "Laisser la démo se jouer d'elle-même"
+        }
+    },
+    "welcome": {
+        "close": "Fermer et voir la démo",
+        "badge": "Démo en ligne",
+        "title": "Explorez la console UTMStack",
+        "subtitle": "La véritable console, qui tourne sur vos données réelles. Le tour ne fait que montrer et expliquer — il ne modifie rien :",        "smallScreen": "Cette console est faite pour les écrans d'ordinateur. Elle fonctionne ici, mais un portable ou un poste de travail l'affiche le mieux.",
+        "how": "Comment voulez-vous commencer ?",
+        "ignore": "Ne plus afficher cela",
+        "mode": {
+            "guided": "Tour guidé",
+            "guidedHint": "À votre rythme",
+            "auto": "Lecture automatique",
+            "autoHint": "Sans manipulation",
+            "explore": "Explorer seul",
+            "exploreHint": "Cliquez librement"
+        },
+        "button": {
+            "guided": "Lancer le tour",
+            "auto": "Lire la démo",
+            "explore": "Aller à la console"
+        }
     }
 }

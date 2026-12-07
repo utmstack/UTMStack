@@ -506,7 +506,7 @@ func (h *AuthHandler) ChangePassword(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	err := h.authUsecase.ChangePassword(c.Request.Context(), id, input)
+	err := h.authUsecase.ChangePassword(c.Request.Context(), id, sessionIDFromCtx(c), input)
 	audit.Record(c, audit_connectors.Event{Action: "auth.change_password"}, audit_domain.PASSWORD_CHANGE_ATTEMPT, audit_domain.PASSWORD_CHANGE_SUCCESS, err)
 	switch {
 	case err == nil:

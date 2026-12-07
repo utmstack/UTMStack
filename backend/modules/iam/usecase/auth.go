@@ -310,7 +310,7 @@ func (u *authUsecase) UpdateAvatar(ctx context.Context, userID uuid.UUID, imageU
 	return u.respond(ctx, user)
 }
 
-func (u *authUsecase) ChangePassword(ctx context.Context, userID uuid.UUID, input dto.ChangePasswordRequest) error {
+func (u *authUsecase) ChangePassword(ctx context.Context, userID uuid.UUID, preserveSessionID uuid.UUID, input dto.ChangePasswordRequest) error {
 	user, err := u.userRepo.FindByID(ctx, userID)
 	if err != nil {
 		return err
@@ -337,7 +337,14 @@ func (u *authUsecase) ChangePassword(ctx context.Context, userID uuid.UUID, inpu
 	if err := u.userRepo.UpdatePassword(ctx, user.ID, string(hash)); err != nil {
 		return err
 	}
-	_ = u.refreshRepo.RevokeAllForUser(ctx, user.ID)
+	// A password change is expected on this device (e.g. the first-run setup),
+	// so when a session is named keep it signed in; otherwise every session
+	// ends with the old password.
+	if preserveSessionID != uuid.Nil {
+		_ = u.refreshRepo.RevokeAllForUserExcept(ctx, user.ID, preserveSessionID)
+	} else {
+		_ = u.refreshRepo.RevokeAllForUser(ctx, user.ID)
+	}
 	return nil
 }
 
