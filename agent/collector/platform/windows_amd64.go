@@ -212,6 +212,13 @@ func (evtSub *EventSubscription) Close() error {
 }
 
 func (evtSub *EventSubscription) winAPICallback(action, userContext, event uintptr) uintptr {
+	// Runs on a threadpool thread, not a goroutine: a panic here crashes the
+	// whole process. Recover so one bad event can't take the agent down.
+	defer func() {
+		if r := recover(); r != nil {
+			utils.Logger.ErrorF("windows_events: panic in callback for %s: %v", evtSub.Channel, r)
+		}
+	}()
 	switch action {
 	case evtSubscribeActionError:
 		err := fmt.Errorf("windows_events: error in callback, code: %x", uint16(event))

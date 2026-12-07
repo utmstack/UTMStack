@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 
 	"github.com/glebarez/sqlite"
 	"github.com/utmstack/UTMStack/agent/config"
+	"github.com/utmstack/UTMStack/agent/utils"
 	"github.com/utmstack/UTMStack/shared/fs"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -85,41 +87,109 @@ const HardCapMultiplier = 5
 
 const deleteBatchSize = 500
 
-func (d *Database) DeleteOld(data interface{}, retentionMegabytes int) (processedDeleted int, unprocessedDeleted int, err error) {
-	d.locker.Lock()
-	defer d.locker.Unlock()
-	currentSize, err := GetDatabaseSizeInMB()
-	if err != nil {
-		return 0, 0, fmt.Errorf("error getting database size: %v", err)
+// liveBytesLocked returns the live page bytes (page_count - freelist_count)
+// of the database. DELETE does not shrink the file; the freed pages stay in
+// the freelist until reused, so physical file size overstates live data.
+// Caller must hold d.locker.
+func (d *Database) liveBytesLocked() (int64, error) {
+	var pageCount, freelistCount, pageSize int64
+	if err := d.db.Raw("PRAGMA page_count;").Scan(&pageCount).Error; err != nil {
+		return 0, fmt.Errorf("reading sqlite page_count: %w", err)
 	}
+	if err := d.db.Raw("PRAGMA freelist_count;").Scan(&freelistCount).Error; err != nil {
+		return 0, fmt.Errorf("reading sqlite freelist_count: %w", err)
+	}
+	if err := d.db.Raw("PRAGMA page_size;").Scan(&pageSize).Error; err != nil {
+		return 0, fmt.Errorf("reading sqlite page_size: %w", err)
+	}
+	if pageSize <= 0 {
+		pageSize = 4096
+	}
+	live := pageCount - freelistCount
+	if live < 0 {
+		live = 0
+	}
+	return live * pageSize, nil
+}
 
-	for currentSize > retentionMegabytes {
+// onDiskBytes returns the physical size of the main database file.
+func (d *Database) onDiskBytes() (int64, error) {
+	fi, err := os.Stat(config.LogsDBFile)
+	if err != nil {
+		return 0, err
+	}
+	return fi.Size(), nil
+}
+
+// DeleteOld reclaims space in bounded per-batch lock slices so live writers
+// are never starved during cleanup. It gates on live page bytes, not physical
+// file size, so freed-but-unreused pages cannot make the hard-cap loop wipe
+// undelivered (processed = false) rows.
+func (d *Database) DeleteOld(data interface{}, retentionMegabytes int) (processedDeleted int, unprocessedDeleted int, err error) {
+	if retentionMegabytes < 1 {
+		retentionMegabytes = 1
+	}
+	retentionBytes := int64(retentionMegabytes) * 1024 * 1024
+	hardCapBytes := retentionBytes * HardCapMultiplier
+
+	for {
+		d.locker.Lock()
+		liveBytes, sizeErr := d.liveBytesLocked()
+		if sizeErr != nil {
+			d.locker.Unlock()
+			return processedDeleted, unprocessedDeleted, sizeErr
+		}
+		if liveBytes <= retentionBytes {
+			d.locker.Unlock()
+			break
+		}
 		result := d.deleteOldestBatch(data, "processed = ?", true)
-		if result.Error != nil || result.RowsAffected == 0 {
+		d.locker.Unlock()
+
+		if result.Error != nil {
+			return processedDeleted, unprocessedDeleted, result.Error
+		}
+		if result.RowsAffected == 0 {
 			break
 		}
 		processedDeleted += int(result.RowsAffected)
-		currentSize, err = GetDatabaseSizeInMB()
-		if err != nil {
-			break
-		}
+		runtime.Gosched()
 	}
 
-	hardCap := retentionMegabytes * HardCapMultiplier
-	for currentSize > hardCap {
+	for {
+		d.locker.Lock()
+		liveBytes, sizeErr := d.liveBytesLocked()
+		if sizeErr != nil {
+			d.locker.Unlock()
+			return processedDeleted, unprocessedDeleted, sizeErr
+		}
+		if liveBytes <= hardCapBytes {
+			d.locker.Unlock()
+			break
+		}
 		result := d.deleteOldestBatch(data, "processed = ?", false)
-		if result.Error != nil || result.RowsAffected == 0 {
+		d.locker.Unlock()
+
+		if result.Error != nil {
+			return processedDeleted, unprocessedDeleted, result.Error
+		}
+		if result.RowsAffected == 0 {
 			break
 		}
 		unprocessedDeleted += int(result.RowsAffected)
-		currentSize, err = GetDatabaseSizeInMB()
-		if err != nil {
-			break
-		}
+		runtime.Gosched()
 	}
 
 	if processedDeleted+unprocessedDeleted > 0 {
-		d.db.Exec("VACUUM;")
+		d.locker.Lock()
+		liveBytes, errLive := d.liveBytesLocked()
+		onDisk, errDisk := d.onDiskBytes()
+		if errLive == nil && errDisk == nil && onDisk > hardCapBytes && onDisk-liveBytes > liveBytes {
+			if vErr := d.db.Exec("VACUUM;").Error; vErr != nil {
+				utils.Logger.ErrorF("database: VACUUM after DeleteOld failed (database stays above the hard cap): %v", vErr)
+			}
+		}
+		d.locker.Unlock()
 	}
 
 	return processedDeleted, unprocessedDeleted, nil
