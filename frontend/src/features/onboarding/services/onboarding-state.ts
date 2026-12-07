@@ -100,13 +100,20 @@ export function onboardingStep(): number | null {
   }
 }
 
-/** Enables the onboarding from the given step. Called only by the admin email setup. */
+/** Enables the onboarding from the given step. Called only by the admin email setup: the request
+ * returned without error, so this is the moment the welcome card shows. */
 export function enableOnboarding(step = 0) {
+  writeEntry(step)
+  // The activation itself re-opens the welcome card, whatever the previous state was.
+  setDemo({ welcome: true, tour: null, paused: false, step, resumeSet: true })
+}
+
+function writeEntry(step: number) {
   memoryStep = step
   try {
     localStorage.setItem(ONBOARDING_KEY, String(step))
   } catch {
-    /* storage blocked: onboarding simply does not show */
+    /* storage blocked: the in-memory entry still shows the onboarding in this session */
   }
 }
 
@@ -122,7 +129,7 @@ export function disableOnboarding() {
 
 /** Remembers the step the visitor is leaving (resume starts here on next load). */
 export function setOnboardingStep(step: number) {
-  enableOnboarding(step)
+  writeEntry(step)
 }
 
 /** Dismisses the onboarding for good (the ignore button) and re-renders the layer. */

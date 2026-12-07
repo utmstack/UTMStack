@@ -7,6 +7,7 @@ import { getDemo, setDemo, startDemo, useDemo, onboardingStep, setOnboardingStep
 import { STEPS } from '../tour/steps'
 import { Tour } from '../tour/Tour'
 import { Dock } from './Dock'
+import { Welcome } from './Welcome'
 
 /**
  * Links from the website can start the demo in a given mode: ?tour=guided, ?tour=auto, ?explore.
@@ -47,20 +48,22 @@ export function OnboardingLayer() {
   // created by the setup gate, so by the time it exists the email is already real.
   if (!user || !isAdmin) return null
 
-  if (demo.welcome) setDemo({ welcome: false })
-
   // Tenant management is a platform-admin feature behind the MSSP license flag (same gate as
   // the sidebar); anyone else never sees that step.
   const steps = isPlatformAdmin && license?.mssp === true ? STEPS : STEPS.filter((s) => s.id !== 'tenants')
   const step = Math.min(leftStep, steps.length - 1)
-  if (!demo.tour && !demo.resumeSet) setDemo({ tour: 'guided', paused: true, step, resumeSet: true })
+  if (!demo.tour && !demo.welcome && !demo.resumeSet) setDemo({ tour: 'guided', paused: true, step, resumeSet: true })
 
   return (
     <>
-      {demo.tour && !demo.welcome && (
-        <Tour steps={steps} onStepChange={setOnboardingStep} onFinish={disableOnboarding} />
+      {demo.welcome ? (
+        <Welcome />
+      ) : (
+        <>
+          {demo.tour && <Tour steps={steps} onStepChange={setOnboardingStep} onFinish={disableOnboarding} />}
+          <Dock stepsCount={steps.length} />
+        </>
       )}
-      {!demo.welcome && <Dock stepsCount={steps.length} />}
     </>
   )
 }
