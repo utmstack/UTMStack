@@ -10,6 +10,7 @@ import (
 
 	"github.com/glebarez/sqlite"
 	"github.com/utmstack/UTMStack/agent/config"
+	"github.com/utmstack/UTMStack/agent/utils"
 	"github.com/utmstack/UTMStack/shared/fs"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -184,7 +185,9 @@ func (d *Database) DeleteOld(data interface{}, retentionMegabytes int) (processe
 		liveBytes, errLive := d.liveBytesLocked()
 		onDisk, errDisk := d.onDiskBytes()
 		if errLive == nil && errDisk == nil && onDisk > hardCapBytes && onDisk-liveBytes > liveBytes {
-			_ = d.db.Exec("VACUUM;").Error
+			if vErr := d.db.Exec("VACUUM;").Error; vErr != nil {
+				utils.Logger.ErrorF("database: VACUUM after DeleteOld failed (database stays above the hard cap): %v", vErr)
+			}
 		}
 		d.locker.Unlock()
 	}

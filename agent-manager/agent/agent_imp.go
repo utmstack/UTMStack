@@ -112,6 +112,10 @@ func hasAgentKeyProof(ctx context.Context, oldAgent *models.Agent) bool {
 		return false
 	}
 
+	if keys[0] == "" {
+		return false
+	}
+
 	return subtle.ConstantTimeCompare([]byte(keys[0]), []byte(oldAgent.AgentKey)) == 1
 }
 

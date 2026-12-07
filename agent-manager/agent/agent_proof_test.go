@@ -27,6 +27,7 @@ func TestHasAgentKeyProof(t *testing.T) {
 		{"correct id, wrong key", "42", "wrong-key", false},
 		{"wrong id, correct key", "43", "stored-key", false},
 		{"wrong id, wrong key", "7", "nope", false},
+		{"stored key empty, matching id, empty metadata key", "42", "", false},
 		{"missing key metadata", "42", "", false},
 		{"missing id metadata", "", "stored-key", false},
 		{"both metadata missing", "", "", false},
