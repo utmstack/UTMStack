@@ -1,0 +1,75 @@
+/* Styles for the demo layer (welcome, tour, demo bar). Colours come from the app's theme tokens. */
+
+.demo-ring {
+  box-shadow: 0 0 0 2px var(--primary), 0 0 0 6px color-mix(in srgb, var(--primary) 28%, transparent), 0 0 32px 4px color-mix(in srgb, var(--primary) 30%, transparent);
+  transition: left 0.3s ease, top 0.3s ease, width 0.3s ease, height 0.3s ease;
+  animation: demo-ring-pulse 2.4s ease-in-out infinite;
+}
+@keyframes demo-ring-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px var(--primary), 0 0 0 6px color-mix(in srgb, var(--primary) 28%, transparent), 0 0 32px 4px color-mix(in srgb, var(--primary) 30%, transparent); }
+  50% { box-shadow: 0 0 0 2px var(--primary), 0 0 0 9px color-mix(in srgb, var(--primary) 16%, transparent), 0 0 40px 8px color-mix(in srgb, var(--primary) 22%, transparent); }
+}
+
+.demo-card {
+  transition: left 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: demo-card-in 0.25s ease-out;
+}
+@keyframes demo-card-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.demo-shake { animation: demo-shake 0.4s ease-in-out; }
+@keyframes demo-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.demo-dots { display: inline-flex; gap: 3px; }
+.demo-dots i {
+  width: 5px; height: 5px; border-radius: 999px; background: var(--primary);
+  animation: demo-dot 1s ease-in-out infinite;
+}
+.demo-dots i:nth-child(2) { animation-delay: 0.15s; }
+.demo-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes demo-dot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
+
+.demo-pointer {
+  transition: transform 0.6s cubic-bezier(0.45, 0.05, 0.25, 1), opacity 0.25s ease;
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.45));
+  margin: -3px 0 0 -4px;
+}
+.demo-pointer svg { transition: transform 0.12s ease; transform-origin: 4px 3px; }
+.demo-pointer.is-pressed svg { transform: scale(0.82); }
+.demo-pointer-ripple {
+  position: absolute; left: 4px; top: 3px; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  border-radius: 999px; border: 2px solid var(--primary); opacity: 0; transform: scale(0.3);
+}
+.demo-pointer.is-pressed .demo-pointer-ripple { animation: demo-ripple 0.45s ease-out; }
+@keyframes demo-ripple { from { opacity: 0.9; transform: scale(0.3); } to { opacity: 0; transform: scale(1.4); } }
+
+.demo-welcome { animation: demo-card-in 0.3s ease-out; }
+.demo-welcome-hero {
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--primary) 16%, transparent) 0%, transparent 55%),
+    radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, #8b5cf6 12%, transparent) 0%, transparent 60%);
+}
+
+.demo-dock { animation: demo-dock-in 0.35s ease-out; transition: left 0.2s ease; }
+@keyframes demo-dock-in { from { opacity: 0; } to { opacity: 1; } }
+.demo-ask-btn { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent); }
+
+.demo-ask { animation: demo-ask-in 0.25s ease-out; }
+@keyframes demo-ask-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-ring, .demo-card, .demo-welcome, .demo-dock, .demo-ask, .demo-dots i { animation: none !important; }
+  .demo-pointer { transition: opacity 0.2s ease; }
+}
+
+/* v12's assistant styles never restore list markers after Tailwind's reset, so bulleted and
+   numbered steps in AI answers lose their bullets (a v12 bug). Restored for the demo. */
+.socai-md ul { list-style: disc; }
+.socai-md ol { list-style: decimal; }

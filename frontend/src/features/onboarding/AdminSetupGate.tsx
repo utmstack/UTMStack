@@ -8,11 +8,10 @@ import { Input } from '@/shared/components/ui/input'
 import { PasswordInput } from '@/shared/components/ui/password-input'
 import { IS_FEDERATION } from '@/shared/config/mode'
 import { useAuth } from '@/features/auth'
+import { enableOnboarding } from './services/onboarding-state'
 import { AuthHttpError } from '@/features/auth/services/auth-http.service'
 import { isPasswordValid } from '@/features/team/lib/team-utils'
 
-// The seeded admin ships with the placeholder "admin"; treat it (and an empty
-// email) as "not configured yet".
 const DEFAULT_ADMIN_EMAIL = 'admin'
 
 function needsAdminEmail(email: string | undefined): boolean {
@@ -91,6 +90,9 @@ export function AdminSetupGate() {
         : Promise.resolve()
       await Promise.all([emailUpdate, passwordUpdate])
       toast.success(t('onboarding.adminEmail.success'))
+      // The onboarding only starts here: the email request returned without error. It is never
+      // enabled anywhere else, and once it is, the admin email being real is guaranteed.
+      enableOnboarding(0)
       // Guide the admin to configure the mail server next (like v11). The gate
       // closes on its own once the user's email updates in context.
       navigate('/settings/email')
