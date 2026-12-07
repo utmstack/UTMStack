@@ -13,7 +13,7 @@ import type { Step } from './types'
 
 type Rect = { x: number; y: number; w: number; h: number }
 
-const CARD_W = 340
+const CARD_W = 540
 const MARGIN = 16
 // Cards stay below the top bar (the demo bar lives there).
 const TOP_SPACE = 68
