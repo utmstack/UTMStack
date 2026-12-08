@@ -9,7 +9,11 @@ export interface UseAlertsListResult {
   hasMore: boolean
   loading: boolean
   error: boolean
+  /** Force a fresh page-0 re-fetch (the refresh button). */
   refresh: () => void
+  /** Update specific rows in place (mutation feedback) without touching the
+   *  page or re-fetching, so pagination is preserved. */
+  patchAlerts: (ids: string[], patch: Partial<Alert>) => void
 }
 
 /** What the accumulated list belongs to. Two queries that ask the same thing
@@ -76,6 +80,17 @@ export function useAlertsList(
     void load()
   }, [load])
 
+  // Patches rows in place instead of re-fetching, so the page (and any
+  // accumulated rows) stay put after a status/tag edit. The drawer separately
+  // re-fetches the open alert, so this is only for the list.
+  const patchAlerts = useCallback((ids: string[], patch: Partial<Alert>) => {
+    const idSet = new Set(ids)
+    setAcc((prev) => ({
+      ...prev,
+      alerts: prev.alerts.map((a) => (idSet.has(a.id) ? { ...a, ...patch } : a)),
+    }))
+  }, [])
+
   return {
     alerts: acc.alerts,
     total: acc.total,
@@ -85,5 +100,6 @@ export function useAlertsList(
     loading,
     error,
     refresh: () => void load(true),
+    patchAlerts,
   }
 }

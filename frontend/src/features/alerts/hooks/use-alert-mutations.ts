@@ -10,6 +10,10 @@ export interface UseAlertMutationsArgs {
   clearSelection: () => void
   openAlert: Alert | null
   setOpenAlert: (a: Alert | null) => void
+  /** Patch specific list rows in place so a status/tag edit doesn't reset pagination. */
+  patcher?: (ids: string[], patch: Partial<Alert>) => void
+  /** Refresh the summary stats without resetting the list page (status edits change the tab counts). */
+  refreshAfterMutation?: () => void
 }
 
 export interface UseAlertMutationsResult {
@@ -26,7 +30,7 @@ export interface UseAlertMutationsResult {
 
 /**
  * Mutations that touch one or many alerts. On success they:
- *   - refresh the page (`refresh()`),
+ *   - patch the list rows in place (`patcher`), so pagination is preserved,
  *   - clear the bulk-selection,
  *   - patch `openAlert` locally for instant feedback, then
  *   - re-fetch the updated doc so status/tags/history reflect the change
@@ -37,6 +41,8 @@ export function useAlertMutations({
   clearSelection,
   openAlert,
   setOpenAlert,
+  patcher,
+  refreshAfterMutation,
 }: UseAlertMutationsArgs): UseAlertMutationsResult {
   const { t } = useTranslation()
   const [aiGenerating, setAiGenerating] = useState<ReadonlySet<string>>(new Set())
@@ -72,7 +78,8 @@ export function useAlertMutations({
         await svc.updateStatus(ids, status, observation, fp)
         toast.success(t('alerts.toast.statusUpdated'))
         clearSelection()
-        refresh()
+        patcher?.(ids, { status }) // in-place, keeps the page; no full refresh
+        refreshAfterMutation?.() // tab counts change, but the page stays put
         if (openAlert && ids.includes(openAlert.id)) {
           setOpenAlert({ ...openAlert, status })
           refetchOpen(openAlert.id)
@@ -81,7 +88,7 @@ export function useAlertMutations({
         toast.error(e instanceof AlertsHttpError ? e.message : t('alerts.toast.statusFailed'))
       }
     },
-    [t, clearSelection, refresh, openAlert, setOpenAlert, refetchOpen]
+    [t, clearSelection, patcher, refreshAfterMutation, openAlert, setOpenAlert, refetchOpen]
   )
 
   const applyTags = useCallback(
@@ -90,7 +97,7 @@ export function useAlertMutations({
         await svc.updateTags(ids, tags)
         toast.success(t('alerts.toast.tagsUpdated'))
         clearSelection()
-        refresh()
+        patcher?.(ids, { tags }) // in-place, keeps the page; no full refresh
         if (openAlert && ids.includes(openAlert.id)) {
           setOpenAlert({ ...openAlert, tags })
           refetchOpen(openAlert.id)
@@ -99,7 +106,7 @@ export function useAlertMutations({
         toast.error(e instanceof AlertsHttpError ? e.message : t('alerts.toast.tagsFailed'))
       }
     },
-    [t, clearSelection, refresh, openAlert, setOpenAlert, refetchOpen]
+    [t, clearSelection, patcher, openAlert, setOpenAlert, refetchOpen]
   )
 
   const updateNotes = useCallback(
