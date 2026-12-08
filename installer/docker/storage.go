@@ -99,7 +99,7 @@ func buildStorageConfig(password string, secondary *osSecondaryInfo) storageYAML
 				Engine: "opensearch",
 				OpenSearch: &storageOS{
 					URLs:              []string{"https://" + secondary.URL},
-					KeywordFields:     []string{"dataType", "id", "name", "dataSource","adversary.host","adversary.ip"},
+					KeywordFields:     []string{"dataType", "id", "name", "dataSource","adversary.host","adversary.ip","technique"},
 					Username:          secondary.Username,
 					Password:          secondary.Password,
 					TenantField:       "tenantId",
