@@ -25,8 +25,9 @@ func (s *FeedsService) Status() (dto.FeedsStatus, error) {
 		return dto.FeedsStatus{}, err
 	}
 	return dto.FeedsStatus{
-		FeedsEnabled:cfg.FeedsEnabled.Enabled ,
-		FeedsContributionEnabled:cfg.FeedsContributionEnabled.Enabled,
+		FeedsEnabled:             cfg.FeedsEnabled.Enabled,
+		FeedsContributionEnabled: cfg.FeedsContributionEnabled.Enabled,
+		Allowlist:                cfg.FeedsEnabled.Allowlist,
 	}, nil
 }
 
@@ -39,3 +40,16 @@ func (s *FeedsService) SetEnabled(feeds_status dto.FeedsToggleRequest) error {
 	})
 }
 
+// SetAllowlist replaces the IPs, CIDRs and domains the feed matcher must not
+// alert on. The store normalizes and persists the value; this service only
+// hands it over and reports what was stored.
+func (s *FeedsService) SetAllowlist(value string) (dto.FeedsAllowlistResponse, error) {
+	if err := s.store.SetAllowlist(value); err != nil {
+		return dto.FeedsAllowlistResponse{}, err
+	}
+	cfg, err := s.store.Load()
+	if err != nil {
+		return dto.FeedsAllowlistResponse{}, err
+	}
+	return dto.FeedsAllowlistResponse{Allowlist: cfg.FeedsEnabled.Allowlist}, nil
+}
