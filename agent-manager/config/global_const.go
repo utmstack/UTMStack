@@ -36,7 +36,10 @@ func InternalKeyRoutes() []string {
 		"/agent.AgentService/ListAgents",
 		"/agent.AgentService/ListAgentCommands",
 
+		"/agent.AgentService/GetAgentAuth",
+
 		"/agent.CollectorService/ListCollector",
+		"/agent.CollectorService/GetCollectorAuth",
 
 		"/agent.PanelService/ProcessCommand",
 		"/agent.PanelService/GetConnectionKey",
