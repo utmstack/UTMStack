@@ -21,6 +21,7 @@ import (
 	socai_domain "github.com/utmstack/utmstack/backend/modules/socai/domain"
 	tenant_domain "github.com/utmstack/utmstack/backend/modules/tenant/domain"
 	threatintel_domain "github.com/utmstack/utmstack/backend/modules/threatintel/domain"
+	servefile_domain "github.com/utmstack/utmstack/backend/modules/servefile/domain"
 	"github.com/utmstack/utmstack/backend/pkg/joblease"
 	"gorm.io/gorm"
 
@@ -73,6 +74,7 @@ func Models() []any {
 		adaudit_domain.IdentityAlias{},
 		adaudit_domain.IdentityAliasAssignment{},
 		threatintel_domain.AnalystConversation{},
+		servefile_domain.ServedFile{},
 	}
 }
 

@@ -4,6 +4,7 @@ import { Loader2, RadioTower } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/shared/lib/utils'
 import { threatIntelHttpService } from '@/features/threat-intel/services/threat-intel-http.service'
+import { validateFeedsAllowlist } from '@/features/settings/lib/feeds-allowlist-validation'
 
 interface FeedsStatus {
   feeds_enabled: boolean
@@ -16,12 +17,23 @@ export function ThreatWindsPage() {
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [allowlist, setAllowlist] = useState<string[] | null>(null)
+  const [allowlistText, setAllowlistText] = useState('')
+  const [allowlistSaving, setAllowlistSaving] = useState(false)
+  const [allowlistError, setAllowlistError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
     setFailed(false)
     try {
-      setStatus(await threatIntelHttpService.feedsStatus())
+      const [feeds, allowlistRes] = await Promise.all([
+        threatIntelHttpService.feedsStatus(),
+        threatIntelHttpService.feedsAllowlist(),
+      ])
+      setStatus(feeds)
+      const entries = allowlistRes.allowlist ?? []
+      setAllowlist(entries)
+      setAllowlistText(entries.join(', '))
     } catch {
       setFailed(true)
     } finally {
@@ -46,6 +58,33 @@ export function ThreatWindsPage() {
       })
       .catch(() => toast.error(t('threatwinds.toast.failed')))
       .finally(() => setBusy(false))
+  }
+
+  const saveAllowlist = () => {
+    if (allowlistSaving) return
+    const validation = validateFeedsAllowlist(allowlistText)
+    if (!validation.ok) {
+      setAllowlistError(t('threatwinds.allowlistInvalidEntry', { entry: validation.invalid }))
+      return
+    }
+    setAllowlistError(null)
+    setAllowlistSaving(true)
+    void threatIntelHttpService
+      .setFeedsAllowlist(allowlistText)
+      .then((res) => {
+        const entries = res.allowlist ?? []
+        setAllowlist(entries)
+        setAllowlistText(entries.join(', '))
+        toast.success(t('threatwinds.toast.allowlistSaved'))
+      })
+      .catch((e: unknown) =>
+        toast.error(
+          e instanceof Error && e.message !== 'Request failed'
+            ? e.message
+            : t('threatwinds.toast.allowlistFailed'),
+        ),
+      )
+      .finally(() => setAllowlistSaving(false))
   }
 
   return (
@@ -101,6 +140,43 @@ export function ThreatWindsPage() {
                   })
                 }
               />
+            </div>
+            <div className="rounded-lg border border-border p-4">
+              <div className="text-sm font-medium">{t('threatwinds.allowlist')}</div>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {t('threatwinds.allowlistHint')}
+              </p>
+              <div className="mt-3 flex gap-2">
+                <input
+                  type="text"
+                  value={allowlistText}
+                  onChange={(e) => {
+                    setAllowlistText(e.target.value)
+                    if (allowlistError) setAllowlistError(null)
+                  }}
+                  placeholder={t('threatwinds.allowlistPlaceholder')}
+                  className={cn(
+                    'h-9 w-full rounded-md border bg-background px-3 font-mono text-xs',
+                    allowlistError ? 'border-destructive' : 'border-input',
+                  )}
+                />
+                <button
+                  type="button"
+                  onClick={saveAllowlist}
+                  disabled={allowlistSaving || allowlistText === allowlist?.join(', ')}
+                  className="h-9 shrink-0 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {allowlistSaving ? t('threatwinds.saving') : t('threatwinds.save')}
+                </button>
+              </div>
+              {allowlistError && (
+                <p className="mt-2 text-xs text-destructive">{allowlistError}</p>
+              )}
+              {(allowlist?.length ?? 0) > 0 && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {allowlist!.join(', ')}
+                </p>
+              )}
             </div>
           </>
         )}
