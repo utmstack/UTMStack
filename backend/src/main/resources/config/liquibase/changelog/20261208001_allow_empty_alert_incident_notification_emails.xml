@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+
+    <changeSet id="20261208001" author="utmstack">
+        <sql dbms="postgresql" splitStatements="true" stripComments="true">
+            <![CDATA[
+                UPDATE public.utm_configuration_parameter
+                SET conf_param_required = false,
+                    conf_param_value    = COALESCE(conf_param_value, ''),
+                    conf_param_regexp   = '^(?:\s*|\s*[a-zA-Z0-9._%+-]+@(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(?:\s*,\s*[a-zA-Z0-9._%+-]+@(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,})*\s*)$',
+                    conf_param_description = CASE conf_param_short
+                        WHEN 'utmstack.alert.addressToNotifyAlerts'
+                            THEN 'Configure all email addresses to notify when an alert comes in, separated by commas. Leave blank to disable alert email notifications.'
+                        WHEN 'utmstack.alert.addressToNotifyIncidents'
+                            THEN 'Configure all email addresses to be notified when an alert is marked as an incident, separated by commas. Leave blank to disable incident email notifications.'
+                        ELSE conf_param_description
+                    END
+                WHERE conf_param_short IN (
+                    'utmstack.alert.addressToNotifyAlerts',
+                    'utmstack.alert.addressToNotifyIncidents'
+                );
+            ]]>
+        </sql>
+        <rollback>
+            <sql dbms="postgresql" splitStatements="true" stripComments="true">
+                <![CDATA[
+                    UPDATE public.utm_configuration_parameter
+                    SET conf_param_required = true,
+                        conf_param_regexp   = '^(\s*[\w.-]+@[\w.-]+\.\w+(\s*,\s*[\w.-]+@[\w.-]+\.\w+)*\s*|\s*[\w.-]+@[\w.-]+\.\w+\s*)$'
+                    WHERE conf_param_short IN (
+                        'utmstack.alert.addressToNotifyAlerts',
+                        'utmstack.alert.addressToNotifyIncidents'
+                    );
+                ]]>
+            </sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

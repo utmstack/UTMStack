@@ -17,6 +17,7 @@ import com.park.utmstack.service.dto.incident.AlertIncidentStatusChangeDTO;
 import com.park.utmstack.service.dto.incident.NewIncidentDTO;
 import com.park.utmstack.service.dto.incident.RelatedIncidentAlertsDTO;
 import com.park.utmstack.service.incident.util.ResolveIncidentStatus;
+import com.park.utmstack.service.validators.email.EmailValidatorService;
 import com.park.utmstack.util.exceptions.IncidentAlertConflictException;
 import com.park.utmstack.util.exceptions.NoAlertsProvidedException;
 import org.slf4j.Logger;
@@ -279,15 +280,20 @@ public class UtmIncidentService {
     private void sendIncidentsEmail(List<String> alertIds, UtmIncident utmIncident) {
         final String ctx = CLASSNAME + ".sendIncidentsEmail";
         try {
+            List<String> addressToNotify = EmailValidatorService.parseEmailList(
+                    Constants.CFG.get(Constants.PROP_ALERT_ADDRESS_TO_NOTIFY_INCIDENTS)
+            );
+            if (addressToNotify.isEmpty()) {
+                log.debug("{}: Incident email notifications are disabled (no recipient addresses configured)", ctx);
+                return;
+            }
+
             List<UtmAlert> alerts = utmAlertService.getAlertsByIds(alertIds);
 
             if (CollectionUtils.isEmpty(alerts))
                 return;
 
-            String[] addressToNotify = Constants.CFG.get(Constants.PROP_ALERT_ADDRESS_TO_NOTIFY_INCIDENTS)
-                    .replace(" ", "").split(",");
-
-            mailService.sendIncidentEmail(Arrays.asList(addressToNotify), alerts, utmIncident);
+            mailService.sendIncidentEmail(addressToNotify, alerts, utmIncident);
 
         } catch (Exception e) {
             String msg = ctx + ": " + e.getMessage();

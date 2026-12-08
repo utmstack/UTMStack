@@ -31,6 +31,7 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.mail.MessagingException;
 import jakarta.validation.Valid;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -66,28 +67,44 @@ public class UtmConfigurationParameterResource {
         final String ctx = CLASSNAME + ".updateUtmConfigurationParameter";
         try {
             Assert.notEmpty(parameters, "There isn't any parameter to update");
+            List<UtmConfigurationParameter> toUpdate = new ArrayList<>(parameters.size());
             for (UtmConfigurationParameter parameter : parameters) {
-                if ("utmstack.tw.allowlist".equals(parameter.getConfParamShort())
-                        || "allowlist".equalsIgnoreCase(parameter.getConfParamDatatype())) {
-                    parameter.setConfParamValue(
-                        ThreatIntelAllowlistValidator.validateAndNormalize(parameter.getConfParamValue())
+                UtmConfigurationParameter target = parameter;
+                if (parameter.getId() != null) {
+                    Optional<UtmConfigurationParameter> existing = utmConfigurationParameterService.findOne(parameter.getId());
+                    if (existing.isPresent()) {
+                        target = existing.get();
+                        target.setConfParamValue(parameter.getConfParamValue());
+                    }
+                }
+
+                if ("utmstack.tw.allowlist".equals(target.getConfParamShort())
+                        || "allowlist".equalsIgnoreCase(target.getConfParamDatatype())) {
+                    target.setConfParamValue(
+                        ThreatIntelAllowlistValidator.validateAndNormalize(target.getConfParamValue())
                     );
                 }
 
-                Errors errors = new BeanPropertyBindingResult(parameter, "utmConfigurationParameter");
+                Errors errors = new BeanPropertyBindingResult(target, "utmConfigurationParameter");
 
-                if(StringUtils.hasText(parameter.getConfParamRegexp())){
-                    emailValidatorService.validate(parameter, errors);
+                if (StringUtils.hasText(target.getConfParamRegexp())) {
+                    emailValidatorService.validate(target, errors);
                 }
 
                 if (errors.hasErrors()) {
-                    String msg =  String.format("Validation failed for field %s.", parameter.getConfParamShort());
+                    String msg = String.format("Validation failed for field %s.", target.getConfParamShort());
                     log.error(msg);
                     applicationEventService.createEvent(msg, ApplicationEventType.ERROR);
-                    return ResponseUtil.buildPreconditionFailedResponse(msg);
+                    return ResponseUtil.buildBadRequestResponse(msg);
                 }
+
+                if ("email_list".equalsIgnoreCase(target.getConfParamDatatype())) {
+                    target.setConfParamValue(EmailValidatorService.normalizeEmailList(target.getConfParamValue()));
+                }
+
+                toUpdate.add(target);
             }
-            utmConfigurationParameterService.saveAll(parameters);
+            utmConfigurationParameterService.saveAll(toUpdate);
             return ResponseEntity.ok().build();
         } catch (UtmMailException e) {
             String msg = ctx + ": " + e.getMessage();

@@ -630,6 +630,7 @@
   <include file="/config/liquibase/changelog/20261124002_add_threat_intel_allowlist_param.xml" relativeToChangelogFile="false"/>
   <include file="/config/liquibase/changelog/20261130001_clear_plaintext_empty_socai_custom_headers.xml" relativeToChangelogFile="false"/>
   <include file="/config/liquibase/changelog/20261204001_fix_system_viz_canonical_fields.xml" relativeToChangelogFile="false"/>
+  <include file="/config/liquibase/changelog/20261208001_allow_empty_alert_incident_notification_emails.xml" relativeToChangelogFile="false"/>
 
 </databaseChangeLog>
 
