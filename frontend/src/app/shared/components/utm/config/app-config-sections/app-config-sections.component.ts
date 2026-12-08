@@ -166,7 +166,7 @@ export class AppConfigSectionsComponent implements OnInit, OnDestroy {
         if (error.status === 412 && this.section.shortName === this.sectionType[this.sectionType.TFA]) {
           this.toastService.showError('Error', 'Before activating Multi-Factor Authentication (MFA), ' +
             'please ensure your email settings are configured correctly');
-        } else if (backendError) {
+        } else if (error.status === 400 && backendError) {
           this.toastService.showError('Error', backendError);
         } else {
           this.toastService.showError('Error', 'Error saving configuration, go to application logs for more details');
@@ -274,11 +274,11 @@ export class AppConfigSectionsComponent implements OnInit, OnDestroy {
     const rawValue = conf.confParamValue === null || conf.confParamValue === undefined
       ? ''
       : String(conf.confParamValue);
-    if (!conf.confParamRequired && rawValue.trim() === '') {
-      return true;
+    if (rawValue.trim() === '') {
+      return !conf.confParamRequired;
     }
     if (!conf.confParamRegexp) {
-      return rawValue.trim() !== '';
+      return true;
     }
     return new RegExp(conf.confParamRegexp).test(rawValue);
   }

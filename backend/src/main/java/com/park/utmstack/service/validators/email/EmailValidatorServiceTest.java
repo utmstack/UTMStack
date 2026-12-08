@@ -70,6 +70,10 @@ class EmailValidatorServiceTest {
                 List.of("soc+alerts@example.com", "oncall@example.org"),
                 EmailValidatorService.parseEmailList(" soc+alerts@example.com ,\n\t oncall@example.org ")
         );
+        assertEquals(
+                List.of("valid@example.com"),
+                EmailValidatorService.parseEmailList("valid@example.com, bad\r\nBcc:evil@example.com, not-an-email")
+        );
         assertEquals("", EmailValidatorService.normalizeEmailList(null));
         assertEquals("", EmailValidatorService.normalizeEmailList("   "));
         assertEquals(

@@ -17,6 +17,9 @@ public class EmailValidatorService implements Validator {
     public static final String EMAIL_LIST_REGEXP =
             "^(?:\\s*|\\s*[a-zA-Z0-9._%+-]+@(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,}(?:\\s*,\\s*[a-zA-Z0-9._%+-]+@(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,})*\\s*)$";
 
+    private static final Pattern SINGLE_EMAIL_PATTERN =
+            Pattern.compile("^[a-zA-Z0-9._%+-]+@(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,}$");
+
     @Override
     public boolean supports(Class<?> clazz) {
         return UtmConfigurationParameter.class.equals(clazz);
@@ -58,7 +61,7 @@ public class EmailValidatorService implements Validator {
         }
         return Arrays.stream(raw.split(","))
                 .map(String::trim)
-                .filter(StringUtils::hasText)
+                .filter(entry -> SINGLE_EMAIL_PATTERN.matcher(entry).matches())
                 .toList();
     }
 
