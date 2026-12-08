@@ -111,15 +111,16 @@
                            (valueChange)="saveSectionConfig($event, conf)">
         </app-utm-allowlist>
 
-        <textarea (input)="save(conf.confParamValue,conf)"
+        <textarea (ngModelChange)="save($event, conf)"
                   *ngIf="conf.confParamDatatype === configDataTypeEnum.List || conf.confParamDatatype === configDataTypeEnum.EmailList"
-                  [(ngModel)]="conf.confParamValue"
+                  [ngModel]="conf.confParamValue"
                   [id]="'sectionParam'+conf.id"
                   [required]="conf.confParamRequired"
+                  [placeholder]="conf.confParamDatatype === configDataTypeEnum.EmailList ? 'Leave blank to disable notifications, or enter comma-separated email addresses' : (conf.confParamPlaceholder || '')"
                   class="form-control"
                   rows="4"></textarea>
         <small *ngIf="conf.confParamDatatype === configDataTypeEnum.EmailList && !isValid(conf)" class="form-text text-danger">
-          Please enter valid email addresses separated by commas.
+          Please enter valid email addresses separated by commas, or leave blank to disable notifications.
         </small>
 
         <ng-select [clearable]="false"

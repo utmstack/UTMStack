@@ -251,9 +251,18 @@ public class MailService {
     public void sendAlertEmail(List<String> emailsTo, UtmAlert alert, List<Event> relatedLogs) {
         final String ctx = CLASS_NAME + ".sendAlertEmail";
         try {
-            JavaMailSender javaMailSender = getJavaMailSender();
             if (CollectionUtils.isEmpty(emailsTo) || Objects.isNull(alert))
                 return;
+
+            List<String> recipients = emailsTo.stream()
+                    .filter(Objects::nonNull)
+                    .map(String::trim)
+                    .filter(e -> !e.isEmpty())
+                    .toList();
+            if (recipients.isEmpty())
+                return;
+
+            JavaMailSender javaMailSender = getJavaMailSender();
 
             Context context = new Context(Locale.ENGLISH);
             context.setVariable("alert", alert);
@@ -266,7 +275,7 @@ public class MailService {
             final MimeMessageHelper message = new MimeMessageHelper(mimeMessage, true, "UTF-8");
             message.setSubject(String.format("%1$s[%2$s]: %3$s", alert.getIncident() ? "INFOSEC-" : "", alert.getId().substring(0, 5), alert.getName()));
             message.setFrom(new InternetAddress(Constants.CFG.get(Constants.PROP_MAIL_FROM), Constants.CFG.get(Constants.PROP_MAIL_ORGNAME)));
-            message.setTo(emailsTo.toArray(new String[0]));
+            message.setTo(recipients.toArray(new String[0]));
 
             final String htmlContent = templateEngine.process("mail/alertEmail", context);
             message.setText(htmlContent, true);
@@ -290,9 +299,18 @@ public class MailService {
     public void sendIncidentEmail(List<String> emailsTo, List<UtmAlert> alerts, UtmIncident incident) {
         final String ctx = CLASS_NAME + ".sendIncidentEmail";
         try {
-            JavaMailSender javaMailSender = getJavaMailSender();
             if (CollectionUtils.isEmpty(emailsTo) || CollectionUtils.isEmpty(alerts) || Objects.isNull(incident))
                 return;
+
+            List<String> recipients = emailsTo.stream()
+                    .filter(Objects::nonNull)
+                    .map(String::trim)
+                    .filter(e -> !e.isEmpty())
+                    .toList();
+            if (recipients.isEmpty())
+                return;
+
+            JavaMailSender javaMailSender = getJavaMailSender();
 
             Context context = new Context(Locale.ENGLISH);
             context.setVariable("alerts", alerts);
@@ -305,7 +323,7 @@ public class MailService {
             message.setSubject(String.format("%1$s[%2$s]: %3$s", "INFOSEC- New Incident ", incident.getId().toString(), incident.getIncidentName()));
             message.setFrom(new InternetAddress(Constants.CFG.get(Constants.PROP_MAIL_FROM), Constants.CFG.get(Constants.PROP_MAIL_ORGNAME)));
             message.setFrom(Constants.CFG.get(Constants.PROP_MAIL_FROM));
-            message.setTo(emailsTo.toArray(new String[0]));
+            message.setTo(recipients.toArray(new String[0]));
 
             final String htmlContent = templateEngine.process("mail/newIncidentEmail", context);
             message.setText(htmlContent, true);

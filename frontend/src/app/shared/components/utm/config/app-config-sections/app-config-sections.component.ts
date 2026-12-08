@@ -104,12 +104,16 @@ export class AppConfigSectionsComponent implements OnInit, OnDestroy {
   }
 
   private applyConfigs(params: SectionConfigParamType[]) {
-    this.configs = params.map(conf => {
-      if (conf.confParamDatatype === ConfigDataTypeEnum.Cron) {
-        conf.confParamValue = JSON.parse(conf.confParamValue);
-      }
-      return conf;
-    });
+    this.configs = params
+      .filter(c => c.confParamShort !== 'utmstack.tfa.enable')
+      .map(conf => {
+        if (conf.confParamDatatype === ConfigDataTypeEnum.Cron) {
+          conf.confParamValue = JSON.parse(conf.confParamValue);
+        } else if (conf.confParamDatatype === ConfigDataTypeEnum.EmailList && conf.confParamValue == null) {
+          conf.confParamValue = '';
+        }
+        return conf;
+      });
 
     const countryList = this.configs.find(conf => conf.confParamDatatype === ConfigDataTypeEnum.CountryList);
     if (countryList) {
@@ -121,40 +125,53 @@ export class AppConfigSectionsComponent implements OnInit, OnDestroy {
   }
 
   saveConfig() {
+    if (!this.checkConfigValid()) {
+      this.toastService.showInfo('Configuration not valid', 'There are required configurations that you need set before save');
+      return;
+    }
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
     this.checkedEmailConfig(false);
     this.saving = true;
-    if (this.checkConfigValid()) {
-      const config = this.configToSave.map(conf => ({
-        ...conf,
-        confParamValue: this.serializeConfigValue(conf)
-      }));
-      this.utmConfigParamsService.update(config).subscribe(response => {
+    const config = this.configToSave.map(conf => ({
+      ...conf,
+      confParamValue: this.serializeConfigValue(conf)
+    }));
+    this.utmConfigParamsService.update(config).subscribe(response => {
 
-          if (this.detectRequiredRestart()) {
-            this.restartApiBehavior.$restartSignal.next(true);
-          }
-          this.saving = false;
+        if (this.detectRequiredRestart()) {
+          this.restartApiBehavior.$restartSignal.next(true);
+        }
+        this.saving = false;
 
-          this.validConfigSection.emit(this.checkConfigValid());
-          this.changesApplied.emit(true);
-
-          this.toastService.showSuccessBottom('Configuration saved successfully');
-          this.refreshTimeSettings();
-          this.configToSave = [...this.configs];
-          this.hasUnsavedChanges = false;
-        },
-        error => {
-          this.saving = false;
-          if (error.status === 412) {
-            this.toastService.showError('Error', 'Before activating Multi-Factor Authentication (MFA), ' +
-              'please ensure your email settings are configured correctly');
-          } else {
-            this.toastService.showError('Error', 'Error saving configuration, go to application logs for more details');
+        this.configs.forEach(conf => {
+          if (conf.confParamDatatype === ConfigDataTypeEnum.EmailList) {
+            conf.confParamValue = this.normalizeEmailListValue(conf.confParamValue);
           }
         });
-    } else {
-      this.toastService.showInfo('Configuration not valid', 'There are required configurations that you need set before save');
-    }
+
+        this.validConfigSection.emit(this.checkConfigValid());
+        this.changesApplied.emit(true);
+
+        this.toastService.showSuccessBottom('Configuration saved successfully');
+        this.refreshTimeSettings();
+        this.configToSave = [...this.configs];
+        this.hasUnsavedChanges = false;
+      },
+      error => {
+        this.saving = false;
+        const backendError = error?.headers?.get('X-UtmStack-error');
+        if (error.status === 412 && this.section.shortName === this.sectionType[this.sectionType.TFA]) {
+          this.toastService.showError('Error', 'Before activating Multi-Factor Authentication (MFA), ' +
+            'please ensure your email settings are configured correctly');
+        } else if (error.status === 400 && backendError) {
+          this.toastService.showError('Error', backendError);
+        } else {
+          this.toastService.showError('Error', 'Error saving configuration, go to application logs for more details');
+        }
+      });
   }
 
   get needsCheckBeforeSave(): boolean {
@@ -233,14 +250,7 @@ export class AppConfigSectionsComponent implements OnInit, OnDestroy {
   }
 
   save($event: any, conf: SectionConfigParamType) {
-    this.typing = true;
-    if (this.timer) {
-      clearTimeout(this.timer);
-    }
-    this.timer = setTimeout(() => {
-      this.saveSectionConfig($event, conf);
-      this.typing = false;
-    }, 1000);
+    this.saveSectionConfig($event, conf);
   }
 
   deleteConfig() {
@@ -260,8 +270,28 @@ export class AppConfigSectionsComponent implements OnInit, OnDestroy {
     }
   }
 
-  isValid(conf: SectionConfigParamType) {
-    return new RegExp(conf.confParamRegexp).test(conf.confParamValue);
+  isValid(conf: SectionConfigParamType): boolean {
+    const rawValue = conf.confParamValue === null || conf.confParamValue === undefined
+      ? ''
+      : String(conf.confParamValue);
+    if (rawValue.trim() === '') {
+      return !conf.confParamRequired;
+    }
+    if (!conf.confParamRegexp) {
+      return true;
+    }
+    return new RegExp(conf.confParamRegexp).test(rawValue);
+  }
+
+  private normalizeEmailListValue(value: any): string {
+    if (value === null || value === undefined) {
+      return '';
+    }
+    return String(value)
+      .split(',')
+      .map(entry => entry.trim())
+      .filter(entry => entry.length > 0)
+      .join(', ');
   }
 
   getConfigToSaveValue(shortName: string): string {
@@ -348,24 +378,27 @@ export class AppConfigSectionsComponent implements OnInit, OnDestroy {
   }
 
   getConfigs() {
-
-    this.configs = this.configs.filter(c => c.confParamShort !== 'utmstack.tfa.enable');
-
     if (this.isOnline && this.section.id === this.sectionType.INSTANCE_REGISTRATION) {
-        return this.configs.filter( c => c.confParamShort !== 'utmstack.instance.auth');
-    } else {
-      return this.configs;
+        return this.configs.filter(c => c.confParamShort !== 'utmstack.instance.auth');
     }
+    return this.configs;
   }
 
   serializeConfigValue(conf: SectionConfigParamType): string {
     if (conf.confParamDatatype === ConfigDataTypeEnum.Cron) {
       return JSON.stringify(conf.confParamValue);
     }
+    if (conf.confParamDatatype === ConfigDataTypeEnum.EmailList) {
+      return this.normalizeEmailListValue(conf.confParamValue);
+    }
     return conf.confParamValue;
   }
 
   ngOnDestroy(): void {
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
     this.destroy$.next();
     this.destroy$.complete();
   }

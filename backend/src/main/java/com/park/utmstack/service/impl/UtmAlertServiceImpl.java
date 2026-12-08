@@ -21,6 +21,7 @@ import com.park.utmstack.service.application_modules.UtmModuleService;
 import com.park.utmstack.service.elasticsearch.ElasticsearchService;
 import com.park.utmstack.service.elasticsearch.SearchUtil;
 import com.park.utmstack.service.soc_ai.SocAIService;
+import com.park.utmstack.service.validators.email.EmailValidatorService;
 import com.park.utmstack.util.UnicodeReplacer;
 import com.park.utmstack.util.enums.AlertStatus;
 import com.park.utmstack.util.events.RulesEvaluationEndEvent;
@@ -108,18 +109,15 @@ public class UtmAlertServiceImpl implements UtmAlertService {
                     .filter(a -> Objects.isNull(a.getParentId()))
                     .toList();
 
-            for (UtmAlert alert : parentsAlert) {
-                String emails = Constants.CFG.get(Constants.PROP_ALERT_ADDRESS_TO_NOTIFY_ALERTS);
-
-                if (!StringUtils.hasText(emails)) {
-                    String msg = String.format("%1$s: Could not sent email notification for alert with id: %2$s and name %3$s because there is no addresses configured", ctx, alert.getId(), alert.getName());
-                    log.warn(msg);
-                    eventService.createEvent(msg, ApplicationEventType.WARNING);
-                    continue;
+            List<String> addressToNotify = EmailValidatorService.parseEmailList(
+                    Constants.CFG.get(Constants.PROP_ALERT_ADDRESS_TO_NOTIFY_ALERTS)
+            );
+            if (addressToNotify.isEmpty()) {
+                log.debug("{}: Alert email notifications are disabled (no recipient addresses configured)", ctx);
+            } else {
+                for (UtmAlert alert : parentsAlert) {
+                    mailService.sendAlertEmail(addressToNotify, alert, alert.getEvents());
                 }
-
-                String[] addressToNotify = emails.replace(" ", "").split(",");
-                mailService.sendAlertEmail(Arrays.asList(addressToNotify), alert, alert.getEvents());
             }
 
             alertResponseRuleService.evaluateRules(alerts);
