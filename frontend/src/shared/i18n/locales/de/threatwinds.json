@@ -8,9 +8,19 @@
     "loading": "Integrationsstatus wird geladen…",
     "failed": "Der Status der ThreatWinds-Integration konnte nicht geladen werden.",
     "retry": "Erneut versuchen",
+    "allowlist": "Feeds-Allowlist",
+    "allowlistHint": "IPs, CIDRs, Domains und Wildcards, die vom ThreatWinds-Feed-Matcher ausgenommen werden. Kommagetrennt.",
+    "allowlistTitle": "Allowlist (IPs, CIDRs, Domains)",
+    "allowlistSubtitle": "Unterstützt einzelne IPs (IPv4/IPv6), CIDR-Bereiche, exakte Domains oder Wildcards (*.example.com). Private und Loopback-IPs werden automatisch von Threat-Intelligence-Warnungen ausgeschlossen.",
+    "allowlistPlaceholder": "8.8.8.8, 192.168.0.0/16, 2001:db8::1, example.com, *.example.com",
+    "allowlistInvalidEntry": "Ungültiger Eintrag: {{entry}}",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
     "toast": {
         "enabled": "Beitrag aktiviert",
         "disabled": "Beitrag deaktiviert",
-        "failed": "Die Beitragseinstellung konnte nicht aktualisiert werden"
+        "failed": "Die Beitragseinstellung konnte nicht aktualisiert werden",
+        "allowlistSaved": "Allowlist gespeichert",
+        "allowlistFailed": "Allowlist konnte nicht gespeichert werden"
     }
 }

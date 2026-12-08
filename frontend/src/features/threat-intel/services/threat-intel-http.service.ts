@@ -49,6 +49,10 @@ export const threatIntelHttpService = {
   feedsStatus: () => api.get<{ feeds_enabled: boolean; feeds_contribution_enabled: boolean }>(`${BASE}/feeds/contribution`),
   setFeedsStatus: (s: { feeds_enabled: boolean; feeds_contribution_enabled: boolean }) =>
     api.put<{ feeds_enabled: boolean; feeds_contribution_enabled: boolean }>(`${BASE}/feeds/contribution`, s),
+  // Feeds matcher allowlist. The PUT replaces the whole list (never patches);
+  // the value is comma-separated entries, the response is the normalized list.
+  feedsAllowlist: () => api.get<{ allowlist: string[] }>(`${BASE}/feeds/allowlist`),
+  setFeedsAllowlist: (value: string) => api.put<{ allowlist: string[] }>(`${BASE}/feeds/allowlist`, { value }),
   usage: () => wrap(() => api.get<UsageInfo>(`${BASE}/usage`)),
   entityLookup: (body: EntityLookupRequest) =>
     wrap(() => api.post<EntityLookupResponse>(`${BASE}/entity/lookup`, body)),

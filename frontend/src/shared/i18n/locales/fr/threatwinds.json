@@ -8,9 +8,19 @@
     "loading": "Chargement du statut de l'intégration…",
     "failed": "Impossible de charger le statut de l'intégration ThreatWinds.",
     "retry": "Réessayer",
+    "allowlist": "Liste d'exclusion des flux",
+    "allowlistHint": "IP, CIDR, domaines et jokers exclus du comparateur de flux ThreatWinds. Séparés par des virgules.",
+    "allowlistTitle": "Liste d'exclusion (IP, CIDR, domaines)",
+    "allowlistSubtitle": "Prend en charge des IP uniques (IPv4/IPv6), des plages CIDR, des domaines exacts ou des jokers (*.example.com). Les IP privées et de boucle locale sont déjà exclues automatiquement des alertes d'intelligence de menaces.",
+    "allowlistPlaceholder": "8.8.8.8, 192.168.0.0/16, 2001:db8::1, example.com, *.example.com",
+    "allowlistInvalidEntry": "Entrée invalide : {{entry}}",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
     "toast": {
         "enabled": "Contribution activée",
         "disabled": "Contribution désactivée",
-        "failed": "Impossible de mettre à jour le réglage de contribution"
+        "failed": "Impossible de mettre à jour le réglage de contribution",
+        "allowlistSaved": "Liste d'exclusion enregistrée",
+        "allowlistFailed": "Impossible d'enregistrer la liste d'exclusion"
     }
 }
