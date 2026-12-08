@@ -4,9 +4,12 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/utmstack/utmstack/backend/modules/threatintel/domain"
 )
 
 const (
@@ -19,12 +22,20 @@ const (
 // The two secrets are stored encrypted, and the plugin decrypts them with the
 // same instance key.
 type FeedsConfig struct {
-	FeedsEnabled    			FeedsField `yaml:"feeds"`
-	FeedsContributionEnabled    FeedsField `yaml:"feeds_contribution"`
+	FeedsEnabled             Feeds       `yaml:"feeds"`
+	FeedsContributionEnabled FeedsSwitch `yaml:"feeds_contribution"`
 }
 
-type FeedsField struct{
-	Enabled 	bool `yaml:"enabled"`
+// Feeds is the matcher's entry. The allowlist sits here, beside the matcher's
+// own switch, because it is the matcher's list.
+type Feeds struct {
+	Enabled   bool     `yaml:"enabled"`
+	Allowlist []string `yaml:"allowlist,omitempty"`
+}
+
+// FeedsSwitch is the contribution's entry: only a switch, no allowlist.
+type FeedsSwitch struct {
+	Enabled bool `yaml:"enabled"`
 }
 
 // pluginsFile is the on-disk wrapper every plugin config shares —
@@ -73,6 +84,22 @@ func (s *ConfigStore) Update(apply func(*FeedsConfig)) error {
 		}
 		apply(cfg)
 		return s.write(cfg)
+	})
+}
+
+func (s *ConfigStore) SetAllowlist(value string) error {
+	normalized, err := domain.ValidateAndNormalize(value)
+	if err != nil {
+		return err
+	}
+
+	return s.Update(func(c *FeedsConfig) {
+		if normalized == "" {
+			c.FeedsEnabled.Allowlist = nil
+			return
+		}
+		entries := strings.Split(normalized, ",")
+		c.FeedsEnabled.Allowlist = entries
 	})
 }
 
