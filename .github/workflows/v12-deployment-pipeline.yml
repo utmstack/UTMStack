@@ -598,7 +598,7 @@ jobs:
       API_SECRET: ${{ secrets.API_SECRET }}
       CM_ENCRYPT_SALT: ${{ secrets.CM_ENCRYPT_SALT }}
       CM_SIGN_PUBLIC_KEY: ${{ secrets.CM_SIGN_PUBLIC_KEY }}
-      
+
   publish_new_version:
     name: Publish New Version to Customer Manager
     needs: [all_builds_complete, generate_changelog, setup_deployment]
@@ -638,8 +638,7 @@ jobs:
           else
             cmAuth='${{ secrets.CM_SERVICE_ACCOUNT_PROD }}'
           fi
-          id=$(echo "$cmAuth" | jq -r '.id')
-          key=$(echo "$cmAuth" | jq -r '.key')
+          api_token=$(echo "$cmAuth" | jq -r '.api_token')
 
           for product_id in $(echo "$SCHEDULE_INSTANCES" | jq -r 'keys[]'); do
             echo "Registering $TAG for product: $product_id"
@@ -653,8 +652,7 @@ jobs:
 
             response=$(curl -s -X POST "${CM_URL}/api/v1/versions/register" \
               -H "Content-Type: application/json" \
-              -H "id: $id" \
-              -H "key: $key" \
+              -H "authorization: Bearer $api_token" \
               -d "$body")
 
             echo "Response: $response"
@@ -701,8 +699,7 @@ jobs:
           else
             auth_json="$CM_AUTH_PROD"
           fi
-          auth_id=$(echo "$auth_json" | jq -r '.id')
-          auth_key=$(echo "$auth_json" | jq -r '.key')
+          api_token=$(echo "$auth_json" | jq -r '.api_token')
 
           scheduled=0
           for product_id in $(echo "$SCHEDULE_INSTANCES" | jq -r 'keys[]'); do
@@ -717,9 +714,12 @@ jobs:
 
               response=$(curl -s -w "\n%{http_code}" -X POST "${CM_URL}/api/v1/updates" \
                 -H "Content-Type: application/json" \
-                -H "id: $auth_id" \
-                -H "key: $auth_key" \
+                -H "authorization: Bearer $api_token" \
                 -d "{\"instances_ids\": [\"$instance_id\"], \"version\": \"$TAG\", \"product_id\": \"$product_id\"}")
+
+
+
+
 
               http_code=$(echo "$response" | tail -n1)
               body=$(echo "$response" | sed '$d')
