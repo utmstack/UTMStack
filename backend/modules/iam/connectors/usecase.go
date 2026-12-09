@@ -51,6 +51,10 @@ type TenantDirectory interface {
 
 type ChallengeMailer interface {
 	Send(ctx context.Context, purpose domain.ChallengePurpose, to, name, secret string) error
+	// SendInvite is the cross-tenant branch of an invite: the person already owns an
+	// account with this email in another tenant, so no password challenge is issued
+	// and the mail only carries a link to sign in.
+	SendInvite(ctx context.Context, to, name, loginURL string) error
 }
 
 type TfaUsecase interface {

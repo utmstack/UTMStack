@@ -101,6 +101,21 @@ func (m *challengeMailer) Send(ctx context.Context, purpose domain.ChallengePurp
 	return fmt.Errorf("no mail defined for challenge purpose %q", purpose)
 }
 
+func (m *challengeMailer) SendInvite(ctx context.Context, to, name, loginURL string) error {
+	cfg, err := m.configRepo.GetMailConfiguration(ctx)
+	if err != nil {
+		return fmt.Errorf("load mail config: %w", err)
+	}
+	if loginURL == "" {
+		loginURL = strings.TrimRight(cfg.BaseUrl, "/") + "/auth/login"
+	}
+	return m.mail.SendTemplateMail(ctx, []string{to}, m.brand.ProductName(ctx)+": you have been invited", templates.UserInvitedToTenant, map[string]string{
+		"FirstName":   name,
+		"LoginURL":    loginURL,
+		"ProductName": m.brand.ProductName(ctx),
+	}, "")
+}
+
 func (m *challengeMailer) sendLink(ctx context.Context, to, name, token, template, urlKey, subject string) error {
 	cfg, err := m.configRepo.GetMailConfiguration(ctx)
 	if err != nil {

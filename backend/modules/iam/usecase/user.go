@@ -115,13 +115,19 @@ func (u *userUsecase) Create(ctx context.Context, input dto.CreateUserRequest, o
 		return nil, err
 	}
 
+	_, identity, err := u.userRepo.FindAccountsByEmail(ctx, input.Email)
+	if err != nil {
+		return nil, err
+	}
+	crossTenant := identity != nil
+
 	user := &domain.User{
 		Email:   input.Email,
 		Name:    input.Name,
 		LangKey: input.LangKey,
-		Status:  domain.UserStatusPending,
 	}
-	if opts.Password != "" {
+	switch {
+	case opts.Password != "":
 		hash, err := bcrypt.GenerateFromPassword([]byte(opts.Password), bcrypt.DefaultCost)
 		if err != nil {
 			return nil, err
@@ -129,6 +135,10 @@ func (u *userUsecase) Create(ctx context.Context, input dto.CreateUserRequest, o
 		stored := string(hash)
 		user.PasswordHash = &stored
 		user.Status = domain.UserStatusActive
+	case crossTenant:
+		user.Status = domain.UserStatusActive
+	default:
+		user.Status = domain.UserStatusPending
 	}
 	if err := u.userRepo.Create(ctx, user); err != nil {
 		return nil, err
@@ -138,6 +148,13 @@ func (u *userUsecase) Create(ctx context.Context, input dto.CreateUserRequest, o
 		if err := u.rbacRepo.ReplaceUserRoles(ctx, user.ID, roles); err != nil {
 			return nil, err
 		}
+	}
+
+	if crossTenant {
+		if err := u.mailer.SendInvite(ctx, user.Email, user.Name, ""); err != nil {
+			_ = catcher.Error("send invite mail failed for "+user.Email, err, nil)
+		}
+		return u.toDetail(ctx, user)
 	}
 
 	// Only when asked. An account created with a password of its own must not
@@ -150,7 +167,6 @@ func (u *userUsecase) Create(ctx context.Context, input dto.CreateUserRequest, o
 
 	return u.toDetail(ctx, user)
 }
-
 
 func (u *userUsecase) Update(ctx context.Context, id uuid.UUID, input dto.UpdateUserRequest) (*dto.UserDetailResponse, error) {
 	user, err := u.userRepo.FindByID(ctx, id)
@@ -267,8 +283,8 @@ func roleDigests(roles []domain.Role) []dto.RoleDigest {
 	return out
 }
 
-func (u *userUsecase) RemoveUser(ctx context.Context, userID uuid.UUID) error{
-	return u.userRepo.RemoveUser(ctx,userID)
+func (u *userUsecase) RemoveUser(ctx context.Context, userID uuid.UUID) error {
+	return u.userRepo.RemoveUser(ctx, userID)
 }
 
 func (u *userUsecase) toDetail(ctx context.Context, user *domain.User) (*dto.UserDetailResponse, error) {
