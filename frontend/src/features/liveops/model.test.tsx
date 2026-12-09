@@ -262,6 +262,8 @@ describe('Live Operations role and location evidence', () => {
     const s = buildScene(a, tr)
     expect(s.target?.host).toBe('client')
     expect(s.adversary?.host).toBe('peer')
+    expect(s.adversary?.hostSource).toBe('lastEvent.target.host')
+    expect(s.target?.hostSource).toBe('lastEvent.origin.host')
     expect(s.observations[0].origin).toBe(s.target)
     expect(s.observations[0].target).toBe(s.adversary)
     expect(s.observations[1].origin?.role).toBe('internal')

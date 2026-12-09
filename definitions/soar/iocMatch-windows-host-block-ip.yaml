@@ -14,7 +14,7 @@
         command: >-
           $ip = $(alert.adversary.ip);
           foreach ($direction in 'Inbound','Outbound') {
-          $name = "UTMStack-Block-$ip-$direction";
+          $name = 'UTMStack-Block-{0}-{1}' -f $ip,$direction;
           $rule = @{Name=$name; Direction=$direction; Enabled='True'; Profile='Any'; Action='Block'; RemoteAddress=$ip; ErrorAction='Stop'};
           if (Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue) {
           Set-NetFirewallRule @rule

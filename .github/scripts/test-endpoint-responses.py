@@ -22,8 +22,13 @@ def command(*args, **kwargs):
 
 
 def powershell(script):
+    # Actions starts the Python step from pwsh 7. The endpoint agent runs Windows
+    # PowerShell 5.1, whose native modules must resolve from its own PSModulePath.
+    environment = dict(os.environ)
+    environment.pop("PSModulePath", None)
+    environment.pop("PSMODULEPATH", None)
     command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-            "$ErrorActionPreference='Stop'; " + script, env={**os.environ, "QA_PASSWORD": password})
+            "$ErrorActionPreference='Stop'; " + script, env={**environment, "QA_PASSWORD": password})
 
 
 def response(filename, field, value):

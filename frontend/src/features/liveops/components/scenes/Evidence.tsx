@@ -190,7 +190,7 @@ function Frame({ props, children, facts }: { props: SceneProps; children: React.
             <title>
               {role} · {party.name}
             </title>
-            {role}.{kind} · {clip(party.name, 45)}
+            {party.hostSource ?? (role + '.' + kind)} · {clip(party.name, 45)}
           </text>
         )
       })}

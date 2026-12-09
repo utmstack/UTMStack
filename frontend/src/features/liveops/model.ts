@@ -21,6 +21,7 @@ export interface Party {
   id: string
   role: Role
   alertSide?: 'adversary' | 'target'
+  hostSource?: string
   kind: NodeKind
   name: string
   sub?: string
@@ -132,8 +133,13 @@ export function buildScene(a: Alert, t: (k: string, o?: Record<string, unknown>)
         candidate?.ip === party.ip &&
         candidate.host &&
         (!side?.user || !candidate.user || candidate.user === side.user)
-      )
+      ) {
         party = entity({ ...side, host: candidate.host }, id, role)
+        if (party?.host) {
+          const eventPath = triggerEvent === a.lastEvent ? 'lastEvent' : 'events.0'
+          party.hostSource = eventPath + (candidate === triggerEvent.origin ? '.origin.host' : '.target.host')
+        }
+      }
     }
     if (party) parties.push(party)
     return party
