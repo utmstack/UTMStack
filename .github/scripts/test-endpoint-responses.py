@@ -53,7 +53,12 @@ def create_user(user):
     if system == "windows":
         powershell("New-LocalUser -Name $env:QA_USER -Password (ConvertTo-SecureString $env:QA_PASSWORD -AsPlainText -Force) | Out-Null", user)
     elif system == "macos":
-        command("sudo", "sysadminctl", "-addUser", user, "-password", password)
+        # macOS restricts the primary UNIX short name. Directory accounts can
+        # also authenticate with a secondary RecordName.
+        short_name = user.replace("'", "")
+        command("sudo", "sysadminctl", "-addUser", short_name, "-password", password)
+        if short_name != user:
+            command("sudo", "dscl", "/Local/Default", "-append", "/Users/" + short_name, "RecordName", user)
     else:
         command("sudo", "useradd", "--badname", user)
         command("sudo", "chpasswd", input=f"{user}:{password}\n")
