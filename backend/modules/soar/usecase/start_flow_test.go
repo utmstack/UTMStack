@@ -112,3 +112,23 @@ func TestResponseWorkflowBindings(t *testing.T) {
 		}
 	}
 }
+
+func TestLocalResponseAccountArguments(t *testing.T) {
+	const user = "d'Orazio"
+	for _, candidate := range []string{user, "müller", "local.user-1", "Service Account"} {
+		if !domain.ValidResponseValue("target.user", candidate) {
+			t.Fatalf("expected local account %q", candidate)
+		}
+	}
+	for _, candidate := range []string{"domain/user", "user@example.test", "Ops’Team", "Ops“Team", "group*", "a\nb", "-group", ".."} {
+		if domain.ValidResponseValue("adversary.user", candidate) {
+			t.Fatalf("unexpected local account %q", candidate)
+		}
+	}
+	for shell, want := range map[string]string{"powershell": "'d''Orazio'", "sh": `'d'\''Orazio'`} {
+		arg, err := Interpolate(context.Background(), nil, NewRootContext([]byte(`{"target":{"user":"d'Orazio"}}`)), "$(alert.target.user)", shell)
+		if err != nil || arg != want {
+			t.Fatalf("%s argument %q, error %v", shell, arg, err)
+		}
+	}
+}

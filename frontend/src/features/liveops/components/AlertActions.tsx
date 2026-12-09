@@ -8,7 +8,12 @@ import { canBlockAlertIp, isPublicAlertIp, addressKey } from '../ip-address'
 import { EntityLookup } from './Investigation'
 
 function localAccount(value?: string) {
-  return !!value && value === value.trim() && !/^-|[\x00-\x1f\x7f/\\@*?\[\]]/.test(value)
+  return (
+    !!value &&
+    value === value.trim() &&
+    /^[\p{L}\p{N}_.][\p{L}\p{M}\p{N}_ .'$-]*$/u.test(value) &&
+    !/^\.+$|^unknown$/i.test(value)
+  )
 }
 
 export function AlertActions({ alert, scene, onInspect }: { alert: Alert; scene: Scene; onInspect: () => void }) {

@@ -201,3 +201,10 @@ it('keeps private-IP investigation local and suppresses ambiguous containment', 
   expect(screen.queryByRole('button', { name: /investigateIp|blockAdversaryIp|disableAdversary/ })).toBeNull()
   expect(screen.getByRole('button', { name: 'liveOps.runResponse' })).toBeInTheDocument()
 })
+
+it('offers the literal local account supported by the response command', () => {
+  const a = { ...record, adversary: { user: "d'Orazio" }, target: { user: 'Ops’Team' } }
+  wrapper(<AlertActions alert={a} scene={buildScene(a, (k) => k)} onInspect={() => {}} />)
+  expect(screen.getByRole('button', { name: "liveOps.disableAdversary d'Orazio" })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /liveOps.disableTarget/ })).toBeNull()
+})

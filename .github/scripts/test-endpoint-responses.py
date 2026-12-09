@@ -14,6 +14,7 @@ if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted" or os.environ.get("CI
 system = {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}[platform.system()]
 address = "192.0.2.174"
 users = ["lo" + secrets.token_hex(5) for _ in range(3)]
+users[1] = "lo'" + secrets.token_hex(4)
 password = secrets.token_hex(18) + "a6!D"
 
 
@@ -21,14 +22,14 @@ def command(*args, **kwargs):
     return subprocess.run(args, check=True, text=True, **kwargs)
 
 
-def powershell(script):
+def powershell(script, user=""):
     # Actions starts the Python step from pwsh 7. The endpoint agent runs Windows
     # PowerShell 5.1, whose native modules must resolve from its own PSModulePath.
     environment = dict(os.environ)
     environment.pop("PSModulePath", None)
     environment.pop("PSMODULEPATH", None)
     command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-            "$ErrorActionPreference='Stop'; " + script, env={**environment, "QA_PASSWORD": password})
+            "$ErrorActionPreference='Stop'; " + script, env={**environment, "QA_PASSWORD": password, "QA_USER": user})
 
 
 def response(filename, field, value):
@@ -38,7 +39,9 @@ def response(filename, field, value):
     token = "$(alert." + field + ")"
     script = node["command"]
     assert node["platform"] == system and token in script
-    script = script.replace(token, "'" + value + "'")
+    replacement = "''" if system == "windows" else r"'\''"
+    literal = "'" + value.replace("'", replacement) + "'"
+    script = script.replace(token, literal)
     assert "$(alert." not in script
     if system == "windows":
         powershell(script)
@@ -48,18 +51,18 @@ def response(filename, field, value):
 
 def create_user(user):
     if system == "windows":
-        powershell(f"New-LocalUser -Name '{user}' -Password (ConvertTo-SecureString $env:QA_PASSWORD -AsPlainText -Force) | Out-Null")
+        powershell("New-LocalUser -Name $env:QA_USER -Password (ConvertTo-SecureString $env:QA_PASSWORD -AsPlainText -Force) | Out-Null", user)
     elif system == "macos":
         command("sudo", "sysadminctl", "-addUser", user, "-password", password)
     else:
-        command("sudo", "useradd", user)
+        command("sudo", "useradd", "--badname", user)
         command("sudo", "chpasswd", input=f"{user}:{password}\n")
 
 
 def check_user(user, enabled):
     if system == "windows":
         expected = "$true" if enabled else "$false"
-        powershell(f"if ((Get-LocalUser -Name '{user}').Enabled -ne {expected}) {{throw 'Unexpected account state'}}")
+        powershell(f"if ((Get-LocalUser -Name $env:QA_USER).Enabled -ne {expected}) {{throw 'Unexpected account state'}}", user)
     elif system == "macos":
         # Use a real password authentication against the local node.
         result = subprocess.run(["dscl", "/Local/Default", "-authonly", user, password], capture_output=True)

@@ -2,8 +2,8 @@ package domain
 
 import (
 	"net/netip"
+	"regexp"
 	"strings"
-	"unicode"
 )
 
 type StartFlowOptions struct {
@@ -29,6 +29,10 @@ func (sf StoredFlow) ResponseField() string {
 	return ""
 }
 
+// The two local-account playbooks interpolate one quoted argument. Limit it to
+// portable account characters, including ASCII apostrophes escaped by both shells.
+var localAccount = regexp.MustCompile(`^[\p{L}\p{N}_.][\p{L}\p{M}\p{N}_ .'$-]*$`)
+
 func ValidResponseValue(field, value string) bool {
 	if value == "" || strings.TrimSpace(value) != value {
 		return false
@@ -39,9 +43,7 @@ func ValidResponseValue(field, value string) bool {
 		return err == nil && addr.Zone() == "" && addr.Unmap().IsGlobalUnicast()
 	case "adversary.user", "target.user":
 		// These playbooks operate on one literal local account on the chosen endpoint.
-		return !strings.HasPrefix(value, "-") && !strings.ContainsAny(value, `/\@*?[]`) &&
-			strings.IndexFunc(value, unicode.IsControl) < 0 && !strings.EqualFold(value, "unknown") &&
-			!strings.EqualFold(value, "(null)") && !strings.EqualFold(value, "n/a")
+		return localAccount.MatchString(value) && strings.Trim(value, ".") != "" && !strings.EqualFold(value, "unknown")
 	}
 	return false
 }
