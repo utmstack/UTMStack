@@ -1,14 +1,10 @@
-// The guided tour: outlines the feature being explained and shows a small card in a free corner of
-// the screen, so the console stays fully visible and usable. In autoplay the tour also clicks and
-// types for the visitor and moves on by itself. The card folds into a pill when it is in the way.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, Compass, Pause, Play, X } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
-import { exitTour, setDemo, useDemo } from '@/features/onboarding/services/onboarding-state'
-import { find, isVisible, reveal, sleep, waitFor } from './dom'
-import { runActions, type PointerControls } from './director'
+import { useDemo } from '@/features/onboarding/services/onboarding-state'
+import { find, isVisible, reveal, waitFor } from './dom'
 import type { Step } from './types'
 
 type Rect = { x: number; y: number; w: number; h: number }
@@ -22,7 +18,6 @@ type Corner = 'bottom-left' | 'bottom-right' | 'top-right' | 'top-left'
 const CORNERS: Corner[] = ['bottom-left', 'bottom-right', 'top-right', 'top-left']
 
 function readingTime(step: Step) {
-  if (step.hold) return step.hold
   const chars = step.title.length + step.body.length
   return Math.min(15000, Math.max(5500, 3200 + chars * 34))
 }
@@ -75,40 +70,16 @@ export function pickCorner(target: Rect | null, w: number, h: number, current: C
   return costs.find(([, v]) => v <= least * 1.15)![0]
 }
 
-/** The demo pointer that does the clicking during the tour. */
-function usePointer() {
-  const [pos, setPos] = useState<{ x: number; y: number; visible: boolean; pressed: boolean }>({
-    x: window.innerWidth / 2,
-    y: window.innerHeight - 120,
-    visible: false,
-    pressed: false,
-  })
-  const controls: PointerControls = {
-    moveTo: async (el) => {
-      const r = el.getBoundingClientRect()
-      setPos((p) => ({ ...p, visible: true, x: r.left + Math.min(r.width / 2, 60), y: r.top + r.height / 2 }))
-      await sleep(650)
-    },
-    press: async () => {
-      setPos((p) => ({ ...p, pressed: true }))
-      await sleep(160)
-      setPos((p) => ({ ...p, pressed: false }))
-    },
-    hide: () => setPos((p) => ({ ...p, visible: false })),
-  }
-  const ref = useRef(controls)
-  ref.current = controls
-  return { pos, controls: ref }
-}
-
-export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepChange?: (step: number) => void; onFinish?: () => void }) {
+export function Tour({ steps }: { steps: Step[] }) {
   const { t } = useTranslation()
   const demo = useDemo()
+  const { setDemo, dismissOnboarding } = demo
   const navigate = useNavigate()
   const location = useLocation()
-  const step = steps[Math.min(demo.step, steps.length - 1)]
+  const stepIndex = Math.min(demo.step, steps.length - 1)
+  const step = steps[stepIndex]
   // The step counter is spoken in the visitor's language.
-  const stepAria = (title: string) => t('onboarding.tour.ui.stepAria', { step: demo.step + 1, total: steps.length, title })
+  const stepAria = (title: string) => t('onboarding.tour.ui.stepAria', { step: stepIndex + 1, total: steps.length, title })
   const [phase, setPhase] = useState<'working' | 'showing'>('working')
   const [targetEl, setTargetEl] = useState<HTMLElement | null>(null)
   const [rect, setRect] = useState<Rect | null>(null)
@@ -116,66 +87,63 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
   const [progress, setProgress] = useState(0)
   const cornerRef = useRef<Corner>('bottom-left')
   const cardRef = useRef<HTMLDivElement>(null)
-  const { pos, controls } = usePointer()
   const locationRef = useRef(location.pathname)
   locationRef.current = location.pathname
   const auto = demo.tour === 'auto'
-  const playing = auto && !demo.paused && !demo.askOpen
+  const setupPath = steps[steps.length - 1].route
+  const isLast = step === steps[steps.length - 1]
+  const playing = auto && !demo.paused && !isLast
+  const exitTour = () => {
+    demo.exitTour()
+    navigate(setupPath)
+  }
 
   const go = useCallback(
     (index: number) => {
       if (index >= steps.length) {
-        onFinish?.()
-        exitTour()
+        dismissOnboarding()
+        navigate(setupPath)
         return
       }
-      onStepChange?.(index)
       setDemo({ step: Math.max(0, index) })
     },
-    [steps.length, onStepChange, onFinish],
+    [steps.length, dismissOnboarding, navigate, setDemo, setupPath],
   )
 
-  // Run the step: open its page, do its actions, then find what to highlight.
+  // Navigation can be a React transition. Wait for the destination to commit
+  // before measuring it, otherwise a shared selector can find the previous page.
   useEffect(() => {
-    const ac = new AbortController()
-    setPhase('working')
-    setTargetEl(null)
-    setRect(null)
-    setProgress(0)
-    ;(async () => {
-      if (step.route && !samePath(step.route, locationRef.current)) {
-        navigate(step.route)
-        await sleep(700)
-      }
-      if (step.before?.length) await runActions(step.before, controls.current, ac.signal)
-      if (ac.signal.aborted) return
-      controls.current.hide()
-      let el: HTMLElement | null = null
-      if (step.target) {
-        el = await waitFor(step.target, 6000, ac.signal)
-        if (el) {
-          reveal(el)
-          await sleep(350)
-        }
-      }
-      if (ac.signal.aborted) return
-      setTargetEl(el)
-      setPhase('showing')
-    })()
-    return () => ac.abort()
+    if (!samePath(step.route, locationRef.current)) navigate(step.route)
+    // Start navigation only when changing steps, so the visitor can still explore.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step.id])
 
+  useEffect(() => {
+    const ac = new AbortController()
+    setTargetEl(null)
+    setRect(null)
+    setProgress(0)
+    if (!samePath(step.route, location.pathname)) return
+    setPhase('working')
+    void waitFor(step.target, 1500, ac.signal).then((el) => {
+      if (ac.signal.aborted) return
+      if (el) reveal(el)
+      setTargetEl(el)
+      setPhase('showing')
+    })
+    return () => ac.abort()
+  }, [location.pathname, step.route, step.target])
+
   // Keep the highlight on the element while the page scrolls, resizes or re-renders.
   useEffect(() => {
-    if (phase !== 'showing') return
+    if (phase !== 'showing' || !samePath(step.route, location.pathname)) return
     let raf = 0
     let current = targetEl
     const tick = () => {
       if (step.target && (!current || !current.isConnected)) current = find(step.target)
       if (current && isVisible(current)) {
         const r = current.getBoundingClientRect()
-        const pad = step.padding ?? 6
+        const pad = 6
         setRect((prev) => {
           const next = { x: r.left - pad, y: r.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 }
           if (prev && Math.abs(prev.x - next.x) < 0.5 && Math.abs(prev.y - next.y) < 0.5 && Math.abs(prev.w - next.w) < 0.5 && Math.abs(prev.h - next.h) < 0.5) return prev
@@ -188,7 +156,7 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [phase, targetEl, step])
+  }, [phase, targetEl, step, location.pathname])
 
   useLayoutEffect(() => {
     if (cardRef.current) setCardH(cardRef.current.offsetHeight)
@@ -204,11 +172,11 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
       setProgress(Math.min(1, p))
       if (p >= 1) {
         clearInterval(timer)
-        go(demo.step + 1)
+        go(stepIndex + 1)
       }
     }, 100)
     return () => clearInterval(timer)
-  }, [playing, phase, step, demo.step, go])
+  }, [playing, phase, step, stepIndex, go])
 
   // A real click on the console while autoplay runs hands control to the visitor.
   useEffect(() => {
@@ -227,10 +195,9 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return
-      if (demo.askOpen) return
       if (e.key === 'Escape') exitTour()
-      else if (e.key === 'ArrowRight') go(demo.step + 1)
-      else if (e.key === 'ArrowLeft') go(demo.step - 1)
+      else if (e.key === 'ArrowRight') go(stepIndex + 1)
+      else if (e.key === 'ArrowLeft') go(stepIndex - 1)
       else if (e.key === ' ' && auto) {
         e.preventDefault()
         setDemo({ paused: !demo.paused })
@@ -238,14 +205,13 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [demo.step, demo.paused, demo.askOpen, auto, go])
+  }, [stepIndex, demo.paused, auto, go, exitTour])
 
   const minimized = demo.tourMinimized
   const cardW = Math.min(CARD_W, window.innerWidth - MARGIN * 2)
   // While a step sets itself up the card stays where it was, so it does not jump around.
   if (phase === 'showing') cornerRef.current = pickCorner(rect, cardW, minimized ? 48 : cardH, cornerRef.current)
   const box = cornerBox(cornerRef.current, cardW, minimized ? 48 : cardH)
-  const isLast = demo.step >= steps.length - 1
 
   return (
     <div data-demo-ui className="demo-tour">
@@ -266,7 +232,7 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
         >
           <Compass size={14} className="shrink-0 text-primary" />
           <span className="font-mono text-[11px] text-muted-foreground">
-            {demo.step + 1}/{steps.length}
+            {stepIndex + 1}/{steps.length}
           </span>
           <span className="max-w-[200px] truncate px-1 text-[12.5px] font-medium">{step.title}</span>
           {auto && (
@@ -281,7 +247,7 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
           )}
           <button
             type="button"
-            onClick={() => go(demo.step + 1)}
+            onClick={() => go(stepIndex + 1)}
             className="flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-[12px] font-semibold text-primary-foreground hover:bg-primary/90"
           >
             {isLast ? t('onboarding.tour.ui.finish') : t('onboarding.tour.ui.next')} {!isLast && <ArrowRight size={12} />}
@@ -309,7 +275,7 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
         <div className="h-[3px] w-full bg-muted">
           <div
             className="h-full bg-primary transition-[width] duration-100"
-            style={{ width: `${playing && phase === 'showing' ? progress * 100 : ((demo.step + 1) / steps.length) * 100}%` }}
+            style={{ width: `${playing && phase === 'showing' ? progress * 100 : ((stepIndex + 1) / steps.length) * 100}%` }}
           />
         </div>
         <div className="px-4 pb-3 pt-3">
@@ -317,7 +283,7 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
             <div className="flex min-w-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-primary">
               <span className="truncate">{step.chapter}</span>
               <span className="font-mono font-normal normal-case tracking-normal text-muted-foreground">
-                {demo.step + 1} / {steps.length}
+                {stepIndex + 1} / {steps.length}
               </span>
             </div>
             <div className="flex shrink-0 items-center gap-0.5">
@@ -352,21 +318,20 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
           ) : (
             <p className="mt-1.5 whitespace-pre-line text-[13px] leading-relaxed text-muted-foreground">{step.body}</p>
           )}
-          {step.links && phase === 'showing' && (
+          {isLast && setupPath === '/integrations' && (
             <div className="mt-3 flex flex-wrap gap-2">
-              {step.links.map((l) => (
-                <a
-                  key={l.href}
-                  href={l.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={cn(
-                    'rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition-colors',
-                    l.primary ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'border border-border hover:bg-muted',
-                  )}
+              {(['windows', 'linux'] as const).map((os) => (
+                <button
+                  key={os}
+                  type="button"
+                  className="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
+                  onClick={() => {
+                    dismissOnboarding()
+                    navigate(`/integrations?agent=${os}`)
+                  }}
                 >
-                  {l.label}
-                </a>
+                  {t(`onboarding.firstVisit.${os}`)}
+                </button>
               ))}
             </div>
           )}
@@ -374,6 +339,7 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
         <div className="flex items-center justify-between gap-2 border-t border-border bg-muted/30 px-3 py-2">
           <button
             type="button"
+            disabled={isLast}
             onClick={() => setDemo({ tour: auto ? 'guided' : 'auto', paused: false })}
             className={cn(
               'flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[12px] font-medium transition-colors',
@@ -396,15 +362,15 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
             )}
             <button
               type="button"
-              disabled={demo.step === 0}
-              onClick={() => go(demo.step - 1)}
+              disabled={stepIndex === 0}
+              onClick={() => go(stepIndex - 1)}
               className="flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-[12px] font-medium transition-colors hover:bg-muted disabled:opacity-40"
             >
               <ArrowLeft size={13} /> {t('onboarding.tour.ui.back')}
             </button>
             <button
               type="button"
-              onClick={() => go(demo.step + 1)}
+              onClick={() => go(stepIndex + 1)}
               className="flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-[12px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
             >
               {isLast ? t('onboarding.tour.ui.finish') : t('onboarding.tour.ui.next')} {!isLast && <ArrowRight size={13} />}
@@ -414,17 +380,6 @@ export function Tour({ steps, onStepChange, onFinish }: { steps: Step[]; onStepC
       </div>
       )}
 
-      {/* The pointer that clicks and types for the visitor */}
-      <div
-        className={cn('demo-pointer pointer-events-none fixed left-0 top-0 z-[9200]', pos.visible ? 'opacity-100' : 'opacity-0', pos.pressed && 'is-pressed')}
-        style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}
-        aria-hidden
-      >
-        <svg width="26" height="26" viewBox="0 0 24 24">
-          <path d="M4 2.5 L4 19.5 L8.6 15.2 L11.6 21.5 L14.4 20.2 L11.5 14 L17.8 14 Z" fill="white" stroke="#0b1220" strokeWidth="1.4" strokeLinejoin="round" />
-        </svg>
-        <span className="demo-pointer-ripple" />
-      </div>
     </div>
   )
 }

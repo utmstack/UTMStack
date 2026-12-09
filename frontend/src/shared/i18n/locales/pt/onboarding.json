@@ -59,8 +59,8 @@
                 "body": "O SOC-AI verificou os alertas, incidentes, fontes de dados e a automação com as suas próprias ferramentas e escreveu este relatório de estado. Cada número vem do console, e os botões levam-no diretamente para a página certa."
             },
             "alertsList": {
-                "title": "Alertas de 750 regras de correlação",
-                "body": "As regras de correlação vigiam cada evento à medida que chega. Quando uma corresponde, um alerta chega aqui com a sua técnica MITRE ATT&CK, o host afetado, o atacante e a gravidade. As repetições do mesmo ataque são agrupadas como ecos, em vez de inundarem a lista."
+                "title": "Investigue um alerta",
+                "body": "Abra uma linha para ver a gravidade, a técnica MITRE ATT&CK e os eventos associados ao alerta. Em uma nova instalação, os alertas com o nome “Sample Alert” vêm do instalador. As detecções das suas integrações aparecem na mesma lista."
             },
             "alertsTriage": {
                 "title": "Triagem por status",
@@ -169,6 +169,22 @@
             "finish": {
                 "title": "Obrigado",
                 "body": "Obrigado por fazer a visita. O console é todo seu — explore-o ao seu ritmo, e pergunte ao SOC-AI qualquer coisa sobre os seus dados."
+            },
+            "firstIntegration": {
+                "title": "Conecte sua primeira integração",
+                "body": "Escolha um host Windows ou Linux e abra o guia de instalação. Execute o instalador nesse host. Depois, abra o explorador de logs e confirme que um log do host aparece. Você também pode escolher outra fonte no catálogo de integrações."
+            },
+            "firstDashboard": {
+                "title": "Crie um painel",
+                "body": "Transforme campos de logs em gráficos, tabelas e contadores no editor de painéis. Crie um painel e adicione as métricas que sua equipe quer acompanhar."
+            },
+            "firstLogs": {
+                "title": "Investigue no explorador de logs",
+                "body": "Filtre por dataSource para encontrar os eventos de um host. Os eventos de exemplo do instalador usam sample-host. Após conectar o agente, selecione o host dele e abra um evento para examinar os campos analisados."
+            },
+            "liveOps": {
+                "title": "Acompanhe um alerta em Operações ao vivo",
+                "body": "Observe os alertas recebidos ou reproduza um deles para ver os sistemas afetados, a sequência de eventos e as ações de resposta disponíveis."
             }
         },
         "ui": {
@@ -222,5 +238,15 @@
             "auto": "Ver a demonstração",
             "explore": "Ir para o console"
         }
+    },
+    "firstVisit": {
+        "intro": "Veja como investigar alertas, automatizar respostas, pesquisar logs e criar painéis. No fim do tour, você poderá conectar sua primeira fonte de dados.",
+        "close": "Ir para integrações",
+        "connect": "Conectar sua primeira integração",
+        "windows": "Configurar um agente Windows",
+        "linux": "Configurar um agente Linux",
+        "setupNow": "Conectar uma fonte",
+        "skipTour": "Pular o tour",
+        "askAdmin": "Peça ao administrador para instalar o agente Windows ou Linux em um host. Depois, abra o explorador de logs e procure um evento desse host."
     }
 }

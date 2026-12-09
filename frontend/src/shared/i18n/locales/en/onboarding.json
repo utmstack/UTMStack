@@ -59,8 +59,8 @@
                 "body": "SOC-AI checked the alerts, incidents, data sources and automation with its own tools and wrote this status report. Every number comes from the console, and the buttons take you straight to the right page."
             },
             "alertsList": {
-                "title": "Alerts from 750 correlation rules",
-                "body": "Correlation rules watch every event as it arrives. When one matches, an alert lands here with its MITRE ATT&CK technique, the affected host, the attacker and the severity. Repeats of the same attack roll up as echoes instead of flooding the list."
+                "title": "Investigate an alert",
+                "body": "Open a row to inspect the severity, MITRE ATT&CK technique and events behind the alert. On a fresh installation, alerts named “Sample Alert” come from the installer. Your integrations send their detections to this same list."
             },
             "alertsTriage": {
                 "title": "Triage by status",
@@ -169,6 +169,22 @@
             "finish": {
                 "title": "Thank you",
                 "body": "Thanks for taking the tour. The console is all yours — explore it at your own pace, and ask SOC-AI anything about your data."
+            },
+            "firstIntegration": {
+                "title": "Connect your first integration",
+                "body": "Choose a Windows or Linux host and open its installation guide. Run the installer on that host, then open Log Explorer and confirm that a log from the host appears. You can also choose another source from the integration catalog."
+            },
+            "firstDashboard": {
+                "title": "Build a dashboard",
+                "body": "Use the dashboard builder to turn log fields into charts, tables and counters. Choose Create dashboard to start a layout, then add the measurements your team wants to track."
+            },
+            "firstLogs": {
+                "title": "Find the evidence in Log Explorer",
+                "body": "Filter by dataSource to find events from a host. The installer’s example events use sample-host. After connecting your agent, select its host and open an event to inspect the parsed fields."
+            },
+            "liveOps": {
+                "title": "Follow an alert in Live Operations",
+                "body": "Watch incoming alerts or replay one to see the affected systems, the sequence of events and the available response actions."
             }
         },
         "ui": {
@@ -222,5 +238,15 @@
             "auto": "Play the demo",
             "explore": "Go to the console"
         }
+    },
+    "firstVisit": {
+        "intro": "See how to investigate an alert, automate a response, search logs and build a dashboard. The tour ends with connecting your first data source.",
+        "close": "Skip to integrations",
+        "connect": "Connect your first integration",
+        "windows": "Set up a Windows agent",
+        "linux": "Set up a Linux agent",
+        "setupNow": "Set up a source",
+        "skipTour": "Skip the tour",
+        "askAdmin": "Ask your administrator to install the Windows or Linux agent on one host. When it is connected, open Log Explorer and check for an event from that host."
     }
 }

@@ -59,8 +59,8 @@
                 "body": "SOC-AI ha revisado las alertas, los incidentes, las fuentes de datos y la automatización con sus propias herramientas y ha escrito este informe de estado. Cada número sale de la consola, y los botones te llevan directamente a la página correcta."
             },
             "alertsList": {
-                "title": "Alertas de 750 reglas de correlación",
-                "body": "Las reglas de correlación vigilan cada evento a medida que llega. Cuando una coincide, aparece aquí una alerta con su técnica de MITRE ATT&CK, el equipo afectado, el atacante y la severidad. Las repeticiones del mismo ataque se agrupan como ecos en vez de inundar la lista."
+                "title": "Investiga una alerta",
+                "body": "Abre una fila para consultar la gravedad, la técnica MITRE ATT&CK y los eventos de la alerta. En una instalación nueva, las alertas con el nombre «Sample Alert» proceden del instalador. Las detecciones de tus integraciones aparecen en esta misma lista."
             },
             "alertsTriage": {
                 "title": "Triaje por estado",
@@ -169,6 +169,22 @@
             "finish": {
                 "title": "Gracias",
                 "body": "Gracias por hacer el recorrido. La consola es toda tuya — explórala a tu ritmo y pregúntale a SOC-AI lo que quieras sobre tus datos."
+            },
+            "firstIntegration": {
+                "title": "Conecta tu primera integración",
+                "body": "Elige un equipo Windows o Linux y abre su guía de instalación. Ejecuta el instalador en ese equipo. Después, abre Log Explorer y comprueba que aparece un registro del equipo. También puedes elegir otra fuente en el catálogo de integraciones."
+            },
+            "firstDashboard": {
+                "title": "Crea un panel",
+                "body": "Usa el editor para convertir campos de registros en gráficos, tablas y contadores. Crea un panel y añade las métricas que tu equipo quiere seguir."
+            },
+            "firstLogs": {
+                "title": "Investiga en Log Explorer",
+                "body": "Filtra por dataSource para buscar los eventos de un equipo. Los eventos de ejemplo del instalador usan sample-host. Tras conectar tu agente, selecciona su equipo y abre un evento para ver los campos analizados."
+            },
+            "liveOps": {
+                "title": "Sigue una alerta en Operaciones en vivo",
+                "body": "Observa las alertas entrantes o reproduce una para ver los sistemas afectados, la secuencia de eventos y las acciones de respuesta disponibles."
             }
         },
         "ui": {
@@ -222,5 +238,15 @@
             "auto": "Reproducir la demo",
             "explore": "Ir a la consola"
         }
+    },
+    "firstVisit": {
+        "intro": "Descubre cómo investigar una alerta, automatizar una respuesta, buscar registros y crear un panel. Al final del recorrido conectarás tu primera fuente de datos.",
+        "close": "Ir a integraciones",
+        "connect": "Conecta tu primera integración",
+        "windows": "Configurar un agente de Windows",
+        "linux": "Configurar un agente de Linux",
+        "setupNow": "Conectar una fuente",
+        "skipTour": "Saltar el recorrido",
+        "askAdmin": "Pide a tu administrador que instale el agente de Windows o Linux en un equipo. Cuando esté conectado, abre Log Explorer y busca un evento de ese equipo."
     }
 }
