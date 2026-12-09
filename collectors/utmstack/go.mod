@@ -5,12 +5,12 @@ go 1.26.0
 require (
 	github.com/AtlasInsideCorp/AtlasInsideAES v1.0.0
 	github.com/docker/docker v28.5.2+incompatible
-	github.com/elastic/go-sysinfo v1.15.5
+	github.com/elastic/go-sysinfo v1.16.0
 	github.com/google/uuid v1.6.0
 	github.com/kardianos/service v1.3.0
 	github.com/threatwinds/logger v1.2.3
-	github.com/utmstack/go-sdk/v2 v2.1.1
-	google.golang.org/grpc v1.85.0
+	github.com/utmstack/go-sdk/v2 v2.1.3
+	google.golang.org/grpc v1.85.1
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v2 v2.4.0
 )
@@ -31,6 +31,7 @@ require (
 	github.com/distribution/reference v0.6.0 // indirect
 	github.com/docker/go-connections v0.6.0 // indirect
 	github.com/docker/go-units v0.5.0 // indirect
+	github.com/ebitengine/purego v0.11.2 // indirect
 	github.com/elastic/go-windows v1.0.2 // indirect
 	github.com/felixge/httpsnoop v1.1.0 // indirect
 	github.com/gabriel-vasile/mimetype v1.4.13 // indirect

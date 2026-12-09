@@ -3,7 +3,7 @@ module github.com/utmstack/UTMStack/tools/rulecheck
 go 1.26.0
 
 require (
-	github.com/utmstack/go-sdk/v2 v2.1.1
+	github.com/utmstack/go-sdk/v2 v2.1.3
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v3 v3.0.1
 )
