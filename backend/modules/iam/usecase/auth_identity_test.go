@@ -56,8 +56,8 @@ func TestPickAccount(t *testing.T) {
 	}
 
 	accounts := []domain.User{mk(other, domain.UserStatusActive), mk(platform, domain.UserStatusActive)}
-	if got := pickAccount(context.Background(), accounts); got.TenantID != platform {
-		t.Fatal("with no tenant named, the platform's own tenant comes first")
+	if got := pickAccount(context.Background(), accounts); got.TenantID != other {
+		t.Fatal("with no tenant named, the oldest account comes first, even when the platform invited them later")
 	}
 	ctx := authz.WithTenantID(context.Background(), other.String())
 	if got := pickAccount(ctx, accounts); got.TenantID != other {

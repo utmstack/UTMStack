@@ -172,8 +172,9 @@ func passwordMatches(identity *domain.Identity, local []domain.User, password st
 }
 
 // pickAccount chooses which of the person's accounts a sign-in lands on: the tenant the request already
-// names if they have an account there, then the platform's own tenant, then the oldest account; among
-// those that can sign in. The person switches from there.
+// names if they have an account there, otherwise their oldest account, among those that can sign in.
+// Being invited into another tenant, the platform's included, never changes where they land; they
+// switch from there.
 func pickAccount(ctx context.Context, local []domain.User) *domain.User {
 	usable := make([]domain.User, 0, len(local))
 	for _, a := range local {
@@ -184,10 +185,7 @@ func pickAccount(ctx context.Context, local []domain.User) *domain.User {
 	if len(usable) == 0 {
 		return &local[0]
 	}
-	for _, want := range []string{authz.TenantIDFromContext(ctx), authz.DefaultTenantID} {
-		if want == "" {
-			continue
-		}
+	if want := authz.TenantIDFromContext(ctx); want != "" {
 		for i := range usable {
 			if usable[i].TenantID.String() == want {
 				return &usable[i]
