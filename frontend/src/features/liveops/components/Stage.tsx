@@ -153,7 +153,7 @@ export function Stage({
               {alert.name}
             </div>
             <div className="truncate text-[11.5px] text-muted-foreground">
-              {[templateLabel, alert.technique, time, alert.dataSource].filter(Boolean).join(' · ')}
+              {[templateLabel, alert.technique, time, alert.dataSource && tr('alerts.fields.dataSource') + ' · ' + alert.dataSource].filter(Boolean).join(' · ')}
             </div>
           </div>
         </div>

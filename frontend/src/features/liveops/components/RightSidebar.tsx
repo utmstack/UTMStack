@@ -75,7 +75,7 @@ export function RightSidebar({
             <div className="mt-0.5 text-[13px] font-semibold leading-snug text-foreground">{alert.name}</div>
             {scene.evidence.length > 0 && <details className="my-2 text-xs" onToggle={e=>{ if (e.currentTarget.open) onInspect() }}>
               <summary className="cursor-pointer text-primary">{t('liveOps.recordedFields')}</summary>
-              <dl className="mt-2 space-y-2">{scene.evidence.map(f=><div key={JSON.stringify([f.path,f.value])}>
+              <dl className="mt-2 space-y-2">{scene.evidence.map(f=><div key={JSON.stringify([f.path,f.value,f.subject?.id])}>
                 <dt className="break-all text-muted-foreground">{f.path}</dt>
                 <dd className="break-all font-mono" title={f.eventId}>{f.value}</dd>
               </div>)}</dl>

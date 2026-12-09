@@ -28,7 +28,7 @@ export function useLiveOpsAlerts(follow: boolean): LiveOpsData {
         const result = await alertsHttpService.list({
           page,
           size: PAGE_SIZE,
-          filters: [{ field: 'parentId', operator: 'IS', value: '' }],
+          filters: [],
           to,
           from: new Date(+to - WINDOW_MS[win]),
         })

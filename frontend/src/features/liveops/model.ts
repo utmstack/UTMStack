@@ -34,6 +34,7 @@ export interface Fact {
   path: string
   value: string
   eventId?: string
+  subject?: Party
 }
 export interface Observation {
   event: AlertEventItem
@@ -46,6 +47,8 @@ export interface Scene {
   title: string
   duration: number
   parties: Party[]
+  target?: Party
+  adversary?: Party
   captions: { at: number; text: string }[]
   evidence: Fact[]
   observations: Observation[]
@@ -59,9 +62,22 @@ export function tsMs(iso?: string): number {
   return Date.parse(iso.replace(' ', 'T') + 'Z')
 }
 
+// Some older filters leave vendor missing-value markers in identity fields.
+function identityValue(v?: string) {
+  return typeof v === 'string' && v.trim() && !/^(?:-|n\/a|unknown|\(null\))$/i.test(v.trim()) ? v.trim() : undefined
+}
+
 function entity(side: Side | undefined, id: string, role: Role): Party | undefined {
-  const name = side?.host || side?.ip || side?.domain || side?.user
-  if (!name || !side) return
+  if (!side) return
+  side = {
+    ...side,
+    host: identityValue(side.host),
+    ip: identityValue(side.ip),
+    domain: identityValue(side.domain),
+    user: identityValue(side.user),
+  }
+  const name = side.host || side.ip || side.domain || side.user
+  if (!name) return
   const kind = side.host ? 'server' : side.ip || side.domain ? 'globe' : 'user'
   const sub = [
     side.ip !== name && side.ip,
@@ -104,8 +120,29 @@ export function buildScene(a: Alert, t: (k: string, o?: Record<string, unknown>)
     parties.push(p)
     return p
   }
-  register(entity(a.adversary, 'adversary', template === 'anomaly' ? 'internal' : 'attacker'))
-  register(entity(a.target, 'target', 'internal'))
+  // The rule or feed can reverse the event sides. Keep the alert roles explicit, even on a loopback event.
+  const triggerEvent =
+    a.lastEvent && Object.keys(a.lastEvent).length
+      ? a.lastEvent
+      : template === 'iocMatch' && events.length === 1
+        ? events[0]
+        : undefined
+  function alertEntity(side: Side | undefined, id: string, role: Role) {
+    let party = entity(side, id, role)
+    if (party?.ip && !party.host && triggerEvent) {
+      const hosts = new Set(
+        [triggerEvent.origin, triggerEvent.target]
+          .filter((candidate) => candidate?.ip === party?.ip)
+          .map((candidate) => entity(candidate, id, role)?.host)
+          .filter((host): host is string => !!host),
+      )
+      if (hosts.size === 1) party = entity({ ...side, host: [...hosts][0] }, id, role)
+    }
+    if (party) parties.push(party)
+    return party
+  }
+  const adversary = alertEntity(a.adversary, 'adversary', template === 'anomaly' ? 'internal' : 'attacker')
+  const target = alertEntity(a.target, 'target', 'internal')
   for (const e of events) {
     const key = e.id || JSON.stringify(e)
     if (seen.has(key)) continue
@@ -119,9 +156,11 @@ export function buildScene(a: Alert, t: (k: string, o?: Record<string, unknown>)
     })
   }
   const evidence: Fact[] = []
-  function add(obj: unknown, path: string, eventId?: string) {
-    const value = recordedValue(obj, path)
-    if (value && !evidence.some((f) => f.path === path && f.value === value)) evidence.push({ path, value, eventId })
+  function add(obj: unknown, path: string, eventId?: string, subject?: Party) {
+    const raw = recordedValue(obj, path)
+    const value = /^(?:origin|target|adversary)\.(host|ip|domain|user)$/.test(path) ? identityValue(raw) : raw
+    if (value && !evidence.some((f) => f.path === path && f.value === value && f.subject === subject))
+      evidence.push({ path, value, eventId, subject })
   }
   const ruleFields = fieldsByRule[(a.dataType ?? '') + '/' + a.name] ?? []
   // The trace inspects only normalized fields and the fields actually tested by this rule.
@@ -164,12 +203,20 @@ export function buildScene(a: Alert, t: (k: string, o?: Record<string, unknown>)
     'origin.filename',
     'target.filename',
     'log.eventCode',
+    'origin.host',
+    'target.host',
+    'origin.ip',
+    'target.ip',
   ]
   for (const o of observations) {
-    for (const path of [...new Set([...ruleFields, ...eventFields])]) add(o.event, path, o.event.id)
+    for (const path of [...new Set([...ruleFields, ...eventFields])]) {
+      const owner = path.startsWith('origin.') ? o.origin : path.startsWith('target.') ? o.target : undefined
+      add(o.event, path, o.event.id, owner)
+    }
   }
   for (const side of ['adversary', 'target']) {
-    for (const key of ['process', 'command', 'file', 'user', 'host', 'ip', 'domain']) add(a, side + '.' + key)
+    for (const key of ['process', 'command', 'file', 'user', 'host', 'ip', 'domain'])
+      add(a, side + '.' + key, undefined, side === 'target' ? target : adversary)
   }
   add(a, 'dataSource')
   add(a, 'technique')
@@ -182,5 +229,17 @@ export function buildScene(a: Alert, t: (k: string, o?: Record<string, unknown>)
   const primary = evidence.find((f) => !['technique', 'category', 'dataSource'].includes(f.path))
   if (primary) captions.push({ at: 2000, text: primary.path + ' · ' + primary.value })
   if (a.technique && a.technique !== 'Indeterminate') captions.push({ at: 5200, text: a.technique })
-  return { template, title, parties, observations, evidence, indicator, description: detail, captions, duration: 8500 }
+  return {
+    template,
+    title,
+    parties,
+    target,
+    adversary,
+    observations,
+    evidence,
+    indicator,
+    description: detail,
+    captions,
+    duration: 8500,
+  }
 }

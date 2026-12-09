@@ -84,7 +84,14 @@ describe('Live Operations coverage', () => {
     const a = { id: 'a', name: 'Example', lastEvent: e, events: [e] }
     const s = buildScene(a, tr)
     expect(s.observations).toHaveLength(1)
-    expect(s.evidence).toContainEqual({ path: 'origin.process', value: 'real-process', eventId: 'e1' })
+    expect(s.evidence).toContainEqual(
+      expect.objectContaining({
+        path: 'origin.process',
+        value: 'real-process',
+        eventId: 'e1',
+        subject: s.observations[0].origin,
+      }),
+    )
     expect(s.parties.map((p) => p.name)).toEqual(['node-27', 'user-9'])
     expect(buildScene({ ...a, lastEvent: {} }, tr).observations).toHaveLength(1)
   })
@@ -138,6 +145,71 @@ describe('Live Operations coverage', () => {
     for (const v of ['SourceImage', 'TargetImage', 'observed-a', 'observed-b']) expect(svg).toContain(v)
     const sparse = render({ ...a, lastEvent: { log: { data: { SourceImage: 'only-a' } } } })
     expect(sparse).not.toContain('>TargetImage<')
+  })
+  it('renders the selected alert’s own target and adversary on every animation, even for the same rule', () => {
+    for (const alertId of ['first', 'second']) {
+      const a = {
+        id: alertId,
+        name: 'Same rule',
+        dataSource: 'collector-only',
+        adversary: { host: 'source-' + alertId },
+        target: { host: 'destination-' + alertId },
+      }
+      for (const [template, View] of Object.entries(SCENES)) {
+        const scene = { ...buildScene(a, tr), template: template as keyof typeof SCENES }
+        const doc = new DOMParser().parseFromString(
+          renderToStaticMarkup(
+            <svg>
+              <View scene={scene} tr={tr} t={8200} onSelect={() => {}} />
+            </svg>,
+          ),
+          'image/svg+xml',
+        )
+        expect(doc.querySelector('[data-identity-role="target"]')?.textContent, template).toContain(
+          'target.host · destination-' + alertId,
+        )
+        expect(doc.querySelector('[data-identity-role="adversary"]')?.textContent, template).toContain(
+          'adversary.host · source-' + alertId,
+        )
+        expect(doc.querySelector('[aria-label="collector-only"]'), template).toBeNull()
+      }
+    }
+  })
+  it('binds a process or file to the event side that contains it, including a reversed alert role', () => {
+    const inside = { host: 'workstation' },
+      remote = { host: 'peer' }
+    const base = { id: 'a', adversary: remote, target: inside, dataSource: 'collector' }
+    for (const [name, detail] of [
+      ['PowerShell detected', { command: 'recorded process command' }],
+      ['Ransomware detected', { file: 'observed.txt' }],
+    ] as const) {
+      const a = { ...base, name, lastEvent: { origin: { ...inside, ...detail }, target: remote } }
+      const doc = new DOMParser().parseFromString(render(a), 'image/svg+xml')
+      expect(doc.querySelector('[role="button"]')?.getAttribute('aria-label')).toBe('workstation')
+    }
+  })
+  it('uses a matching address on the triggering event, and keeps ambiguous or absent names unresolved', () => {
+    const target = { ip: '192.0.2.10' }
+    const a = {
+      id: 'a',
+      target,
+      adversary: { host: 'peer' },
+      dataSource: 'collector',
+      events: [{ target: { ...target, host: 'historical' } }],
+    }
+    expect(
+      buildScene({ ...a, lastEvent: { origin: { ...target, host: 'active' }, target: { host: 'peer' } } }, tr).target
+        ?.name,
+    ).toBe('active')
+    expect(
+      buildScene({ ...a, lastEvent: { origin: { ...target, host: 'one' }, target: { ...target, host: 'two' } } }, tr)
+        .target?.name,
+    ).toBe(target.ip)
+    expect(buildScene({ ...a, lastEvent: { target: { ip: '192.0.2.33', host: 'another' } } }, tr).target?.name).toBe(
+      target.ip,
+    )
+    expect(buildScene({ id: 'u', target: { host: '-', ip: target.ip } }, tr).target?.host).toBeUndefined()
+    expect(buildScene({ id: 'u', dataSource: 'collector', adversary: { host: 'peer' } }, tr).target).toBeUndefined()
   })
   it('does not assign a synthetic device, account, process, location or outcome to alerts without evidence', () => {
     for (const name of [

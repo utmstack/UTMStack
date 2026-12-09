@@ -126,11 +126,31 @@ function Node({ entity, point, props }: { entity?: Party; point: Pt; props: Scen
   ) : null
 }
 
+// A field on one side of an event belongs to that side. Raw vendor fields alone establish no owning host.
+function EvidenceNode({ facts, props, point }: { facts: Fact[]; props: SceneProps; point: Pt }) {
+  const parties = new Set(facts.map((f) => f.subject).filter((q): q is Party => !!q))
+  if (parties.size > 1) return null
+  const subject = [...parties][0]
+  const unboundSide = facts.some((f) => !f.subject && /^(origin|target|adversary)\./.test(f.path))
+  const party = subject || (!unboundSide ? props.scene.target : undefined)
+  return <Node entity={party} point={point} props={props} />
+}
+
 function Frame({ props, children, facts }: { props: SceneProps; children: React.ReactNode; facts?: Fact[] }) {
   const { scene, t, tr } = props
   const p = usePalette()
   const Icon = glyph[scene.template]
   const footer = (facts ?? scene.evidence).slice(0, 3)
+  const first = scene.observations[0]
+  const identities: [string, Party | undefined][] = [
+    ['target', scene.target],
+    ['adversary', scene.adversary],
+    ['event.target', first?.target],
+    ['event.origin', first?.origin],
+  ]
+  const visible = identities
+    .filter((row, i) => row[1] && identities.slice(0, i).every((other) => other[1] !== row[1]))
+    .slice(0, 2)
   return (
     <g>
       <rect x={36} y={66} width={928} height={400} rx={20} fill={p.surfaceAlt} stroke={p.line} />
@@ -146,18 +166,27 @@ function Frame({ props, children, facts }: { props: SceneProps; children: React.
       <text x={98} y={106} fontSize={17} fontWeight={600} fill={p.text}>
         {tr('liveOps.kb.' + scene.template)}
       </text>
-      <text x={934} y={106} textAnchor="end" fontFamily="monospace" fontSize={13} fill={p.textSoft}>
-        <title>
-          {scene.parties.map((q) => [q.name, q.ip !== q.name && q.ip].filter(Boolean).join(' · ')).join(' / ')}
-        </title>
-        {clip(
-          scene.parties
-            .slice(0, 2)
-            .map((q) => q.name)
-            .join(' / '),
-          62,
-        )}
-      </text>
+      {visible.map(([role, party], i) => {
+        if (!party) return null
+        const kind = party.host ? 'host' : party.ip ? 'ip' : party.domain ? 'domain' : 'user'
+        return (
+          <text
+            key={role}
+            x={934}
+            y={91 + i * 18}
+            textAnchor="end"
+            fontFamily="monospace"
+            fontSize={13}
+            fill={p.textSoft}
+            data-identity-role={role}
+          >
+            <title>
+              {role} · {party.name}
+            </title>
+            {role}.{kind} · {clip(party.name, 45)}
+          </text>
+        )
+      })}
       {children}
       <path d="M36 384h928" stroke={p.line} />
       {footer.map((f, i) => (
@@ -197,8 +226,8 @@ export function NetworkScene(props: SceneProps) {
   const obs = [...scene.observations].sort((a, b) => ts(a.time) - ts(b.time))
   const i = Math.min(obs.length - 1, Math.floor(t / (7000 / Math.max(1, obs.length))))
   const o = obs[i]
-  const left = o ? o.origin : scene.parties[0]
-  const right = o ? o.target : scene.parties[1]
+  const left = o ? o.origin : scene.adversary
+  const right = o ? o.target : scene.target
   const A = { x: 195, y: 209 },
     B = { x: 795, y: 209 }
   const u = prog(t, (i * 7000) / Math.max(1, obs.length), ((i + 1) * 7000) / Math.max(1, obs.length))
@@ -283,14 +312,12 @@ function selectFacts(facts: Fact[], pattern: RegExp) {
 export function ArtifactScene(props: SceneProps) {
   const { scene, t } = props
   const p = usePalette()
-  const endpoint =
-    scene.parties.find((q) => q.id === 'target' && q.host) ?? scene.parties.find((q) => q.host) ?? scene.parties[0]
   const files = /file|path|hash|malware|registry|task|service|process|command|script/i
   const rows = selectFacts(scene.evidence, files)
   const A = { x: 345, y: 235 }
   return (
     <Frame props={props} facts={scene.evidence.filter((f) => !rows.includes(f))}>
-      <Node entity={endpoint} point={{ x: 165, y: 226 }} props={props} />
+      <EvidenceNode facts={rows} point={{ x: 165, y: 226 }} props={props} />
       <Hub props={props} {...A} />
       {rows.map((f, i) => {
         const y = 133 + i * 76
@@ -323,7 +350,7 @@ export function LedgerScene(props: SceneProps) {
     <Frame props={props}>
       <Hub props={props} x={179} y={226} size={47} />
       <text x={179} y={312} textAnchor="middle" fill={p.text} fontSize={16}>
-        {clip(scene.parties[0]?.user || scene.parties[0]?.name || scene.title, 26)}
+        {clip(scene.target?.user || scene.adversary?.user || scene.title, 26)}
       </text>
       {rows.length ? (
         rows.map((r, i) => {
@@ -472,7 +499,8 @@ export function AnomalyScene(props: SceneProps) {
     ...(hour ? [{ path: props.tr('liveOps.loginTime'), value: hour[1] + ' / ' + hour[2] }] : []),
     ...(ip ? [{ path: props.tr('liveOps.unfamiliarIp'), value: ip[1] }] : []),
   ]
-  const who = scene.parties.find((q) => q.user)
+  const who =
+    scene.observations.find((o) => o.origin?.user)?.origin ?? (scene.adversary?.user ? scene.adversary : undefined)
   return (
     <Frame props={props} facts={facts.length ? facts : scene.evidence}>
       <Node entity={who} point={{ x: 192, y: 218 }} props={props} />
@@ -518,7 +546,7 @@ export function ScanScene(props: SceneProps) {
   const o = scene.observations[0]
   const ports = [...new Set(scene.observations.map((r) => r.event.target?.port).filter((v) => v != null))]
   const visiblePorts = ports.slice(0, 12)
-  const client = o?.origin ?? scene.parties[0]
+  const client = o ? o.origin : scene.adversary
   return (
     <Frame props={props}>
       <Node entity={client} point={{ x: 190, y: 212 }} props={props} />
@@ -588,7 +616,7 @@ export function ScriptScene(props: SceneProps) {
   const label = script?.path || proc!.path
   return (
     <Frame props={props}>
-      <Node entity={scene.parties.find((q) => q.host)} point={{ x: 172, y: 225 }} props={props} />
+      <EvidenceNode facts={[script ?? proc!]} point={{ x: 172, y: 225 }} props={props} />
       <rect x={339} y={133} width={581} height={219} rx={12} fill={p.bg} stroke={p.line} />
       <SquareTerminal x={361} y={149} width={21} height={21} color={p.cloud} />
       <text x={396} y={165} fill={p.textSoft} fontSize={14}>
@@ -614,7 +642,7 @@ export function FileScene(props: SceneProps) {
   const Icon = glyph[scene.template]
   return (
     <Frame props={props} facts={scene.evidence.filter((f) => !files.includes(f))}>
-      <Node entity={scene.parties.find((q) => q.host)} point={{ x: 156, y: 215 }} props={props} />
+      <EvidenceNode facts={files} point={{ x: 156, y: 215 }} props={props} />
       {files.map((f, i) => {
         const x = 324 + i * 197
         const u = easeOut(prog(t, 250 + i * 550, 960 + i * 550))
@@ -726,14 +754,16 @@ export function ProcessScene(props: SceneProps) {
     const data = log?.data as Record<string, unknown> | undefined
     const parent = log?.eventDataParentProcessName ?? data?.ParentProcessName ?? data?.ParentImage
     const child = log?.eventDataNewProcessName ?? data?.NewProcessName ?? data?.Image
-    return typeof parent === 'string' && parent && typeof child === 'string' && child ? [{ parent, child }] : []
+    return typeof parent === 'string' && parent && typeof child === 'string' && child
+      ? [{ parent, child, endpoint: o.target }]
+      : []
   })
   if (!pairs.length) return <ArtifactScene {...props} />
   const pair = pairs[0]
   const u = easeOut(prog(t, 700, 2100))
   return (
     <Frame props={props}>
-      <Node entity={scene.parties.find((q) => q.host)} point={{ x: 169, y: 217 }} props={props} />
+      <Node entity={pair.endpoint} point={{ x: 169, y: 217 }} props={props} />
       <Field
         f={{ path: props.tr('liveOps.parentProcess'), value: pair.parent }}
         x={337}

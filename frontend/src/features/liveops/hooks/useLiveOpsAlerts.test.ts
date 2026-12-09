@@ -12,6 +12,7 @@ it('moves the time window on follow and holds a pinned alert while investigating
   }))
   const hook = renderHook(({ follow }) => useLiveOpsAlerts(follow), { initialProps: { follow: true } })
   await act(async () => {})
+  expect(vi.mocked(alertsHttpService.list).mock.calls[0][0].filters).toEqual([])
   const first = hook.result.current.alerts?.[0].id
   await act(async () => {
     await vi.advanceTimersByTimeAsync(10_000)
