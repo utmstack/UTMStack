@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, History, Square } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
+import { useDateFormat } from '@/shared/lib/datetime'
 import { SEV_META } from '@/features/alerts/lib/alert-meta'
 import type { Alert } from '@/features/alerts/types/alert.types'
 import { tsMs } from '../model'
@@ -36,6 +37,14 @@ export function Timeline({
   const { alerts, total, win, setWin, page, pages, rangeEnd } = useLiveOpsData()
   const list = alerts ?? []
   const [hover, setHover] = useState<Alert | null>(null)
+  const { prefs, formatDateTime } = useDateFormat()
+  const axisTime = useMemo(() => {
+    const timeZone = prefs.timezone === 'system' ? undefined : prefs.timezone
+    return {
+      clock: new Intl.DateTimeFormat(undefined, { timeZone, hour: '2-digit', minute: '2-digit' }),
+      day: new Intl.DateTimeFormat(undefined, { timeZone, month: 'short', day: 'numeric' }),
+    }
+  }, [prefs.timezone])
   const rangeStart = rangeEnd - WINDOW_MS[win]
   const [view, setView] = useState<[number, number] | null>(null)
   useEffect(() => setView(null), [win, page])
@@ -99,14 +108,11 @@ export function Timeline({
     const step = span <= 3_600_000 ? 10 * 60_000 : span <= 6 * 3_600_000 ? 3_600_000 : span <= 24 * 3_600_000 ? 3 * 3_600_000 : 24 * 3_600_000
     const out: { left: number; label: string }[] = []
     for (let tt = Math.ceil(vFrom / step) * step; tt < vTo; tt += step) {
-      const date = new Date(tt)
-      const label = span > WINDOW_MS['24h']
-        ? date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-        : date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+      const label = (span > WINDOW_MS['24h'] ? axisTime.day : axisTime.clock).format(tt)
       out.push({ left: ((tt - vFrom) / span) * 100, label })
     }
     return out
-  }, [vFrom, vTo])
+  }, [vFrom, vTo, axisTime])
 
   return (
     <div className="lo-panel rounded-xl px-3 pb-2 pt-2">
@@ -169,16 +175,16 @@ export function Timeline({
               onMouseEnter={() => setHover(a)}
               className={cn('absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform hover:scale-150', dot(String(a.severity)), selected ? 'h-3.5 w-3.5 ring-2 ring-primary ring-offset-1 ring-offset-card' : 'h-2.5 w-2.5 opacity-85', fresh && 'lo-new-dot')}
               style={{ left: `${pos(a['@timestamp'] ?? '')}%`, top: 10 + (ROW[String(a.severity)] ?? 2) * 16 }}
-              aria-label={a['@timestamp'] ? t('liveOps.alertAt', { name: a.name, time: new Date(tsMs(a['@timestamp'])).toLocaleTimeString() }) : a.name}
+              aria-label={a['@timestamp'] ? t('liveOps.alertAt', { name: a.name, time: formatDateTime(tsMs(a['@timestamp'])) }) : a.name}
             />
           )
         })}
         {vTo === rangeEnd && <div className="absolute right-0 top-0 h-[52px] border-l-2 border-red-500/60">
-          <span className="absolute -right-0.5 top-[46px] text-[10px] font-semibold text-red-500">{live ? t('liveOps.timNow') : new Date(rangeEnd).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>
+          <span className="absolute -right-0.5 top-[46px] whitespace-nowrap text-[10px] font-semibold text-red-500">{live ? t('liveOps.timNow') : axisTime.clock.format(rangeEnd)}</span>
         </div>}
         {hover && (
           <div className="pointer-events-none absolute -top-9 z-10 max-w-[360px] -translate-x-1/2 truncate rounded-md border border-border bg-popover px-2 py-1 text-[11.5px] text-popover-foreground shadow-lg" style={{ left: `${Math.min(88, Math.max(12, pos(hover['@timestamp'] ?? '')))}%` }}>
-            <span className="font-mono text-muted-foreground">{hover['@timestamp'] ? new Date(tsMs(hover['@timestamp'])).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : ''}</span> {hover.name}
+            <span className="font-mono text-muted-foreground">{hover['@timestamp'] ? formatDateTime(tsMs(hover['@timestamp'])) : ''}</span> {hover.name}
           </div>
         )}
       </div>

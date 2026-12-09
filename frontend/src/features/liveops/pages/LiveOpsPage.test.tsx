@@ -13,7 +13,6 @@ vi.mock('@/features/auth/services/auth.context', () => ({
   useAuth: () => ({ tenantId: 'tenant', hasPermission: () => false }),
 }))
 vi.mock('@/app/providers', () => ({ useThemeContext: () => ({ theme: 'dark' }) }))
-vi.mock('@/shared/lib/datetime', () => ({ useDateFormat: () => ({ formatDateTime: String }) }))
 vi.mock('react-i18next', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-i18next')>()),
   useTranslation: () => ({ t: (key: string) => key }),
