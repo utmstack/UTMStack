@@ -4,14 +4,14 @@ import { useBilling } from '@/features/billing/services/billing.context'
 import { useSupportTenant } from '@/shared/lib/current-tenant'
 import type { Step } from './types'
 
-// Each stop points to controls available before the first event arrives.
+// Highlight the records and controls already rendered for this account.
 const featureStops = [
   ['overviewKpis', '/home', 'overview', 'main a[href="/threat-management/alerts"]'],
-  ['alertsList', '/threat-management/alerts', 'threatManagement', 'main table'],
+  ['alertsList', '/threat-management/alerts', 'threatManagement', 'main tbody tr.cursor-pointer'],
   ['incidents', '/threat-management/incidents', 'threatManagement', 'main header'],
   ['liveOps', '/live-operations', 'threatManagement', 'main .lo-wall'],
   ['soarFlows', '/soar/flows', 'automation', 'main .grid'],
-  ['firstLogs', '/log-explorer', 'logExplorer', 'main input'],
+  ['firstLogs', '/log-explorer', 'logExplorer', 'main table'],
   ['firstDashboard', '/dashboards/list', 'dashboards', 'main button'],
   ['threatIntel', '/threat-intelligence', 'threatIntel', 'main header'],
   ['userAuditor', '/user-auditor', 'identity', 'main header'],

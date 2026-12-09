@@ -1,4 +1,3 @@
-import { ExampleAlerts } from '@/features/onboarding/components/ExampleAlerts'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Flame, ShieldAlert, Workflow } from 'lucide-react'
 import { useActivePlaybooks, useAlertKpis, useOpenIncidents } from '../hooks/use-overview'
@@ -25,9 +24,8 @@ export function HomePage() {
       <ChatHero />
 
       {homeMessages.length === 0 ? (
-        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-12">
-        <ExampleAlerts overview />
-        <div className="col-span-full sm:col-span-6 md:col-span-3">
+        <div className="mt-10 grid grid-cols-12 gap-4">
+        <div className="col-span-6 md:col-span-3">
           <KpiTile
             icon={AlertTriangle}
             label={t('home.kpis.alerts24h')}
@@ -38,7 +36,7 @@ export function HomePage() {
             href="/threat-management/alerts"
           />
         </div>
-        <div className="col-span-full sm:col-span-6 md:col-span-3">
+        <div className="col-span-6 md:col-span-3">
           <KpiTile
             icon={Flame}
             label={t('home.kpis.openIncidents')}
@@ -49,7 +47,7 @@ export function HomePage() {
             href="/threat-management/incidents"
           />
         </div>
-        <div className="col-span-full sm:col-span-6 md:col-span-3">
+        <div className="col-span-6 md:col-span-3">
           <KpiTile
             icon={ShieldAlert}
             label={t('home.kpis.highSeverity24h')}
@@ -60,7 +58,7 @@ export function HomePage() {
             href="/threat-management/alerts"
           />
         </div>
-        <div className="col-span-full sm:col-span-6 md:col-span-3">
+        <div className="col-span-6 md:col-span-3">
           <KpiTile
             icon={Workflow}
             label={t('home.kpis.activePlaybooks')}
@@ -72,21 +70,21 @@ export function HomePage() {
           />
         </div>
 
-        <div className="col-span-full lg:col-span-8">
+        <div className="col-span-12 lg:col-span-8">
           <DatasourcesCard />
         </div>
-        <div className="col-span-full lg:col-span-4">
+        <div className="col-span-12 lg:col-span-4">
           <SystemHealthCard />
         </div>
 
-        <div className="col-span-full lg:col-span-6">
+        <div className="col-span-12 lg:col-span-6">
           <MitreTechniquesCard />
         </div>
-        <div className="col-span-full lg:col-span-6">
+        <div className="col-span-12 lg:col-span-6">
           <TopAssetsCard />
         </div>
 
-        <div className="col-span-full">
+        <div className="col-span-12">
           <ComplianceCard />
         </div>
         </div>

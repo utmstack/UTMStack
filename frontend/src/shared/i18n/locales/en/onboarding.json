@@ -59,8 +59,8 @@
                 "body": "SOC-AI checked the alerts, incidents, data sources and automation with its own tools and wrote this status report. Every number comes from the console, and the buttons take you straight to the right page."
             },
             "alertsList": {
-                "title": "Alerts from 750 correlation rules",
-                "body": "Correlation rules watch every event as it arrives. When one matches, an alert lands here with its MITRE ATT&CK technique, the affected host, the attacker and the severity. Repeats of the same attack roll up as echoes instead of flooding the list."
+                "title": "Investigate an alert",
+                "body": "Open a row to inspect the severity, MITRE ATT&CK technique and events behind the alert. On a fresh installation, alerts named “Sample Alert” come from the installer. Your integrations send their detections to this same list."
             },
             "alertsTriage": {
                 "title": "Triage by status",
@@ -180,7 +180,7 @@
             },
             "firstLogs": {
                 "title": "Find the evidence in Log Explorer",
-                "body": "Search events by time, data source or field. Once your agent is connected, find its host here and open an event to inspect the original log and its parsed fields."
+                "body": "Filter by dataSource to find events from a host. The installer’s example events use sample-host. After connecting your agent, select its host and open an event to inspect the parsed fields."
             },
             "liveOps": {
                 "title": "Follow an alert in Live Operations",
@@ -240,7 +240,6 @@
         }
     },
     "firstVisit": {
-        "accountReady": "Your administrator account is ready.",
         "intro": "See how to investigate an alert, automate a response, search logs and build a dashboard. The tour ends with connecting your first data source.",
         "close": "Skip to integrations",
         "connect": "Connect your first integration",
@@ -249,13 +248,5 @@
         "setupNow": "Set up a source",
         "skipTour": "Skip the tour",
         "askAdmin": "Ask your administrator to install the Windows or Linux agent on one host. When it is connected, open Log Explorer and check for an event from that host."
-    },
-    "examples": {
-        "title": "Example alerts",
-        "notice": "Hey, remember, this is just an example alert. It will disappear after your first log arrives.",
-        "chart": "Example alerts by severity",
-        "adminGroup": "Account added to the Administrators group",
-        "failedLogins": "Repeated SSH sign-in failures",
-        "auditChange": "Audit policy changed"
     }
 }

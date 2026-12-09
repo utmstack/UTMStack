@@ -59,8 +59,8 @@
                 "body": "SOC-AI ha revisado las alertas, los incidentes, las fuentes de datos y la automatización con sus propias herramientas y ha escrito este informe de estado. Cada número sale de la consola, y los botones te llevan directamente a la página correcta."
             },
             "alertsList": {
-                "title": "Alertas de 750 reglas de correlación",
-                "body": "Las reglas de correlación vigilan cada evento a medida que llega. Cuando una coincide, aparece aquí una alerta con su técnica de MITRE ATT&CK, el equipo afectado, el atacante y la severidad. Las repeticiones del mismo ataque se agrupan como ecos en vez de inundar la lista."
+                "title": "Investiga una alerta",
+                "body": "Abre una fila para consultar la gravedad, la técnica MITRE ATT&CK y los eventos de la alerta. En una instalación nueva, las alertas con el nombre «Sample Alert» proceden del instalador. Las detecciones de tus integraciones aparecen en esta misma lista."
             },
             "alertsTriage": {
                 "title": "Triaje por estado",
@@ -180,7 +180,7 @@
             },
             "firstLogs": {
                 "title": "Investiga en Log Explorer",
-                "body": "Busca eventos por hora, fuente de datos o campo. Cuando conectes el agente, busca su equipo y abre un evento para ver el registro original y los campos extraídos."
+                "body": "Filtra por dataSource para buscar los eventos de un equipo. Los eventos de ejemplo del instalador usan sample-host. Tras conectar tu agente, selecciona su equipo y abre un evento para ver los campos analizados."
             },
             "liveOps": {
                 "title": "Sigue una alerta en Operaciones en vivo",
@@ -240,7 +240,6 @@
         }
     },
     "firstVisit": {
-        "accountReady": "Tu cuenta de administrador está lista.",
         "intro": "Descubre cómo investigar una alerta, automatizar una respuesta, buscar registros y crear un panel. Al final del recorrido conectarás tu primera fuente de datos.",
         "close": "Ir a integraciones",
         "connect": "Conecta tu primera integración",
@@ -249,13 +248,5 @@
         "setupNow": "Conectar una fuente",
         "skipTour": "Saltar el recorrido",
         "askAdmin": "Pide a tu administrador que instale el agente de Windows o Linux en un equipo. Cuando esté conectado, abre Log Explorer y busca un evento de ese equipo."
-    },
-    "examples": {
-        "title": "Alertas de ejemplo",
-        "notice": "Recuerda que esta alerta es solo un ejemplo. Desaparecerá cuando llegue tu primer registro.",
-        "chart": "Alertas de ejemplo por gravedad",
-        "adminGroup": "Cuenta añadida al grupo Administradores",
-        "failedLogins": "Intentos fallidos repetidos de acceso por SSH",
-        "auditChange": "Cambio en la directiva de auditoría"
     }
 }

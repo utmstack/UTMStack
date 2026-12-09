@@ -7,6 +7,14 @@ import { SupportSessionBanner } from './SupportSessionBanner'
 import { Topbar } from './Topbar'
 
 export function DashboardLayout() {
+  return (
+    <AdminSetupGate>
+      <ConsoleLayout />
+    </AdminSetupGate>
+  )
+}
+
+function ConsoleLayout() {
   // The chat panel is only useful once a provider is configured in
   // Settings → SOC-AI. The Topbar's Ask button gates on the same thing.
   const socAiReady = useSocAiConfigured()
@@ -33,8 +41,6 @@ export function DashboardLayout() {
         </div>
         {/* SOC-AI assistant: shown only when a model provider is configured. */}
         {socAiReady && <SocAiPanel />}
-        {/* First-run: force the admin to set a real email before using the app. */}
-        <AdminSetupGate />
         <OnboardingLayer />
       </div>
     </SocAiProvider>

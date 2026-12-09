@@ -59,8 +59,8 @@
                 "body": "SOC-AI hat Alerts, Vorfälle, Datenquellen und Automatisierung mit seinen eigenen Tools geprüft und diesen Statusbericht geschrieben. Jede Zahl stammt aus der Konsole, und die Buttons führen direkt zur richtigen Seite."
             },
             "alertsList": {
-                "title": "Alerts aus 750 Korrelationsregeln",
-                "body": "Korrelationsregeln beobachten jedes Ereignis, sobald es eintrifft. Wenn eine zuschlägt, landet hier ein Alert mit seiner MITRE ATT&CK-Technik, dem betroffenen Host, dem Angreifer und der Schwere. Wiederholungen desselben Angriffs werden zu Echoes zusammengefasst, statt die Liste zu überfluten."
+                "title": "Einen Alarm untersuchen",
+                "body": "Öffnen Sie eine Zeile, um den Schweregrad, die MITRE ATT&CK-Technik und die zugehörigen Ereignisse zu sehen. Bei einer Neuinstallation stammen Alarme mit dem Namen „Sample Alert“ vom Installationsprogramm. Die Erkennungen Ihrer Integrationen erscheinen in derselben Liste."
             },
             "alertsTriage": {
                 "title": "Nach Status triagieren",
@@ -180,7 +180,7 @@
             },
             "firstLogs": {
                 "title": "Ereignisse im Log Explorer untersuchen",
-                "body": "Suchen Sie nach Zeitraum, Datenquelle oder Feld. Sobald der Agent verbunden ist, suchen Sie seinen Host und öffnen ein Ereignis, um den ursprünglichen Protokolleintrag und die erkannten Felder zu sehen."
+                "body": "Filtern Sie nach dataSource, um die Ereignisse eines Hosts zu finden. Die Beispielereignisse des Installationsprogramms verwenden sample-host. Wählen Sie nach dem Verbinden Ihres Agents dessen Host aus und öffnen Sie ein Ereignis, um die analysierten Felder zu prüfen."
             },
             "liveOps": {
                 "title": "Alarme im Livebetrieb verfolgen",
@@ -240,7 +240,6 @@
         }
     },
     "firstVisit": {
-        "accountReady": "Ihr Administratorkonto ist bereit.",
         "intro": "Erfahren Sie, wie Sie einen Alarm untersuchen, eine Reaktion automatisieren, Protokolle durchsuchen und ein Dashboard erstellen. Zum Abschluss verbinden Sie Ihre erste Datenquelle.",
         "close": "Zu den Integrationen",
         "connect": "Erste Integration verbinden",
@@ -249,13 +248,5 @@
         "setupNow": "Quelle einrichten",
         "skipTour": "Tour überspringen",
         "askAdmin": "Bitten Sie Ihren Administrator, den Windows- oder Linux-Agenten auf einem Host zu installieren. Prüfen Sie anschließend im Log Explorer, ob ein Ereignis dieses Hosts erscheint."
-    },
-    "examples": {
-        "title": "Beispielalarme",
-        "notice": "Dies ist ein Beispielalarm. Er verschwindet, sobald der erste Protokolleintrag eintrifft.",
-        "chart": "Beispielalarme nach Schweregrad",
-        "adminGroup": "Konto zur Administratorengruppe hinzugefügt",
-        "failedLogins": "Wiederholte fehlgeschlagene SSH-Anmeldungen",
-        "auditChange": "Überwachungsrichtlinie geändert"
     }
 }

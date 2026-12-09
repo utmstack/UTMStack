@@ -2,7 +2,6 @@ import { useLocation } from 'react-router-dom'
 import { useAuth } from '@/features/auth'
 import { IS_FEDERATION } from '@/shared/config/mode'
 import { useCurrentInstanceId } from '@/shared/lib/current-instance'
-import { needsAdminEmail } from '../AdminSetupGate'
 import { OnboardingContext, useOnboardingState } from '../services/onboarding-state'
 import { useTourSteps } from '../tour/steps'
 import { Tour } from '../tour/Tour'
@@ -12,7 +11,7 @@ import { Welcome } from './Welcome'
 export function OnboardingLayer() {
   const { user, isAuthenticated, isAdmin, tenantId } = useAuth()
   const instance = useCurrentInstanceId()
-  if (!isAuthenticated || !user || (!IS_FEDERATION && isAdmin && needsAdminEmail(user.email))) return null
+  if (!isAuthenticated || !user) return null
   const scope = JSON.stringify([instance, tenantId, user.id])
   return <AccountTour key={scope} storageKey={`utm-onboarding:${scope}`} migrateAdmin={isAdmin && !IS_FEDERATION} />
 }

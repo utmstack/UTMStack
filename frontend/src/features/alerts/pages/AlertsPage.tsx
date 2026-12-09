@@ -1,4 +1,3 @@
-import { ExampleAlerts } from '@/features/onboarding/components/ExampleAlerts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -131,11 +130,6 @@ export function AlertsPage() {
     setDashboardSeedFilters(null)
     setCustomFiltersState(next)
   }
-
-  const showExamples = !seeded && !search && !debounced && statusTab === 'all' && severity === 'all' &&
-    tagFilter.length === 0 && customFilters.length === 0 && !dashboardSeedFilters &&
-    range.from === 'now-7d' && range.to === 'now'
-  const emptyList = <div className="px-6 py-16 text-center text-sm text-muted-foreground">{t('alerts.list.empty')}</div>
 
   const [page, setPage] = useState(0)
   const [pageSize] = useState(50)
@@ -464,7 +458,9 @@ export function AlertsPage() {
                     </Button>
                   </Center>
                 }
-                emptyContent={showExamples ? <ExampleAlerts fallback={emptyList} /> : emptyList}
+                emptyContent={
+                  <div className="px-6 py-16 text-center text-sm text-muted-foreground">{t('alerts.list.empty')}</div>
+                }
                 renderExpandedRow={(a) =>
                   expandedEchoes.has(a.id) ? <EchoesTimeline parentId={a.id} onClose={() => toggleEchoes(a.id)} /> : null
                 }

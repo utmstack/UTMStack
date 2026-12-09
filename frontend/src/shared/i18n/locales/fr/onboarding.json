@@ -59,8 +59,8 @@
                 "body": "SOC-AI a consulté les alertes, les incidents, les sources de données et l'automatisation avec ses propres outils, et a rédigé ce rapport d'état. Chaque chiffre provient de la console, et les boutons vous mènent directement à la bonne page."
             },
             "alertsList": {
-                "title": "Des alertes issues de 750 règles de corrélation",
-                "body": "Les règles de corrélation observent chaque événement à son arrivée. Quand l'une d'elles est déclenchée, une alerte apparaît ici avec sa technique MITRE ATT&CK, l'hôte affecté, l'attaquant et la sévérité. Les répétitions de la même attaque sont regroupées en échos au lieu d'inonder la liste."
+                "title": "Examiner une alerte",
+                "body": "Ouvrez une ligne pour consulter la gravité, la technique MITRE ATT&CK et les événements associés. Sur une nouvelle installation, les alertes intitulées « Sample Alert » proviennent du programme d’installation. Les détections de vos intégrations apparaissent dans cette même liste."
             },
             "alertsTriage": {
                 "title": "Trier par statut",
@@ -180,7 +180,7 @@
             },
             "firstLogs": {
                 "title": "Examinez les journaux",
-                "body": "Recherchez des événements par période, source ou champ. Une fois l’agent connecté, recherchez son hôte et ouvrez un événement pour consulter le journal d’origine et les champs extraits."
+                "body": "Filtrez sur dataSource pour trouver les événements d’un hôte. Les événements fournis par le programme d’installation utilisent sample-host. Après avoir connecté votre agent, sélectionnez son hôte et ouvrez un événement pour examiner les champs analysés."
             },
             "liveOps": {
                 "title": "Suivez une alerte en direct",
@@ -240,7 +240,6 @@
         }
     },
     "firstVisit": {
-        "accountReady": "Votre compte administrateur est prêt.",
         "intro": "Découvrez comment examiner une alerte, automatiser une réponse, rechercher des journaux et créer un tableau de bord. Vous pourrez ensuite connecter votre première source de données.",
         "close": "Accéder aux intégrations",
         "connect": "Connecter votre première intégration",
@@ -249,13 +248,5 @@
         "setupNow": "Connecter une source",
         "skipTour": "Passer la visite",
         "askAdmin": "Demandez à votre administrateur d’installer l’agent Windows ou Linux sur un hôte. Une fois l’agent connecté, ouvrez l’explorateur de journaux et recherchez un événement de cet hôte."
-    },
-    "examples": {
-        "title": "Exemples d’alertes",
-        "notice": "Cette alerte est un exemple. Elle disparaîtra dès la réception de votre premier journal.",
-        "chart": "Exemples d’alertes par gravité",
-        "adminGroup": "Compte ajouté au groupe Administrateurs",
-        "failedLogins": "Échecs répétés de connexion SSH",
-        "auditChange": "Stratégie d’audit modifiée"
     }
 }
