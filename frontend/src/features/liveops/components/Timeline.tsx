@@ -33,28 +33,24 @@ export function Timeline({
   replaying: boolean
   onReplay: () => void
 }) {
-  const { alerts, total, win, setWin, page, pages } = useLiveOpsData()
+  const { alerts, total, win, setWin, page, pages, rangeEnd } = useLiveOpsData()
   const list = alerts ?? []
   const [hover, setHover] = useState<Alert | null>(null)
-  const now = Date.now()
-
-  // Left edge = oldest loaded alert (cumulative list), full window if nothing loaded yet.
-  const defFrom = useMemo(() => {
-    if (list.length === 0) return now - WINDOW_MS[win]
-    const min = Math.min(...list.map((a) => tsMs(a['@timestamp'] ?? '')).filter((x) => Number.isFinite(x)))
-    return Number.isFinite(min) ? min : now - WINDOW_MS[win]
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [list, win, Math.floor(now / 60_000)])
-
-  // Mouse pan/zoom: local view; snaps back to defFrom on data change.
+  const rangeStart = rangeEnd - WINDOW_MS[win]
   const [view, setView] = useState<[number, number] | null>(null)
-  useEffect(() => setView(null), [defFrom])
-  const vFrom = view?.[0] ?? defFrom
-  const vTo = view?.[1] ?? now
-  const from = vFrom
-  const pos = (iso: string) => ((tsMs(iso) - from) / (vTo - from)) * 100
-  const idx = list.findIndex((a) => a.id === selectedId)
+  useEffect(() => setView(null), [win, page])
+  const vFrom = view?.[0] ?? rangeStart
+  const vTo = view?.[1] ?? rangeEnd
+  const pos = (iso: string) => ((tsMs(iso) - vFrom) / (vTo - vFrom)) * 100
 
+  function boundedView(start: number, span: number): [number, number] | null {
+    if (span >= rangeEnd - rangeStart) return null
+    const from = Math.max(rangeStart, Math.min(start, rangeEnd - span))
+    return [from, from + span]
+  }
+
+  const idx = list.findIndex((a) => a.id === selectedId)
+  const selectedPos = idx < 0 ? NaN : pos(list[idx]['@timestamp'] ?? '')
   const laneRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<{ from: number; to: number; x: number; w: number } | null>(null)
   const draggedRef = useRef(false)
@@ -64,30 +60,29 @@ export function Timeline({
     if (!el) return
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
-      const [f, t2] = view ?? [defFrom, now]
-      const span = t2 - f
-      const frac = (e.offsetX / el.clientWidth) || 0
-      const anchor = f + frac * span
+      const span = vTo - vFrom
+      const rect = el.getBoundingClientRect()
+      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / (rect.width || 1)))
+      const anchor = vFrom + frac * span
       const factor = Math.exp(e.deltaY * 0.0015)
-      const ns = Math.min(Math.max(span * factor, 60_000), now - defFrom)
-      setView([anchor - frac * ns, anchor - frac * ns + ns])
+      const ns = Math.max(span * factor, 60_000)
+      setView(boundedView(anchor - frac * ns, ns))
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, defFrom])
+  }, [vFrom, vTo, rangeStart, rangeEnd])
 
   function startPan(e: React.MouseEvent) {
     if (e.button !== 0) return
     e.preventDefault()
-    const [f, t2] = view ?? [defFrom, now]
-    viewRef.current = { from: f, to: t2, x: e.clientX, w: laneRef.current?.clientWidth || 1 }
+    viewRef.current = { from: vFrom, to: vTo, x: e.clientX, w: laneRef.current?.clientWidth || 1 }
     const move = (ev: MouseEvent) => {
       const v = viewRef.current
       if (!v) return
       const dt = ((v.x - ev.clientX) / v.w) * (v.to - v.from)
       if (Math.abs(ev.clientX - v.x) > 3) draggedRef.current = true
-      setView([v.from + dt, v.to + dt])
+      setView(boundedView(v.from + dt, v.to - v.from))
     }
     const up = () => {
       viewRef.current = null
@@ -101,14 +96,17 @@ export function Timeline({
 
   const ticks = useMemo(() => {
     const span = vTo - vFrom
-    const step = span <= 3_600_000 ? 10 * 60_000 : span <= 6 * 3_600_000 ? 3_600_000 : span <= 24 * 3_600_000 ? 3 * 3_600_000 : 12 * 3_600_000
+    const step = span <= 3_600_000 ? 10 * 60_000 : span <= 6 * 3_600_000 ? 3_600_000 : span <= 24 * 3_600_000 ? 3 * 3_600_000 : 24 * 3_600_000
     const out: { left: number; label: string }[] = []
     for (let tt = Math.ceil(vFrom / step) * step; tt < vTo; tt += step) {
-      out.push({ left: ((tt - vFrom) / span) * 100, label: new Date(tt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) })
+      const date = new Date(tt)
+      const label = span > WINDOW_MS['24h']
+        ? date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+        : date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+      out.push({ left: ((tt - vFrom) / span) * 100, label })
     }
     return out
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vFrom, vTo, Math.floor(now / 60_000)])
+  }, [vFrom, vTo])
 
   return (
     <div className="lo-panel rounded-xl px-3 pb-2 pt-2">
@@ -157,11 +155,12 @@ export function Timeline({
             {t.left < 95 && <span className="absolute top-[46px] -translate-x-1/2 whitespace-nowrap text-[10px] text-muted-foreground">{t.label}</span>}
           </div>
         ))}
-        {selectedId && idx >= 0 && <div className="absolute top-0 h-[52px] w-px bg-primary" style={{ left: `${pos(list[idx]['@timestamp'] ?? '')}%` }} />}
+        {selectedPos >= 0 && selectedPos <= 100 && <div className="absolute top-0 h-[52px] w-px bg-primary" style={{ left: `${selectedPos}%` }} />}
         {list.map((a) => {
           const selected = a.id === selectedId
-          const fresh = !!a['@timestamp'] && now - tsMs(a['@timestamp']) < 5 * 60_000
-          const off = a['@timestamp'] ? tsMs(a['@timestamp']) < vFrom || tsMs(a['@timestamp']) > vTo : true
+          const time = tsMs(a['@timestamp'])
+          if (!Number.isFinite(time) || time < vFrom || time > vTo) return null
+          const fresh = rangeEnd - time < 5 * 60_000
           return (
             <button
               key={a.id}
@@ -169,14 +168,14 @@ export function Timeline({
               onClick={() => !draggedRef.current && onSelect(a.id)}
               onMouseEnter={() => setHover(a)}
               className={cn('absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform hover:scale-150', dot(String(a.severity)), selected ? 'h-3.5 w-3.5 ring-2 ring-primary ring-offset-1 ring-offset-card' : 'h-2.5 w-2.5 opacity-85', fresh && 'lo-new-dot')}
-              style={{ left: `${pos(a['@timestamp'] ?? '')}%`, top: 10 + (ROW[String(a.severity)] ?? 2) * 16, visibility: off ? 'hidden' : 'visible' }}
+              style={{ left: `${pos(a['@timestamp'] ?? '')}%`, top: 10 + (ROW[String(a.severity)] ?? 2) * 16 }}
               aria-label={a['@timestamp'] ? t('liveOps.alertAt', { name: a.name, time: new Date(tsMs(a['@timestamp'])).toLocaleTimeString() }) : a.name}
             />
           )
         })}
-        <div className="absolute right-0 top-0 h-[52px] border-l-2 border-red-500/60">
-          <span className="absolute -right-0.5 top-[46px] text-[10px] font-semibold text-red-500">{t('liveOps.timNow')}</span>
-        </div>
+        {vTo === rangeEnd && <div className="absolute right-0 top-0 h-[52px] border-l-2 border-red-500/60">
+          <span className="absolute -right-0.5 top-[46px] text-[10px] font-semibold text-red-500">{live ? t('liveOps.timNow') : new Date(rangeEnd).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>
+        </div>}
         {hover && (
           <div className="pointer-events-none absolute -top-9 z-10 max-w-[360px] -translate-x-1/2 truncate rounded-md border border-border bg-popover px-2 py-1 text-[11.5px] text-popover-foreground shadow-lg" style={{ left: `${Math.min(88, Math.max(12, pos(hover['@timestamp'] ?? '')))}%` }}>
             <span className="font-mono text-muted-foreground">{hover['@timestamp'] ? new Date(tsMs(hover['@timestamp'])).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : ''}</span> {hover.name}

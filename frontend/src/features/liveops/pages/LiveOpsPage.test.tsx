@@ -51,3 +51,24 @@ it('changes the stage to the selected child alert’s devices when both alerts h
   expect(screen.getByText(new RegExp('alerts.fields.dataSource · ' + sensor))).toBeInTheDocument()
   expect(vi.mocked(alertsHttpService.list).mock.calls[0][0].filters).toEqual([])
 })
+
+it('places a recent alert near the end of the selected search window even when it is the only result', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  vi.mocked(alertsHttpService.list).mockImplementation(async ({ to }) => ({
+    data: [{ id: 'recent', name: 'Network observation', '@timestamp': new Date(to!.getTime() - 60_000).toISOString() }],
+    total: 1,
+  }))
+  render(
+    <MemoryRouter>
+      <LiveOpsPage />
+    </MemoryRouter>,
+  )
+  const marker = await screen.findByRole('button', { name: 'liveOps.alertAt' })
+  expect(parseFloat(marker.style.left)).toBeCloseTo(100 * (1 - 1 / 1440))
+  fireEvent.click(screen.getByRole('button', { name: '1h' }))
+  await vi.waitFor(() => expect(parseFloat(marker.style.left)).toBeCloseTo(100 * (1 - 1 / 60)))
+  const lane = marker.parentElement!
+  fireEvent.wheel(lane, { clientX: 0, deltaY: -1200 })
+  expect(screen.queryByRole('button', { name: 'liveOps.alertAt' })).not.toBeInTheDocument()
+  expect(screen.queryByText('liveOps.timNow')).not.toBeInTheDocument()
+})

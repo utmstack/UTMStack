@@ -8,6 +8,7 @@ const LIVE_POLL_MS = 10_000
 export function useLiveOpsAlerts(follow: boolean): LiveOpsData {
   const [win, setWinState] = useState<WindowKey>('24h')
   const [page, setPage] = useState(0)
+  const [rangeEnd, setRangeEnd] = useState(Date.now)
   const [version, setVersion] = useState(0)
   const [alerts, setAlerts] = useState<LiveOpsData['alerts']>(null)
   const [total, setTotal] = useState(0)
@@ -33,6 +34,7 @@ export function useLiveOpsAlerts(follow: boolean): LiveOpsData {
           from: new Date(+to - WINDOW_MS[win]),
         })
         if (active && (first || followRef.current)) {
+          setRangeEnd(+to)
           setAlerts(result.data)
           setTotal(result.total)
           setError('')
@@ -57,6 +59,7 @@ export function useLiveOpsAlerts(follow: boolean): LiveOpsData {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   return {
     win,
+    rangeEnd,
     page,
     pages,
     limit: PAGE_SIZE,
