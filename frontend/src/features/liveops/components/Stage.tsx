@@ -5,6 +5,7 @@
 // group centred in it, so no screen size leaves a gap between the scene and its caption.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useDateFormat } from '@/shared/lib/datetime'
 import { cn } from '@/shared/lib/utils'
 import { SEV_META } from '@/features/alerts/lib/alert-meta'
 import type { Alert } from '@/features/alerts/types/alert.types'
@@ -55,18 +56,26 @@ function useBox<T extends HTMLElement>() {
 }
 
 /** Scene time in ms since the alert came on stage. */
-function useSceneClock() {
+function useSceneClock(duration: number) {
   const [t, setT] = useState(0)
   useEffect(() => {
     let raf = 0
+    const end = duration + 1500
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduced) {
+      setT(duration)
+      const timer = window.setTimeout(() => setT(end), end)
+      return () => window.clearTimeout(timer)
+    }
     const start = performance.now()
     const tick = (now: number) => {
-      setT(now - start)
-      raf = requestAnimationFrame(tick)
+      const elapsed = Math.min(end, now - start)
+      setT(elapsed)
+      if (elapsed < end) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [])
+  }, [duration])
   return t
 }
 
@@ -86,7 +95,6 @@ export function Stage({
   selectedParty,
   onSelectParty,
   onEnded,
-  blocked,
 }: {
   alert: Alert
   scene: Scene
@@ -98,17 +106,12 @@ export function Stage({
   onSelectParty: (p: Party) => void
   /** Called once when the story has finished (the replay of a time window moves on). */
   onEnded?: () => void
-  /** The visitor blocked an address on a firewall: from that moment the scene shows the block. */
-  blocked?: { ip: string; on: string }
+
 }) {
-  const t = useSceneClock()
+  const t = useSceneClock(scene.duration)
+  const { formatDateTime } = useDateFormat()
   const { t: tr } = useTranslation()
   const ended = useRef(false)
-  const [blockedAt, setBlockedAt] = useState<number | undefined>(undefined)
-  useEffect(() => {
-    if (blocked && blockedAt === undefined) setBlockedAt(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blocked])
   useEffect(() => {
     if (!ended.current && t >= scene.duration + 1500) {
       ended.current = true
@@ -117,14 +120,12 @@ export function Stage({
   }, [t, scene.duration, onEnded])
 
   const Scene = SCENES[scene.template]
-  const blockCaption = blocked && blockedAt !== undefined && t >= blockedAt ? { at: blockedAt, text: tr('liveOps.capBlocked', { ip: blocked.ip, on: blocked.on }) } : null
-  const caption = blockCaption ?? [...scene.captions].reverse().find((c) => t >= c.at) ?? scene.captions[0]
-  const capIndex = blockCaption ? scene.captions.length - 1 : scene.captions.indexOf(caption)
-  // How far the story is into the current caption, for the progress bar.
-  const capEnd = blockCaption ? blockCaption.at + 1 : scene.captions[capIndex + 1]?.at ?? scene.duration
-  const capStart = blockCaption ? blockCaption.at : caption.at
-  const capFill = blockCaption ? 1 : Math.min(1, Math.max(0, (t - capStart) / Math.max(1, capEnd - capStart)))
-  const time = alert['@timestamp'] ? new Date(tsMs(alert['@timestamp'])) : new Date()
+  const caption = [...scene.captions].reverse().find(c => t >= c.at) ?? scene.captions[0]
+  const capIndex = scene.captions.indexOf(caption)
+  const capEnd = scene.captions[capIndex + 1]?.at ?? scene.duration
+  const capStart = caption.at
+  const capFill = Math.min(1, Math.max(0, (t - capStart) / Math.max(1, capEnd - capStart)))
+  const time = alert['@timestamp'] ? formatDateTime(tsMs(alert['@timestamp'])) : ''
 
   // Place the title, the scene and the caption as one group inside the free space.
   const [stageRef, box] = useBox<HTMLDivElement>()
@@ -152,7 +153,7 @@ export function Stage({
               {alert.name}
             </div>
             <div className="truncate text-[11.5px] text-muted-foreground">
-              {templateLabel} · {alert.technique} · {time.toLocaleString(undefined, { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })} · {alert.dataSource}
+              {[templateLabel, alert.technique, time, alert.dataSource].filter(Boolean).join(' · ')}
             </div>
           </div>
         </div>
@@ -164,11 +165,11 @@ export function Stage({
         className="lo-scene absolute"
         style={{ left: area.left + (freeW - sceneW) / 2, top: sceneTop, width: sceneW, height: sceneH, transition: slide }}
         preserveAspectRatio="xMidYMid meet"
-        role="img"
+        role="group"
         aria-label={scene.title}
       >
         <SceneDefs />
-        <Scene scene={scene} t={t} tr={tr} selectedId={selectedParty} onSelect={onSelectParty} blockedAt={blockedAt} />
+        <Scene scene={scene} t={t} tr={tr} selectedId={selectedParty} onSelect={onSelectParty} />
       </svg>
 
       {/* The story */}
@@ -182,7 +183,7 @@ export function Stage({
               </span>
             ))}
           </div>
-          <p key={capIndex + (blockCaption ? '-blocked' : '')} className="lo-caption min-w-0 text-[13.5px] leading-snug text-foreground">
+          <p key={capIndex} title={caption.text} className="lo-caption min-w-0 line-clamp-2 break-all text-[13.5px] leading-snug text-foreground">
             {caption.text}
           </p>
         </div>

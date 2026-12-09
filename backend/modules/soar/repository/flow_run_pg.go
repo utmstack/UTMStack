@@ -20,17 +20,20 @@ func NewFlowRunRepository(db *gorm.DB) connectors.FlowRunRepository {
 	return &pgFlowRunRepository{db: db}
 }
 
-func (r *pgFlowRunRepository) Create(ctx context.Context, run *domain.SoarFlowRun) (*domain.SoarFlowRun, error) {
-	if run.StartedAt.IsZero() {
-		run.StartedAt = time.Now().UTC()
+// CreateWithRoots publishes the run and its starting steps to the dispatcher together.
+func (r *pgFlowRunRepository) CreateWithRoots(ctx context.Context, run *domain.SoarFlowRun, roots []domain.SoarExecution) error {
+	if len(roots) == 0 {
+		return domain.ErrFlowNotStarted
 	}
-	if run.Status == "" {
-		run.Status = domain.ExecutionStatusPending
-	}
-	if err := r.db.WithContext(ctx).Create(run).Error; err != nil {
-		return nil, err
-	}
-	return run, nil
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(run).Error; err != nil {
+			return err
+		}
+		for i := range roots {
+			roots[i].FlowRunID = &run.ID
+		}
+		return tx.Create(&roots).Error
+	})
 }
 
 func (r *pgFlowRunRepository) Get(ctx context.Context, id uuid.UUID) (*domain.SoarFlowRun, error) {

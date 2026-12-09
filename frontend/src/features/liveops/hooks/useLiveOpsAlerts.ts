@@ -1,73 +1,79 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { alertsHttpService } from '@/features/alerts/services/alerts-http.service'
 import { WINDOW_MS, type LiveOpsData, type WindowKey } from '../liveops-data'
 
-/** Batch size shared by the list sidebar and the timeline. */
 const PAGE_SIZE = 300
+const LIVE_POLL_MS = 10_000
 
-/**
- * The single fetch point for Live Operations: parent alerts inside the window,
- * batched, cumulative, polled. Everything list-shaped (sidebar, timeline) reads
- * this through the context instead of fetching on its own.
- */
-export function useLiveOpsAlerts(): LiveOpsData {
+export function useLiveOpsAlerts(follow: boolean): LiveOpsData {
   const [win, setWinState] = useState<WindowKey>('24h')
+  const [page, setPage] = useState(0)
+  const [version, setVersion] = useState(0)
   const [alerts, setAlerts] = useState<LiveOpsData['alerts']>(null)
   const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(0)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const followRef = useRef(follow)
+  followRef.current = follow
+
+  useEffect(() => {
+    let active = true
+    let inFlight = false
+    async function read(first: boolean) {
+      if (inFlight) return
+      inFlight = true
+      if (first) setLoading(true)
+      const to = new Date()
+      try {
+        const result = await alertsHttpService.list({
+          page,
+          size: PAGE_SIZE,
+          filters: [{ field: 'parentId', operator: 'IS', value: '' }],
+          to,
+          from: new Date(+to - WINDOW_MS[win]),
+        })
+        if (active && (first || followRef.current)) {
+          setAlerts(result.data)
+          setTotal(result.total)
+          setError('')
+        }
+      } catch (e) {
+        if (active) setError(e instanceof Error ? e.message : String(e))
+      } finally {
+        inFlight = false
+        if (active) setLoading(false)
+      }
+    }
+    void read(true)
+    const timer = window.setInterval(() => {
+      if (page === 0 && followRef.current) void read(false)
+    }, LIVE_POLL_MS)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [page, win, version])
 
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-
-  const filters = [{ field: 'parentId', operator: 'IS', value: '' }]
-  const from = new Date(Date.now() - WINDOW_MS[win])
-  const to = new Date()
-
-
-  const fetchAll = useCallback((silent: boolean) =>
-    alertsHttpService.list({ page, size: PAGE_SIZE, filters, from, to })
-      .then((r) => {
-        setAlerts(r.data)
-        setTotal(r.total)
-        setLoading(false)
-        if (!silent) setError('')
-      })
-      .catch((e: unknown) => {
-        setLoading(false)
-        if (!silent) setError(e instanceof Error ? e.message : String(e))
-      }), [win, page])
-
-  // One request: the single page in view. A poll or page change re-fetches it
-  // in place, so what is on screen is always exactly one batch.
-  useEffect(() => {
-    setLoading(true)
-    fetchAll(false)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [win, page])
-
   return {
     win,
-    setWin: (w:WindowKey) => {
-      setWinState(w)
-      setPage(0)
-    },
-    alerts,
-    total,
     page,
     pages,
     limit: PAGE_SIZE,
+    alerts,
+    total,
     loading,
     error,
-    goPage: (p,forceRefresh=false) => {
-      if(forceRefresh && p == page){
-        fetchAll(false)
-      }
+    setWin: (w) => {
+      setWinState(w)
+      setPage(0)
+    },
+    goPage: (p, refresh) => {
       setPage(p)
+      if (refresh) setVersion((v) => v + 1)
     },
     loadMore: () => {
-      if (loading || page >= pages - 1) return
-      setPage((p) => p + 1)
+      if (!loading && page + 1 < pages) setPage(page + 1)
     },
   }
 }

@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { templateFor, tsMs } from '../model'
 import { useLiveOpsData } from '../liveops-data'
 import { SEV_META } from '@/features/alerts/lib/alert-meta'
-import { InfiniteScrollSentinel } from '@/shared/components/ui/infinite-scroll'
 
 const sevBar = (severity: string) => (SEV_META[severity as keyof typeof SEV_META] ?? SEV_META.low).bar
 
@@ -36,7 +35,7 @@ export function LeftSidebar({
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  const { alerts, total, loading, loadMore } = useLiveOpsData()
+  const { alerts } = useLiveOpsData()
 
   const list = alerts ?? []
 
@@ -73,7 +72,7 @@ export function LeftSidebar({
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[12.5px] font-medium text-foreground">{a.name}</span>
                 <span className="block truncate font-mono text-[10.5px] text-muted-foreground">
-                  {(a.adversary?.ip ?? a.adversary?.host ?? '?')} → {a.target?.host ?? a.target?.domain ?? a.target?.ip ?? a.dataSource ?? ''}
+                  {[a.adversary?.ip || a.adversary?.host, a.target?.host || a.target?.domain || a.target?.ip].filter(Boolean).join(' · ')}
                 </span>
                 <span className="block text-[10.5px] text-muted-foreground">
                   {t(`liveOps.kb.${templateFor(a)}`)} · {ago(a['@timestamp'], t)}
@@ -82,7 +81,7 @@ export function LeftSidebar({
             </button>
           )
         })}
-        <InfiniteScrollSentinel onReach={loadMore} hasMore={list.length < total} loading={loading} />
+
       </div>
     </div>
   )

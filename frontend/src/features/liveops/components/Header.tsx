@@ -1,38 +1,29 @@
 import { Radio, AlertTriangle } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { useTranslation } from 'react-i18next'
-import { useMemo, useState,useEffect } from 'react'
+import { useState,useEffect } from 'react'
 import type { Alert } from '@/features/alerts/types/alert.types'
-import { useAdversaries } from '@/features/adversaries/hooks/use-adversaries'
-import { WINDOW_MS, useLiveOpsData } from '../liveops-data'
 
 
 /** The floating LiveOps header: brand + LIVE chip, new-alert badge and the stat pills. */
 export function Header({
   replaying,
+  following,
   newCount,
-  openCount,
   list,
   total,
   onNewAlerts,
 }: {
+  following: boolean
   replaying: boolean
   newCount: number
-  openCount: number
   list: Alert[]
   total: number
   onNewAlerts: () => void
 }) {
   const { t } = useTranslation()
-  const { win } = useLiveOpsData()
-  const adversaryFilters = useMemo(() => [
-    { field: '@timestamp', operator: 'IS_BETWEEN', value: [new Date(Date.now() - WINDOW_MS[win]).toISOString(), new Date(Date.now()).toISOString()] },
-  ], [win])
-  const { data: adversaries } = useAdversaries(adversaryFilters)
-  const attackerCount = useMemo(
-    () => adversaries? adversaries.length : 0,
-    [adversaries],
-  )
+  const attackerCount = new Set(list.map(a => a.adversary?.ip).filter(Boolean)).size
+  const openCount = list.filter(a => a.status === 'Open').length
 
   const [checked,setChecked] =useState(false)
 
@@ -45,9 +36,9 @@ export function Header({
       <div className="flex shrink-0 items-center gap-2.5">
         <Radio size={20} className="text-primary" />
         <h1 className="text-[18px] font-semibold text-foreground">{t('liveOps.header')}</h1>
-        <span className={cn('flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide', !replaying ? 'bg-red-500/15 text-red-600 dark:text-red-400' : 'bg-primary/15 text-primary')}>
-          <span className={cn('h-2 w-2 rounded-full', !replaying ? 'lo-live-dot bg-red-500' : 'bg-primary')} />
-          {replaying ? t('liveOps.replay') : t('liveOps.live')}
+        <span className={cn('flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide', following ? 'bg-red-500/15 text-red-600 dark:text-red-400' : 'bg-primary/15 text-primary')}>
+          <span className={cn('h-2 w-2 rounded-full', following ? 'lo-live-dot bg-red-500' : 'bg-primary')} />
+          {t(replaying ? 'liveOps.replay' : following ? 'liveOps.live' : 'liveOps.inspecting')}
         </span>
         {newCount > 0 && !checked && (
           <button
