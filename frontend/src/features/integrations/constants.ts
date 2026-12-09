@@ -18,6 +18,11 @@ const CATEGORY_LABELS: Record<string, string> = {
   ids: 'IDS / IPS',
   siem: 'SIEM',
   devops: 'DevOps',
+  ai: 'AI / ML',
+  cdn: 'CDN',
+  dns: 'DNS',
+  vpn: 'VPN / Remote Access',
+  saas: 'SaaS',
 }
 
 export function categoryLabel(c: string): string {

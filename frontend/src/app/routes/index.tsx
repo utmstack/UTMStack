@@ -1,3 +1,5 @@
+import { lazy, Suspense } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Routes, Route, Navigate,Outlet } from 'react-router-dom'
 import { ProtectedRoute, useAuth } from '@/features/auth'
 import { TenantsPage } from '@/features/tenants/pages/TenantsPage'
@@ -31,7 +33,6 @@ import { TriagePage } from '@/features/threat-intel/pages/TriagePage'
 import { CompliancePage } from '@/features/compliance/pages/CompliancePage'
 import { FrameworkReportPage } from '@/features/compliance/pages/FrameworkReportPage'
 import { DataSourcesPage } from '@/features/datasources/pages/DataSourcesPage'
-import { IntegrationsPage } from '@/features/integrations/pages/IntegrationsPage'
 import { AlertingRulesPage } from '@/features/alerting-rules/pages/AlertingRulesPage'
 import { ParsingFiltersPage } from '@/features/parsing-filters/pages/ParsingFiltersPage'
 import { DataProcessingPage } from '@/features/data-processing/pages/DataProcessingPage'
@@ -63,7 +64,11 @@ const AlertCountLayout = () => {
 };
 
 
+const IntegrationsPage = lazy(() => import('@/features/integrations/pages/IntegrationsPage')
+  .then(({ IntegrationsPage }) => ({ default: IntegrationsPage })))
+
 export function AppRoutes() {
+  const { t } = useTranslation()
   return (
     <Routes>
       <Route path="/auth/login" element={<LoginPage />} />
@@ -169,7 +174,11 @@ export function AppRoutes() {
 
         {/* Configure */}
         <Route path="datasources" element={<DataSourcesPage />} />
-        <Route path="integrations" element={<IntegrationsPage />} />
+        <Route path="integrations" element={
+          <Suspense fallback={<p role="status" className="p-6">{t('integrations.loading')}</p>}>
+            <IntegrationsPage />
+          </Suspense>
+        } />
         <Route path="alerting-rules" element={<AlertingRulesPage />} />
         <Route path="pipelines" element={<ParsingFiltersPage />} />
         <Route path="data-processing" element={<DataProcessingPage />} />

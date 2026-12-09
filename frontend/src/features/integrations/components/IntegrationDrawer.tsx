@@ -20,9 +20,20 @@ import { CrowdStrikeGuide } from '@/features/integrations/components/setup/cloud
 import { M365Guide, O365_GRAPH_FIELDS } from '@/features/integrations/components/setup/collector/collectors/M365Guide'
 import { SophosGuide } from '@/features/integrations/components/setup/collector/collectors/SophosGuide'
 import { CustomSetup } from '@/features/integrations/components/setup/CustomSetup'
+import { IntegrationLevelBadge } from '@/features/integrations/components/IntegrationLevelBadge'
+import { TechnologyGuide } from '@/features/integrations/components/setup/TechnologyGuide'
 import { Section } from '@/features/integrations/components/ui/Section'
 import { getIntegrationDashboardSearch } from '@/features/dashboard/utils/integration-dashboard-routing'
-import type { Integration } from '@/features/integrations/types'
+import type { Integration, TechnologyChannel } from '@/features/integrations/types'
+
+const TECHNOLOGY_DASHBOARD: Partial<Record<TechnologyChannel, string>> = {
+  aws: 'Amazon Web Services',
+  azure: 'microsoft-azure',
+  gcp: 'gcp-activity',
+  netflow: 'Network Traffic',
+  'windows-agent': 'windows',
+  'linux-agent': 'linux',
+}
 
 const isAWS = (name: string) =>
   (name ?? '').toLowerCase().replace(/\s/g, '').includes('aws')
@@ -66,9 +77,11 @@ interface IntegrationDrawerProps {
   integration: Integration
   dataTypes:string[]
   onClose: () => void
+  /** Switches the drawer to another catalog integration, by module name. */
+  onOpenIntegration?: (moduleName: string) => void
 }
 
-export function IntegrationDrawer({ integration: i, onClose,dataTypes }: IntegrationDrawerProps) {
+export function IntegrationDrawer({ integration: i, onClose, dataTypes, onOpenIntegration }: IntegrationDrawerProps) {
   const { t } = useTranslation()
   const { theme } = useThemeContext()
   const navigate = useNavigate()
@@ -101,9 +114,13 @@ export function IntegrationDrawer({ integration: i, onClose,dataTypes }: Integra
     })
   }
 
+  // A technology card shares its channel's data type, so it opens that
+  // channel's shipped dashboard; syslog and JSON input ship none.
+  const dashboardSearch = i.technology ? TECHNOLOGY_DASHBOARD[i.technology.channel] : getIntegrationDashboardSearch(i)
+
   const openDashboard = () => {
     navigate('/dashboards/list', {
-      state: { integrationDashboardSearch: getIntegrationDashboardSearch(i) },
+      state: { integrationDashboardSearch: dashboardSearch },
     })
   }
 
@@ -131,6 +148,7 @@ export function IntegrationDrawer({ integration: i, onClose,dataTypes }: Integra
                       {ingestMeta(i.ingestType).label}
                     </span>
                   )}
+                  <IntegrationLevelBadge integration={i} />
                 </div>
                 <h2 className="mt-0.5 truncate text-xl font-semibold">{i.name}</h2>
                 {i.rate ? (
@@ -152,16 +170,18 @@ export function IntegrationDrawer({ integration: i, onClose,dataTypes }: Integra
 
           { dataTypes.includes(i.dataType ?? '') && (
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="outline" onClick={openDashboard}>
-              <LayoutDashboard size={13} className="mr-1.5" />
-              {t('integrations.drawer.openDashboard')}
-            </Button>
+            {dashboardSearch && (
+              <Button size="sm" variant="outline" onClick={openDashboard}>
+                <LayoutDashboard size={13} className="mr-1.5" />
+                {t('integrations.drawer.openDashboard')}
+              </Button>
+            )}
             {i.logFilterField && (
               <input
                 value={logFilterValue}
                 onChange={(event) => setLogFilterValue(event.target.value)}
-                aria-label={i.logFilterField === 'dataSource' ? 'Log sender' : 'NetFlow exporter address'}
-                placeholder={i.logFilterField === 'dataSource' ? 'Sender (dataSource)' : 'Exporter address'}
+                aria-label={t(`integrations.drawer.logFilter.${i.logFilterField === 'dataSource' ? 'senderLabel' : 'exporterLabel'}`)}
+                placeholder={t(`integrations.drawer.logFilter.${i.logFilterField === 'dataSource' ? 'sender' : 'exporter'}`)}
                 className="h-9 min-w-40 rounded-md border border-border bg-background px-3 text-xs text-foreground"
               />
             )}
@@ -174,18 +194,23 @@ export function IntegrationDrawer({ integration: i, onClose,dataTypes }: Integra
               <ExternalLink size={13} className="mr-1.5" />
               {t('datasources.drawer.viewLogs')}
             </Button>
+            {/* A technology card shares its channel's data type, whose rules
+                are not about this product, so it offers no rules shortcut. */}
+            {!i.technology && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ml-auto"
+                onClick={() => navigate(rulesHref)}
+              >
+                <ListChecks size={13} className="mr-1.5" />
+                {t('integrations.drawer.manageRules')}
+              </Button>
+            )}
             <Button
               size="sm"
               variant="ghost"
-              className="ml-auto"
-              onClick={() => navigate(rulesHref)}
-            >
-              <ListChecks size={13} className="mr-1.5" />
-              {t('integrations.drawer.manageRules')}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
+              className={i.technology ? 'ml-auto' : undefined}
               onClick={() => navigate(filtersHref)}
             >
               <Filter size={13} className="mr-1.5" />
@@ -200,6 +225,9 @@ export function IntegrationDrawer({ integration: i, onClose,dataTypes }: Integra
             gated on being configured already — that had no way out once the
             enable switch was removed. */}
         <div className="flex-1 overflow-y-auto bg-muted/20 p-6">
+          {i.technology ? (
+            <TechnologyGuide integration={i} onOpenIntegration={onOpenIntegration} />
+          ) : (
           <>
               {isCustom(i) && <CustomSetup integration={i} />}
               {!isCustom(i) && isAgent(i) && i.guideChannel && <CollectorSetup integration={i} />}
@@ -230,6 +258,7 @@ export function IntegrationDrawer({ integration: i, onClose,dataTypes }: Integra
               {!isCustom(i) && isSophos(i) && <SophosGuide module={i} />}
               {!isCustom(i) && isCollectorGroup && !isCrowdStrike(i) && !isSophos(i) && !isAgent(i) && <CollectorSetup integration={i} />}
           </>
+          )}
         </div>
       </div>
     </div>

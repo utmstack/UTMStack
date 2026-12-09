@@ -4,6 +4,7 @@ import { AlertTriangle } from 'lucide-react'
 import { Section } from '@/features/integrations/components/ui/Section'
 import { AgentInstallSelector } from '@/features/integrations/components/setup/AgentInstallSelector'
 import { AgentUninstallSection } from '@/features/integrations/components/setup/AgentUninstallSection'
+import { WindowsEventChannelsGuide } from '@/features/integrations/components/setup/WindowsEventChannelsGuide'
 import { useConectionKey } from '@/features/integrations/hooks/useConnectionKey'
 import {
   buildAgentInstall,
@@ -117,6 +118,8 @@ export function AgentSetup({ integration: i }: AgentSetupProps) {
           <li>{t('integrations.setup.agent.after3')}</li>
         </ul>
       </Section>
+
+      {isWindows && <WindowsEventChannelsGuide />}
 
       {/* Uninstall — collapsed by default, at the very end (like the Forwarder guide). */}
       <AgentUninstallSection command={uninstallCommand} lang={lang} />
