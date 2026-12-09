@@ -2,10 +2,11 @@
 // never covers a page, drawer or dialog, and it gets shorter when the top bar has less room
 // (narrow windows, SOC-AI panel open).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Compass, Play } from 'lucide-react'
 import { X } from 'lucide-react'
-import { dismissOnboarding, startTour, useDemo } from '../services/onboarding-state'
+import { useDemo } from '../services/onboarding-state'
 
 type Size = 'full' | 'medium' | 'compact' | 'mini'
 
@@ -50,14 +51,16 @@ function sizeFor(room: number): Size {
   return 'mini'
 }
 
-export function Dock({ stepsCount }: { stepsCount: number }) {
+export function Dock({ stepsCount, setupPath }: { stepsCount: number; setupPath: string }) {
   const { t } = useTranslation()
   const demo = useDemo()
+  const navigate = useNavigate()
+  const { startTour, dismissOnboarding } = demo
   const gap = useTopbarGap()
   const ref = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   const inTour = demo.tour !== null
-  const canResume = !inTour && demo.step > 0 && demo.step < stepsCount - 1
+  const canResume = !inTour && demo.step > 0 && demo.step < stepsCount
 
   const room = gap ? gap.right - gap.left - 24 : window.innerWidth - 32
   const size = sizeFor(room)
@@ -109,7 +112,7 @@ export function Dock({ stepsCount }: { stepsCount: number }) {
       {size !== 'mini' && (
         <button
           type="button"
-          onClick={() => dismissOnboarding()}
+          onClick={() => { dismissOnboarding(); navigate(setupPath) }}
           className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           title={t('onboarding.tour.dock.ignore')}
           aria-label={t('onboarding.tour.dock.ignore')}

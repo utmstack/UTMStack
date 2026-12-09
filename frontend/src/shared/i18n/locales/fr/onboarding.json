@@ -59,8 +59,8 @@
                 "body": "SOC-AI a consulté les alertes, les incidents, les sources de données et l'automatisation avec ses propres outils, et a rédigé ce rapport d'état. Chaque chiffre provient de la console, et les boutons vous mènent directement à la bonne page."
             },
             "alertsList": {
-                "title": "Des alertes issues de 750 règles de corrélation",
-                "body": "Les règles de corrélation observent chaque événement à son arrivée. Quand l'une d'elles est déclenchée, une alerte apparaît ici avec sa technique MITRE ATT&CK, l'hôte affecté, l'attaquant et la sévérité. Les répétitions de la même attaque sont regroupées en échos au lieu d'inonder la liste."
+                "title": "Examiner une alerte",
+                "body": "Ouvrez une ligne pour consulter la gravité, la technique MITRE ATT&CK et les événements associés. Sur une nouvelle installation, les alertes intitulées « Sample Alert » proviennent du programme d’installation. Les détections de vos intégrations apparaissent dans cette même liste."
             },
             "alertsTriage": {
                 "title": "Trier par statut",
@@ -169,6 +169,22 @@
             "finish": {
                 "title": "Merci",
                 "body": "Merci d'avoir fait le tour. La console est à vous — explorez-la à votre rythme, et posez à SOC-AI toutes les questions sur vos données."
+            },
+            "firstIntegration": {
+                "title": "Connectez votre première intégration",
+                "body": "Choisissez un hôte Windows ou Linux et ouvrez son guide d’installation. Exécutez le programme d’installation sur cet hôte, puis ouvrez l’explorateur de journaux pour vérifier qu’un de ses journaux y apparaît. Vous pouvez aussi choisir une autre source dans le catalogue des intégrations."
+            },
+            "firstDashboard": {
+                "title": "Créez un tableau de bord",
+                "body": "Transformez les champs des journaux en graphiques, tableaux et compteurs. Créez un tableau de bord, puis ajoutez les indicateurs que votre équipe souhaite suivre."
+            },
+            "firstLogs": {
+                "title": "Examinez les journaux",
+                "body": "Filtrez sur dataSource pour trouver les événements d’un hôte. Les événements fournis par le programme d’installation utilisent sample-host. Après avoir connecté votre agent, sélectionnez son hôte et ouvrez un événement pour examiner les champs analysés."
+            },
+            "liveOps": {
+                "title": "Suivez une alerte en direct",
+                "body": "Suivez les alertes entrantes ou rejouez une alerte pour voir les systèmes touchés, la chronologie des événements et les actions de réponse disponibles."
             }
         },
         "ui": {
@@ -205,7 +221,8 @@
         "close": "Fermer et voir la démo",
         "badge": "Démo en ligne",
         "title": "Explorez la console UTMStack",
-        "subtitle": "La véritable console, qui tourne sur vos données réelles. Le tour ne fait que montrer et expliquer — il ne modifie rien :",        "smallScreen": "Cette console est faite pour les écrans d'ordinateur. Elle fonctionne ici, mais un portable ou un poste de travail l'affiche le mieux.",
+        "subtitle": "La véritable console, qui tourne sur vos données réelles. Le tour ne fait que montrer et expliquer — il ne modifie rien :",
+        "smallScreen": "Cette console est faite pour les écrans d'ordinateur. Elle fonctionne ici, mais un portable ou un poste de travail l'affiche le mieux.",
         "how": "Comment voulez-vous commencer ?",
         "ignore": "Ne plus afficher cela",
         "mode": {
@@ -221,5 +238,15 @@
             "auto": "Lire la démo",
             "explore": "Aller à la console"
         }
+    },
+    "firstVisit": {
+        "intro": "Découvrez comment examiner une alerte, automatiser une réponse, rechercher des journaux et créer un tableau de bord. Vous pourrez ensuite connecter votre première source de données.",
+        "close": "Accéder aux intégrations",
+        "connect": "Connecter votre première intégration",
+        "windows": "Configurer un agent Windows",
+        "linux": "Configurer un agent Linux",
+        "setupNow": "Connecter une source",
+        "skipTour": "Passer la visite",
+        "askAdmin": "Demandez à votre administrateur d’installer l’agent Windows ou Linux sur un hôte. Une fois l’agent connecté, ouvrez l’explorateur de journaux et recherchez un événement de cet hôte."
     }
 }
