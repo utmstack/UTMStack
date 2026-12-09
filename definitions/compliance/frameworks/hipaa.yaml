@@ -38,202 +38,202 @@ sections:
   name: '§164.308 Administrative safeguards'
   requirements:
   - id: 164.308(a)(1)(i)
-    name: Security management process
+    name: "Implement procedures to prevent, detect, contain and correct security violations"
     satisfiedBy: [pm-1, pm-9]
   - id: 164.308(a)(1)(ii)(A)
-    name: Risk analysis (Required)
+    name: "Assess risks and vulnerabilities to the confidentiality, integrity and availability of all ePHI held by the entity (Required)"
     satisfiedBy: [ra-2, ra-3, ra-5]
   - id: 164.308(a)(1)(ii)(B)
-    name: Risk management (Required)
+    name: "Implement measures that reduce identified risks and vulnerabilities to a reasonable and appropriate level (Required)"
     satisfiedBy: [ra-7, pm-9, ca-5]
   - id: 164.308(a)(1)(ii)(C)
-    name: Sanction policy (Required)
+    name: "Apply appropriate sanctions when workforce members violate security policies or procedures (Required)"
     satisfiedBy: [ps-8]
   - id: 164.308(a)(1)(ii)(D)
-    name: Information system activity review (Required)
+    name: "Regularly review system activity records, including audit logs, access reports and security incident reports (Required)"
     satisfiedBy: [au-6, si-4]
   - id: 164.308(a)(2)
-    name: Assigned security responsibility
+    name: "Designate the security official responsible for developing and implementing the required policies and procedures"
     satisfiedBy: [pm-2]
   - id: 164.308(a)(3)(i)
-    name: Workforce security
+    name: "Give workforce members appropriate access to ePHI and prevent unauthorized workforce access"
     satisfiedBy: [ps-1, ac-1]
   - id: 164.308(a)(3)(ii)(A)
-    name: Authorization and/or supervision (Addressable)
-    satisfiedBy: [ps-2, ps-6]
+    name: "Establish procedures to authorize or supervise staff who work with ePHI or in locations where it is accessible (Addressable)"
+    satisfiedBy: [ac-2, ps-2]
   - id: 164.308(a)(3)(ii)(B)
-    name: Workforce clearance procedure (Addressable)
+    name: "Use a clearance procedure to determine whether each workforce member's ePHI access is appropriate (Addressable)"
     satisfiedBy: [ps-3]
   - id: 164.308(a)(3)(ii)(C)
-    name: Termination procedures (Addressable)
+    name: "Terminate ePHI access when a workforce arrangement ends or a clearance decision requires removal (Addressable)"
     satisfiedBy: [ps-4, ac-2.3]
   - id: 164.308(a)(4)(i)
-    name: Information access management
+    name: "Authorize access to ePHI in a manner consistent with the applicable HIPAA Privacy Rule provisions"
     satisfiedBy: [ac-1]
   - id: 164.308(a)(4)(ii)(A)
-    name: Isolating health care clearinghouse functions (Required)
+    name: "Protect a clearinghouse's ePHI from unauthorized access by the larger organization to which it belongs (Required)"
     satisfiedBy: [sc-32]
   - id: 164.308(a)(4)(ii)(B)
-    name: Access authorization (Addressable)
-    satisfiedBy: [ac-1, ps-6]
+    name: "Establish procedures for granting access to ePHI through workstations, applications and other mechanisms (Addressable)"
+    satisfiedBy: [ac-2, ac-3]
   - id: 164.308(a)(4)(ii)(C)
-    name: Access establishment and modification (Addressable)
-    satisfiedBy: [ac-1, ac-6.7]
+    name: "Establish, document, review and modify user access rights in accordance with access authorization policies (Addressable)"
+    satisfiedBy: [ac-2, ac-6.7]
   - id: 164.308(a)(5)(i)
-    name: Security awareness and training
+    name: "Provide a security awareness and training program to the whole workforce, including management"
     satisfiedBy: [at-1, at-2, at-3]
   - id: 164.308(a)(5)(ii)(A)
-    name: Security reminders (Addressable)
+    name: "Provide periodic security reminders and updates (Addressable)"
     satisfiedBy: [at-2, si-5]
   - id: 164.308(a)(5)(ii)(B)
-    name: Protection from malicious software (Addressable)
+    name: "Establish procedures to guard against, detect and report malicious software (Addressable)"
     satisfiedBy: [si-3]
   - id: 164.308(a)(5)(ii)(C)
-    name: Log-in monitoring (Addressable)
-    satisfiedBy: [ac-7, ia-2]
+    name: "Monitor login attempts and report discrepancies (Addressable)"
+    satisfiedBy: [au-6, si-4]
   - id: 164.308(a)(5)(ii)(D)
-    name: Password management (Addressable)
+    name: "Establish procedures for creating, changing and safeguarding passwords (Addressable)"
     satisfiedBy: [ia-5.1]
   - id: 164.308(a)(6)(i)
-    name: Security incident procedures
+    name: "Implement policies and procedures for addressing security incidents"
     satisfiedBy: [ir-1, ir-8]
   - id: 164.308(a)(6)(ii)
-    name: Response and reporting (Required)
+    name: "Identify and respond to suspected or known incidents, mitigate known harmful effects where practicable, and document incidents and outcomes (Required)"
     satisfiedBy: [ir-4, ir-5, ir-6]
   - id: 164.308(a)(7)(i)
-    name: Contingency plan
+    name: "Plan for and respond to emergencies or other events that damage systems containing ePHI"
     satisfiedBy: [cp-1, cp-2]
   - id: 164.308(a)(7)(ii)(A)
-    name: Data backup plan (Required)
+    name: "Create and maintain exact, retrievable backup copies of ePHI (Required)"
     satisfiedBy: [cp-9]
   - id: 164.308(a)(7)(ii)(B)
-    name: Disaster recovery plan (Required)
+    name: "Establish disaster recovery procedures and use them as needed to restore lost data (Required)"
     satisfiedBy: [cp-2, cp-10]
   - id: 164.308(a)(7)(ii)(C)
-    name: Emergency mode operation plan (Required)
+    name: "Plan for continued critical operations and protection of ePHI during an emergency (Required)"
     satisfiedBy: [cp-2, cp-13]
   - id: 164.308(a)(7)(ii)(D)
-    name: Testing and revision procedures (Addressable)
+    name: "Periodically test and revise contingency plans (Addressable)"
     satisfiedBy: [cp-4, cp-2]
   - id: 164.308(a)(7)(ii)(E)
-    name: Applications and data criticality analysis (Addressable)
+    name: "Assess the relative criticality of applications and data when developing contingency plans (Addressable)"
     satisfiedBy: [ra-9, ra-2]
   - id: 164.308(a)(8)
-    name: Evaluation
+    name: "Evaluate technical and nontechnical safeguards periodically and in response to environmental or operational changes affecting ePHI"
     satisfiedBy: [ca-2]
   - id: 164.308(b)(1)
-    name: Business associate contracts and other arrangements
+    name: "Obtain satisfactory assurances that a business associate will safeguard ePHI before permitting it to handle the information"
     satisfiedBy: [sa-9, sr-6]
   - id: "164.308(b)(2)"
     name: "Obtain assurances from subcontractors before they handle ePHI on a business associate’s behalf"
     satisfiedBy: [sa-9, sr-3]
   - id: 164.308(b)(3)
-    name: Written contract or other arrangement (Required)
+    name: "Document the required assurances in a written contract or other arrangement meeting §164.314(a) (Required)"
     satisfiedBy: [sa-4, sa-9]
 - key: physical
   name: '§164.310 Physical safeguards'
   requirements:
   - id: 164.310(a)(1)
-    name: Facility access controls
+    name: "Limit physical access to systems and facilities while allowing properly authorized access"
     satisfiedBy: [pe-1, pe-2, pe-3]
   - id: 164.310(a)(2)(i)
-    name: Contingency operations (Addressable)
+    name: "Provide emergency facility access for data restoration and emergency-mode operations (Addressable)"
     satisfiedBy: [cp-2, pe-3]
   - id: 164.310(a)(2)(ii)
-    name: Facility security plan (Addressable)
+    name: "Protect facilities and equipment against unauthorized physical access, tampering and theft (Addressable)"
     satisfiedBy: [pe-1, pe-3, pe-6]
   - id: 164.310(a)(2)(iii)
-    name: Access control and validation procedures (Addressable)
+    name: "Validate facility access by role, control visitors, and control access to software for testing and revision (Addressable)"
     satisfiedBy: [pe-2, pe-3, pe-8, cm-5]
   - id: 164.310(a)(2)(iv)
-    name: Maintenance records (Addressable)
+    name: "Document repairs and changes to facility components that affect security (Addressable)"
     satisfiedBy: [ma-2]
   - id: 164.310(b)
-    name: Workstation use
+    name: "Specify permitted workstation functions, how they are performed and the physical conditions for workstations that access ePHI"
     satisfiedBy: [pl-4, pe-18]
   - id: 164.310(c)
-    name: Workstation security
+    name: "Apply physical safeguards so only authorized users can access workstations that handle ePHI"
     satisfiedBy: [pe-3, pe-18]
   - id: 164.310(d)(1)
-    name: Device and media controls
+    name: "Control receipt, removal and movement of hardware and electronic media containing ePHI within and across facility boundaries"
     satisfiedBy: [mp-1, mp-5, pe-16]
   - id: 164.310(d)(2)(i)
-    name: Disposal (Required)
+    name: "Establish procedures for final disposal of ePHI and the hardware or media holding it (Required)"
     satisfiedBy: [mp-6, sr-12]
   - id: 164.310(d)(2)(ii)
-    name: Media re-use (Required)
+    name: "Remove ePHI from electronic media before making it available for reuse (Required)"
     satisfiedBy: [mp-6]
   - id: 164.310(d)(2)(iii)
-    name: Accountability (Addressable)
+    name: "Track movement of hardware and electronic media and identify the responsible person (Addressable)"
     satisfiedBy: [cm-8, mp-5, pe-16]
   - id: 164.310(d)(2)(iv)
-    name: Data backup and storage (Addressable)
+    name: "When needed, create an exact, retrievable ePHI backup before moving equipment (Addressable)"
     satisfiedBy: [cp-9]
 - key: technical
   name: '§164.312 Technical safeguards'
   requirements:
   - id: 164.312(a)(1)
-    name: Access control
+    name: "Restrict system access to people and software programs authorized to access ePHI"
     satisfiedBy: [ac-3, ac-6]
   - id: 164.312(a)(2)(i)
-    name: Unique user identification (Required)
-    satisfiedBy: [ia-2, ia-4, au-3, ia-2.5]
+    name: "Assign each user a unique identifier so their identity can be tracked (Required)"
+    satisfiedBy: [ia-2, ia-4]
   - id: 164.312(a)(2)(ii)
-    name: Emergency access procedure (Required)
+    name: "Establish and use procedures to obtain necessary ePHI during an emergency (Required)"
     satisfiedBy: [cp-2]
   - id: 164.312(a)(2)(iii)
-    name: Automatic logoff (Addressable)
+    name: "Terminate electronic sessions after a predetermined period of inactivity (Addressable)"
     satisfiedBy: [ac-12]
   - id: 164.312(a)(2)(iv)
-    name: Encryption and decryption (Addressable)
+    name: "Implement a mechanism for encrypting and decrypting ePHI (Addressable)"
     satisfiedBy: [sc-13, sc-28, sc-28.1]
   - id: 164.312(b)
-    name: Audit controls
+    name: "Record and examine activity in information systems that contain or use ePHI"
     satisfiedBy: [au-2, au-12, au-6]
   - id: 164.312(c)(1)
-    name: Integrity
+    name: "Establish procedures to protect ePHI against improper alteration or destruction"
     satisfiedBy: [si-7]
   - id: 164.312(c)(2)
-    name: Mechanism to authenticate electronic protected health information (Addressable)
+    name: "Use electronic mechanisms to verify ePHI has been preserved against unauthorized alteration or destruction (Addressable)"
     satisfiedBy: [si-7]
   - id: 164.312(d)
-    name: Person or entity authentication
-    satisfiedBy: [ia-2]
+    name: "Verify the claimed identity of a person or entity seeking access to ePHI"
+    satisfiedBy: [ia-2, ia-8]
   - id: 164.312(e)(1)
-    name: Transmission security
+    name: "Guard against unauthorized access to ePHI transmitted over electronic networks"
     satisfiedBy: [sc-8, sc-8.1]
   - id: 164.312(e)(2)(i)
-    name: Integrity controls (Addressable)
+    name: "Detect improper modification of electronically transmitted ePHI through to disposal (Addressable)"
     satisfiedBy: [sc-8]
   - id: 164.312(e)(2)(ii)
-    name: Encryption (Addressable)
+    name: "Encrypt transmitted ePHI whenever the entity determines encryption is appropriate (Addressable)"
     satisfiedBy: [sc-8, sc-13, sc-8.1]
 - key: organizational
   name: '§164.314 Organizational requirements'
   requirements:
   - id: 164.314(a)(1)
-    name: Business associate contracts or other arrangements
+    name: "Ensure each business associate contract or other arrangement meets the applicable provisions of §164.314(a)(2)"
     satisfiedBy: [sa-4, sa-9]
   - id: 164.314(a)(2)(i)
-    name: Business associate contracts (Required)
+    name: "Require business associates to follow the Security Rule, bind applicable subcontractors and report security incidents, including breaches of unsecured PHI (Required)"
     satisfiedBy: [sa-4, sa-9, sr-8]
   - id: 164.314(a)(2)(ii)
-    name: Other arrangements (Required)
+    name: "When using another arrangement, ensure it meets §164.504(e)(3) (Required)"
     satisfiedBy: [ca-3, sa-9]
   - id: 164.314(a)(2)(iii)
-    name: Business associate contracts with subcontractors (Required)
+    name: "Apply the business associate contract or alternative arrangement requirements to subcontractors handling ePHI (Required)"
     satisfiedBy: [sa-9, sr-3]
   - id: 164.314(b)(1)
-    name: Requirements for group health plans
+    name: "Require safeguards for ePHI handled on behalf of the group health plan in plan documents, subject to the specified disclosure exceptions"
     satisfiedBy: [ca-3, sa-9]
   - id: 164.314(b)(2)(i)
-    name: Plan sponsor implements safeguards for the plan's ePHI (Required)
+    name: "Require the plan sponsor to safeguard plan ePHI with reasonable and appropriate administrative, physical and technical measures (Required)"
     satisfiedBy: [sa-9]
   - id: 164.314(b)(2)(ii)
     name: "Use security measures to enforce separation between the group health plan and the plan sponsor (Required)"
     satisfiedBy: [ac-5, ac-3]
   - id: 164.314(b)(2)(iii)
-    name: Plan sponsor's agents agree to security measures (Required)
+    name: "Require the sponsor to obtain agreement from each agent receiving plan ePHI to apply reasonable and appropriate security measures (Required)"
     satisfiedBy: [sa-9, sr-3]
   - id: 164.314(b)(2)(iv)
     name: Plan sponsor reports security incidents to the plan (Required)
@@ -242,17 +242,17 @@ sections:
   name: '§164.316 Policies and procedures and documentation requirements'
   requirements:
   - id: 164.316(a)
-    name: Policies and procedures
+    name: "Implement reasonable and appropriate Security Rule policies and procedures and document changes when they take effect"
     satisfiedBy: [pm-1]
   - id: 164.316(b)(1)
-    name: Documentation
+    name: "Keep written or electronic records of security policies, procedures and actions, activities or assessments requiring documentation"
     satisfiedBy: [pm-1, pl-2]
   - id: 164.316(b)(2)(i)
     name: "Retain required documentation for six years from creation or its last effective date, whichever is later (Required)"
     satisfiedBy: [si-12]
   - id: 164.316(b)(2)(ii)
-    name: Availability (Required)
+    name: "Make documentation available to the people responsible for implementing the procedures (Required)"
     satisfiedBy: [pm-1, pl-2]
   - id: 164.316(b)(2)(iii)
-    name: Updates (Required)
+    name: "Review documentation periodically and update it as needed when environmental or operational changes affect ePHI security (Required)"
     satisfiedBy: [pm-1, pl-2]
