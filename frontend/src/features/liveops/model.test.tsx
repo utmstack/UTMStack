@@ -28,13 +28,31 @@ function render(a: Alert) {
 }
 
 describe('Live Operations coverage', () => {
-  it('reads every shipped definition and can show a sparse alert for each data type', () => {
+  it('renders every shipped definition with sparse data and preserves its recorded rule fields', () => {
     let checked = 0
     for (const file of files('../definitions/rules').filter((f) => /\.ya?ml$/.test(f))) {
       for (const rule of loadAll(fs.readFileSync(file, 'utf8')).flat().filter(Boolean)) {
         for (const dataType of rule.dataTypes) {
           const a = { id: file, name: rule.name, technique: rule.technique, category: rule.category, dataType }
-          expect(fieldsByRule[dataType + '/' + rule.name], file).toBeDefined()
+          const fields = fieldsByRule[dataType + '/' + rule.name]
+          expect(fields, file).toBeDefined()
+          expect(templateFor(a), file).not.toBe('generic')
+          const vendorField = fields.find((f) => f.startsWith('log.') && !f.includes('.0.'))
+          if (vendorField) {
+            const log = vendorField
+              .split('.')
+              .slice(1)
+              .reduceRight<unknown>((value, key) => Object.fromEntries([[key, value]]), 'recorded value') as Record<
+              string,
+              unknown
+            >
+            const scene = buildScene({ ...a, lastEvent: { id: 'record', log } }, tr)
+            expect(scene.evidence, file).toContainEqual({
+              path: vendorField,
+              value: 'recorded value',
+              eventId: 'record',
+            })
+          }
           expect(render(a), file).not.toMatch(/NaN|>undefined</)
           checked++
         }
