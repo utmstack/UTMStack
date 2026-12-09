@@ -5,10 +5,9 @@
 # short wording, NO normative text (ISO copyright). Mapping to NIST SP 800-53 Rev 5 guided by NIST's OLIR crosswalk.
 key: iso-27001-2022
 name: ISO/IEC 27001:2022
-description: ISO/IEC 27001:2022 with Amendment 1:2024, ISMS requirements (clauses 4 to 10) and all 93 Annex A controls,
-  each mapped to shared NIST SP 800-53 Rev 5 controls. Reference identifiers and short titles in our own words only; the
-  normative text is ISO copyright and is not reproduced.
-source: 'ISO/IEC 27001:2022 + Amd 1:2024 (ISO copyright): identifiers only, titles paraphrased. Mapping guided by the NIST OLIR crosswalk.'
+description: >-
+  Assess the ISMS requirements in clauses 4–10. Use risk treatment and the Statement of Applicability to determine which of the 93 Annex A controls are necessary and justify exclusions. Includes Amendment 1:2024.
+source: "ISO/IEC 27001:2022 and Amd 1:2024. UTMStack summaries and supporting controls informed by NIST OLIR 155."
 sections:
 - key: cl-4
   name: 'Clause 4: Context of the organization'
@@ -17,7 +16,7 @@ sections:
     name: Internal and external issues that shape the ISMS are known, including climate change
     satisfiedBy: [pm-11, pm-28]
   - id: '4.2'
-    name: Interested parties and their security requirements are known, including climate change
+    name: "Identify interested parties, their relevant requirements and which the ISMS will address. Consider relevant climate-related requirements."
     satisfiedBy: [pm-1, pm-28]
   - id: '4.3'
     name: ISMS boundaries and scope are set and documented
@@ -84,7 +83,7 @@ sections:
   requirements:
   - id: '8.1'
     name: Operations are planned and controlled, including outsourced processes
-    satisfiedBy: [pm-9, sa-9]
+    satisfiedBy: [cm-3, pm-9, sa-9]
   - id: '8.2'
     name: Risk assessments are run at planned intervals and after major change
     satisfiedBy: [ra-3]
@@ -108,16 +107,16 @@ sections:
     satisfiedBy: [pm-1, pm-9]
   - id: '9.3.2'
     name: Management review covers the required inputs
-    satisfiedBy: [pm-6, ca-5]
+    satisfiedBy: [ra-3, pm-6, ca-5]
   - id: '9.3.3'
     name: Management review records decisions on improvement and change
-    satisfiedBy: [pm-1, pm-4]
+    satisfiedBy: [ca-5, pm-1, pm-4]
 - key: cl-10
   name: 'Clause 10: Improvement'
   requirements:
   - id: '10.1'
     name: The ISMS is improved continually
-    satisfiedBy: [pm-4]
+    satisfiedBy: [pm-1, pm-4]
   - id: '10.2'
     name: Nonconformities are corrected and their causes removed
     satisfiedBy: [ca-5, pm-4]

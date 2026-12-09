@@ -5,10 +5,9 @@
 # wording, NO normative text (AICPA copyright). Mapping to NIST SP 800-53 Rev 5 guided by AICPA's TSC-to-800-53 mapping.
 key: soc2
 name: SOC 2 — Trust Services Criteria
-description: AICPA Trust Services Criteria (2017, revised points of focus 2022), the common criteria CC1 to CC9 plus the
-  Availability, Confidentiality, Processing Integrity and Privacy criteria, each mapped to shared NIST SP 800-53 Rev 5
-  controls. Criterion ids and short titles in our own words only; the criteria text is AICPA copyright.
-source: 'AICPA 2017 Trust Services Criteria, 2022 points of focus (AICPA copyright): ids only, titles paraphrased. Mapping guided by the AICPA crosswalk.'
+description: >-
+  The common criteria apply to every SOC 2 engagement. Review the additional criteria for availability, confidentiality, processing integrity and privacy when those categories are included in the engagement.
+source: "AICPA 2017 Trust Services Criteria, revised points of focus (2022). Criterion summaries and supporting control selections by UTMStack."
 sections:
 - key: cc1
   name: CC1 Control environment
@@ -215,13 +214,13 @@ sections:
     name: Data subjects can see and get a copy of their personal data
     satisfiedBy: [pm-20, pt-5]
   - id: P5.2
-    name: Data subjects can correct their personal data
+    name: "Correct personal information, communicate relevant changes to third parties, and explain denied correction requests"
     satisfiedBy: [si-18, pm-26]
 - key: p6
   name: 'P6 Privacy: disclosure and notification'
   requirements:
   - id: P6.1
-    name: Personal data shared with third parties only with consent
+    name: "Obtain explicit consent before disclosing personal information to third parties in accordance with privacy objectives"
     satisfiedBy: [pt-4, ac-21]
   - id: P6.2
     name: Record kept of authorized disclosures
@@ -230,10 +229,10 @@ sections:
     name: Record kept of unauthorized disclosures and breaches
     satisfiedBy: [ir-5, ir-8]
   - id: P6.4
-    name: Third parties commit to the entity's privacy obligations
+    name: Obtain third-party privacy commitments, assess compliance periodically and as needed, and address exceptions
     satisfiedBy: [sa-9, sa-4]
   - id: P6.5
-    name: Third parties report unauthorized disclosures to the entity
+    name: Obtain a commitment to report actual or suspected unauthorized disclosures and notify responsible personnel
     satisfiedBy: [sa-9, sr-8]
   - id: P6.6
     name: Affected people and authorities told about breaches

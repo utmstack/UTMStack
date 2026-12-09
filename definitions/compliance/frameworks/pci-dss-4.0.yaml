@@ -1,14 +1,10 @@
-# Provenance: PCI DSS v4.0.1 (PCI Security Standards Council, June 2024, copyright) for numbering and structure
-#   only, titles paraphrased. Mapping to NIST SP 800-53 Rev 5 controls by UTMStack; review before relying on it.
-# PCI DSS v4.0.1 requirement checklist (principal requirements 1-12, Appendices A1 and A2; A3 left out).
-# PCI DSS is copyright of the PCI Security Standards Council: only official identifiers are used; every title is
-# a short paraphrase in our own words and no requirement text is reproduced. satisfiedBy = shared NIST SP 800-53 Rev 5 library.
+# PCI DSS v4.0.1 defined-approach identifiers. UTMStack summaries and evidence mappings.
 key: pci-dss-4.0
 name: PCI DSS v4.0.1
-description: Payment Card Industry Data Security Standard v4.0.1, every defined-approach requirement of the 12
-  principal requirements and Appendices A1 and A2 by its official number. Titles are our own short paraphrases;
-  the standard text is PCI SSC copyright and is not reproduced.
-source: 'PCI DSS v4.0.1 (PCI SSC copyright): numbering only, titles paraphrased. Mapping to NIST SP 800-53 Rev 5 by UTMStack.'
+description: >-
+  Defined-approach requirements 1–12, plus A1 for multi-tenant service providers and A2 for relevant card-present POS environments.
+  Designated entities can assess the additional Appendix A3 requirements in the PCI DSS supplemental validation card.
+source: "PCI SSC, PCI DSS v4.0.1 (June 2024). Superseded items 6.4.1, 8.3.10 and 10.7.1 are excluded. Summaries and supporting controls by UTMStack."
 sections:
 - key: req-1
   name: 'Requirement 1: Install and maintain network security controls'
@@ -248,7 +244,7 @@ sections:
     name: 'Periodic malware scan frequency is set by targeted risk analysis'
     satisfiedBy: [ra-3]
   - id: '5.3.3'
-    name: 'Removable media is scanned for malware when connected'
+    name: "Automatically scan removable media on connection or continuously analyse system or process behaviour when media is connected."
     satisfiedBy: [si-3, mp-7]
   - id: '5.3.4'
     name: 'Anti-malware audit logs are enabled and retained'
@@ -292,11 +288,8 @@ sections:
   - id: '6.3.3'
     name: 'Security patches are installed, critical ones within one month'
     satisfiedBy: [si-2]
-  - id: '6.4.1'
-    name: 'Public-facing web applications are protected from new threats by assessment or a web firewall'
-    satisfiedBy: [ra-5, si-4]
   - id: '6.4.2'
-    name: 'An automated solution detects and blocks attacks on public-facing web applications'
+    name: "Protect public web applications with an active, current solution that logs attacks and blocks them or alerts someone who immediately investigates."
     satisfiedBy: [sc-7, si-4]
   - id: '6.4.3'
     name: 'Scripts on payment pages are authorized, integrity-checked and inventoried'
@@ -401,13 +394,13 @@ sections:
     name: 'Identity is checked before an authentication factor is changed'
     satisfiedBy: [ia-12]
   - id: '8.3.4'
-    name: 'Failed authentication attempts are limited and lock the account'
+    name: "Lock an account after at most ten failed attempts. Keep it locked for at least 30 minutes or until the user’s identity is verified."
     satisfiedBy: [ac-7]
   - id: '8.3.5'
     name: 'First-use and reset passwords are unique and changed after first use'
     satisfiedBy: [ia-5.1]
   - id: '8.3.6'
-    name: 'Passwords meet minimum length and complexity'
+    name: "Require letters and numbers in passwords. Require at least 12 characters, or at least eight if the system cannot support 12."
     satisfiedBy: [ia-5.1]
   - id: '8.3.7'
     name: 'New passwords cannot repeat any of the last four'
@@ -418,11 +411,8 @@ sections:
   - id: '8.3.9'
     name: 'Single-factor passwords are changed every 90 days or access is analyzed dynamically'
     satisfiedBy: [ia-5.1]
-  - id: '8.3.10'
-    name: 'Service providers give customers guidance on password use'
-    satisfiedBy: [sa-5]
   - id: '8.3.10.1'
-    name: 'Service provider customer passwords are changed every 90 days or analyzed dynamically'
+    name: "For service provider customers using password-only authentication, rotate passwords at least every 90 days or dynamically determine access using real-time account security analysis."
     satisfiedBy: [ia-5.1]
   - id: '8.3.11'
     name: 'Tokens, smart cards and certificates belong to one user and are not shared'
@@ -434,7 +424,7 @@ sections:
     name: 'Multi-factor authentication protects all non-console access into the cardholder data environment'
     satisfiedBy: [ia-2.1, ia-2.2]
   - id: '8.4.3'
-    name: 'Multi-factor authentication protects all remote network access from outside'
+    name: "Require MFA for external remote network access that can reach or affect the cardholder data environment."
     satisfiedBy: [ia-2.1, ia-2.2]
   - id: '8.5.1'
     name: 'Multi-factor authentication resists replay and bypass and needs every factor'
@@ -443,7 +433,7 @@ sections:
     name: 'Interactive login with application and system accounts is controlled'
     satisfiedBy: [ac-2, ia-2]
   - id: '8.6.2'
-    name: 'Application and system account passwords are not hard-coded'
+    name: "Keep passwords for application and system accounts capable of interactive login out of scripts, configuration files and custom source code."
     satisfiedBy: [sa-11, sa-15]
   - id: '8.6.3'
     name: 'Application and system account passwords are protected, complex and rotated'
@@ -607,9 +597,6 @@ sections:
   - id: '10.6.3'
     name: 'Time synchronization settings and data are protected'
     satisfiedBy: [au-8, sc-45]
-  - id: '10.7.1'
-    name: 'Service providers detect, alert on and fix failures of critical security control systems'
-    satisfiedBy: [au-5, ca-7, si-6]
   - id: '10.7.2'
     name: 'Failures of critical security control systems are detected, alerted on and fixed promptly'
     satisfiedBy: [au-5, ca-7, si-6]

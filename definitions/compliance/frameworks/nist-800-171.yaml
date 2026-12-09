@@ -1,18 +1,18 @@
 # Provenance: NIST SP 800-171 Rev 3, May 2024 (https://doi.org/10.6028/NIST.SP.800-171r3), public domain.
 #   Mapping starts from the Source Controls listed for each requirement.
 # NIST SP 800-171 Rev 3 (May 2024): the 97 security requirements in force, official ids and titles (US government work, public domain).
-# satisfiedBy: base SP 800-53 Rev 5 controls from each requirement's "Source Controls" (enhancements mapped to their base control).
+# Use the available enhancements where they provide more specific evidence than their parent control.
 key: nist-800-171
 name: NIST SP 800-171 Rev 3
 description: Security requirements for protecting the confidentiality of Controlled Unclassified Information (CUI) in nonfederal systems and organizations. Withdrawn requirements are left out.
-source: 'NIST SP 800-171 Rev 3, May 2024 (public domain). Mapping from each requirement''s Source Controls.'
+source: 'NIST SP 800-171 Rev 3, May 2024 (public domain). Source controls and available enhancements, with supplemental UTMStack evidence mappings.'
 sections:
 - key: '03.01'
   name: Access Control
   requirements:
   - id: '03.01.01'
     name: Account Management
-    satisfiedBy: [ac-2]
+    satisfiedBy: [ac-2, ac-2.3]
   - id: '03.01.02'
     name: Access Enforcement
     satisfiedBy: [ac-3]
@@ -24,10 +24,10 @@ sections:
     satisfiedBy: [ac-5]
   - id: '03.01.05'
     name: Least Privilege
-    satisfiedBy: [ac-6]
+    satisfiedBy: [ac-6, ac-6.7, au-9.4]
   - id: '03.01.06'
     name: Least Privilege – Privileged Accounts
-    satisfiedBy: [ac-6]
+    satisfiedBy: [ac-6, ac-6.2]
   - id: '03.01.07'
     name: Least Privilege – Privileged Functions
     satisfiedBy: [ac-6]
@@ -45,7 +45,7 @@ sections:
     satisfiedBy: [ac-12]
   - id: '03.01.12'
     name: Remote Access
-    satisfiedBy: [ac-17]
+    satisfiedBy: [ac-17, ac-17.3]
   - id: '03.01.16'
     name: Wireless Access
     satisfiedBy: [ac-18, ac-18.1]
@@ -93,7 +93,7 @@ sections:
     satisfiedBy: [au-8, sc-45.1]
   - id: '03.03.08'
     name: Protection of Audit Information
-    satisfiedBy: [au-9]
+    satisfiedBy: [au-9, au-9.4]
 - key: '03.04'
   name: Configuration Management
   requirements:
@@ -117,7 +117,7 @@ sections:
     satisfiedBy: [cm-7]
   - id: '03.04.08'
     name: Authorized Software – Allow by Exception
-    satisfiedBy: [cm-7, cm-7.5]
+    satisfiedBy: [cm-7.5]
   - id: '03.04.10'
     name: System Component Inventory
     satisfiedBy: [cm-8]
@@ -207,7 +207,8 @@ sections:
     satisfiedBy: [mp-7]
   - id: '03.08.09'
     name: System Backup – Cryptographic Protection
-    satisfiedBy: [sc-13, sc-28]
+    # Backup job events alone do not establish protection of backup contents.
+    satisfiedBy: [cp-9.8]
 - key: '03.09'
   name: Personnel Security
   requirements:

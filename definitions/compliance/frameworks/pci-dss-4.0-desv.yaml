@@ -1,0 +1,81 @@
+# Supplement assessed only by entities designated for additional validation.
+key: pci-dss-4.0-desv
+name: PCI DSS v4.0.1 — Designated Entities Supplemental Validation
+description: Additional Appendix A3 validation for entities designated by a payment brand or acquirer. Assess alongside the principal PCI DSS requirements.
+source: "PCI SSC, PCI DSS v4.0.1, Appendix A3. Identifiers, UTMStack summaries and supporting control selections."
+sections:
+- key: a3.1
+  name: "A3.1 · Program oversight"
+  requirements:
+  - id: A3.1.1
+    name: "Assign executive accountability and approve a charter for the PCI DSS program"
+    satisfiedBy: [pm-1, pm-2]
+  - id: A3.1.2
+    name: "Maintain a formal program for routine compliance work, annual assessment and ongoing validation"
+    satisfiedBy: [pm-1, ca-2, ca-7]
+  - id: A3.1.3
+    name: "Assign owners for routine compliance, annual assessments and continuous validation"
+    satisfiedBy: [pm-2, ps-9]
+  - id: A3.1.4
+    name: "Refresh training for staff with assigned PCI responsibilities at least annually"
+    satisfiedBy: [at-3, at-4]
+- key: a3.2
+  name: "A3.2 · Scope and account data"
+  requirements:
+  - id: A3.2.1
+    name: "Reconfirm and document payment environment boundaries at least quarterly and after significant changes"
+    satisfiedBy: [pl-2, cm-8, cm-12]
+  - id: A3.2.2
+    name: "Assess how every system or network change affects PCI scope, update the scope and record approval"
+    satisfiedBy: [cm-3, cm-4]
+  - id: A3.2.2.1
+    name: "After each change, confirm applicable requirements on affected assets and update documentation"
+    satisfiedBy: [cm-3, ca-2]
+  - id: A3.2.3
+    name: "Formally reassess scope and control applicability when the organizational structure changes"
+    satisfiedBy: [pm-1, pl-2]
+  - id: A3.2.4
+    name: "When segmentation limits scope, test that isolation at least every six months and after segmentation changes"
+    satisfiedBy: [ca-8, sc-7]
+  - id: A3.2.5
+    name: "Locate cleartext primary account numbers at least quarterly and after significant environment or process changes"
+    satisfiedBy: [cm-12]
+  - id: A3.2.5.1
+    name: "Validate discovery across all relevant component types and file formats at least annually"
+    satisfiedBy: [cm-12, ca-2]
+  - id: A3.2.5.2
+    name: "Respond to cleartext card numbers found outside the cardholder data environment, investigate the cause and correct the exposure"
+    satisfiedBy: [ir-4, cm-12]
+  - id: A3.2.6
+    name: "Detect and prevent unauthorized movement of cleartext card numbers out of the cardholder data environment"
+    satisfiedBy: [ac-4, si-4]
+  - id: A3.2.6.1
+    name: "Investigate attempts to move cleartext card numbers through unauthorized channels and correct the underlying problems"
+    satisfiedBy: [ir-4, ir-5]
+- key: a3.3
+  name: "A3.3 · Ongoing validation"
+  requirements:
+  - id: A3.3.1
+    name: "Monitor critical security controls for failure and promptly alert and address failures"
+    satisfiedBy: [si-4, ca-7]
+  - id: A3.3.1.1
+    name: "Restore failed security controls, document the impact and root cause, and prevent recurrence"
+    satisfiedBy: [ir-4, ca-5]
+  - id: A3.3.2
+    name: "Verify at least annually that hardware and software still meet PCI requirements"
+    satisfiedBy: [cm-8, sa-22]
+  - id: A3.3.3
+    name: "Have assigned compliance personnel review routine control operation at least quarterly"
+    satisfiedBy: [ca-2, ca-7]
+- key: a3.4
+  name: "A3.4 · Access reviews"
+  requirements:
+  - id: A3.4.1
+    name: "At least every six months, verify that in-scope accounts and permissions still match authorized job duties"
+    satisfiedBy: [ac-2, ac-6.7]
+- key: a3.5
+  name: "A3.5 · Suspicious activity"
+  requirements:
+  - id: A3.5.1
+    name: "Identify anomalous activity promptly across systems, alert responsible personnel and act on alerts through incident procedures"
+    satisfiedBy: [si-4, ir-4]

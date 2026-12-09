@@ -1,0 +1,10 @@
+id: cp-9.8
+family: cp
+familyName: Contingency Planning
+name: System Backup | Cryptographic Protection
+scope: governance
+statement: Use cryptography to safeguard the confidentiality and integrity of backup information selected by the organization.
+remediation: |-
+  Identify backups containing CUI and verify that cryptographic protection covers those backups wherever they are stored.
+  Evidence to keep: backup encryption settings, key access records, and a restore test that verifies integrity.
+source: NIST SP 800-53 Rev. 5, CP-9(8). Referenced by SP 800-171 Rev. 3, requirement 03.08.09.
