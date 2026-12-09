@@ -60,6 +60,20 @@ describe('Live Operations coverage', () => {
     }
     expect(checked).toBeGreaterThan(700)
   })
+  it('retains the recorded structure of vendor fields referenced by the rule', () => {
+    const engines = [{ name: 'engine-one' }, { name: 'engine-two' }]
+    const a = {
+      id: 'a',
+      name: 'SentinelOne AI-Based Threat Hunting Alerts',
+      dataType: 'antivirus-sentinel-one',
+      lastEvent: { id: 'e', log: { engines } },
+    }
+    expect(buildScene(a, tr).evidence).toContainEqual({
+      path: 'log.engines',
+      value: JSON.stringify(engines),
+      eventId: 'e',
+    })
+  })
   it('uses lastEvent, keeps individual observed processes, and deduplicates the attached sample by id', () => {
     const e = {
       id: 'e1',

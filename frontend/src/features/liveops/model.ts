@@ -73,7 +73,7 @@ function entity(side: Side | undefined, id: string, role: Role): Party | undefin
   return { id, role, kind, name, sub, ip: side.ip, host: side.host, domain: side.domain, user: side.user }
 }
 
-function scalar(obj: unknown, path: string) {
+function recordedValue(obj: unknown, path: string) {
   let value = obj
   for (const key of path.split('.')) {
     if (!value || typeof value !== 'object' || !Object.hasOwn(value, key)) return
@@ -81,6 +81,8 @@ function scalar(obj: unknown, path: string) {
   }
   if ((typeof value === 'string' && value.trim()) || typeof value === 'number' || typeof value === 'boolean')
     return String(value)
+  // Vendor predicates can match structured fields such as SentinelOne's engine list.
+  if (value && typeof value === 'object' && Object.keys(value).length) return JSON.stringify(value)
 }
 
 export function buildScene(a: Alert, t: (k: string, o?: Record<string, unknown>) => string): Scene {
@@ -118,7 +120,7 @@ export function buildScene(a: Alert, t: (k: string, o?: Record<string, unknown>)
   }
   const evidence: Fact[] = []
   function add(obj: unknown, path: string, eventId?: string) {
-    const value = scalar(obj, path)
+    const value = recordedValue(obj, path)
     if (value && !evidence.some((f) => f.path === path && f.value === value)) evidence.push({ path, value, eventId })
   }
   const ruleFields = fieldsByRule[(a.dataType ?? '') + '/' + a.name] ?? []
@@ -173,7 +175,7 @@ export function buildScene(a: Alert, t: (k: string, o?: Record<string, unknown>)
   add(a, 'technique')
   add(a, 'category')
   const indicatorType = a.name?.match(/^Known Malicious (IP|Domain|Host) Detected$/i)?.[1].toLowerCase()
-  const indicatorValue = indicatorType && scalar(a.adversary, indicatorType)
+  const indicatorValue = indicatorType && recordedValue(a.adversary, indicatorType)
   const indicator = indicatorValue ? { path: 'adversary.' + indicatorType, value: indicatorValue } : undefined
   const captions = [{ at: 0, text: title }]
   const detail = template === 'anomaly' || indicator ? a.description : undefined
