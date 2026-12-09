@@ -8,6 +8,7 @@
     "responseCatalogError": "Impossibile caricare le opzioni di risposta",
     "lookupError": "Ricerca dell’indicatore non riuscita",
     "actorRole": "Avversario",
+    "anomalySubject": "Entità osservata",
     "targetRole": "Bersaglio",
     "eventOrigin": "Origine evento",
     "eventDestination": "Destinazione evento",

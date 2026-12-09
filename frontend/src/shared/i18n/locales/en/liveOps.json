@@ -8,6 +8,7 @@
     "responseCatalogError": "Could not load response options",
     "lookupError": "Indicator lookup failed",
     "actorRole": "Adversary",
+    "anomalySubject": "Observed subject",
     "targetRole": "Target",
     "eventOrigin": "Event origin",
     "eventDestination": "Event destination",

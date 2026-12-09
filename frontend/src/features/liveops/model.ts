@@ -146,11 +146,11 @@ export function buildScene(a: Alert, t: (k: string, o?: Record<string, unknown>)
   }
   const adversary = alertEntity(a.adversary, 'adversary', template === 'anomaly' ? 'internal' : 'attacker')
   const target = alertEntity(a.target, 'target', 'internal')
-  function eventParty(side: Side | undefined, id: string, preferred?: Party) {
+  function eventParty(side: Side | undefined, id: string, candidates: (Party | undefined)[]) {
     const p = entity(side, id, 'internal')
     if (!p) return
     const keys = ['ip', 'host', 'domain', 'user'] as const
-    const matches = [adversary, target].filter(
+    const matches = candidates.filter(
       (q): q is Party =>
         !!q &&
         !!(
@@ -166,13 +166,7 @@ export function buildScene(a: Alert, t: (k: string, o?: Record<string, unknown>)
     )
     // Keep fields supplied only by this event on its own node. Ambiguous historical
     // identities never inherit an alert role merely because they appeared first.
-    const matched = preferred
-      ? matches.includes(preferred)
-        ? preferred
-        : undefined
-      : matches.length === 1
-        ? matches[0]
-        : undefined
+    const matched = matches.length === 1 ? matches[0] : undefined
     if (matched && keys.every((k) => !p[k] || matched[k] === p[k])) return matched
     if (matched) {
       p.alertSide = matched === target ? 'target' : 'adversary'
@@ -194,8 +188,8 @@ export function buildScene(a: Alert, t: (k: string, o?: Record<string, unknown>)
     observations.push({
       event: e,
       time: e.deviceTime || e['@timestamp'] || e.timestamp,
-      origin: eventParty(e.origin, 'origin-' + i, orient ? (reversed ? target : adversary) : undefined),
-      target: eventParty(e.target, 'destination-' + i, orient ? (reversed ? adversary : target) : undefined),
+      origin: eventParty(e.origin, 'origin-' + i, orient ? [reversed ? target : adversary] : [adversary, target]),
+      target: eventParty(e.target, 'destination-' + i, orient ? [reversed ? adversary : target] : [adversary, target]),
     })
   }
   const evidence: Fact[] = []

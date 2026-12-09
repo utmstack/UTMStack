@@ -8,6 +8,7 @@
     "responseCatalogError": "Impossible de charger les réponses",
     "lookupError": "Échec de la recherche de l’indicateur",
     "actorRole": "Adversaire",
+    "anomalySubject": "Entité observée",
     "targetRole": "Cible",
     "eventOrigin": "Origine de l’événement",
     "eventDestination": "Destination de l’événement",

@@ -176,6 +176,11 @@ function Frame({ props, children, facts }: { props: SceneProps; children: React.
       {visible.map(([role, party], i) => {
         if (!party) return null
         const kind = party.host ? 'host' : party.ip ? 'ip' : party.domain ? 'domain' : 'user'
+        const field = party.hostSource ?? role + '.' + kind
+        const label =
+          scene.template === 'anomaly' && role === 'adversary' && party.role !== 'attacker'
+            ? tr('liveOps.anomalySubject')
+            : field
         return (
           <text
             key={role}
@@ -188,9 +193,9 @@ function Frame({ props, children, facts }: { props: SceneProps; children: React.
             data-identity-role={role}
           >
             <title>
-              {role} · {party.name}
+              {field} · {party.name}
             </title>
-            {party.hostSource ?? (role + '.' + kind)} · {clip(party.name, 45)}
+            {label} · {clip(party.name, 45)}
           </text>
         )
       })}

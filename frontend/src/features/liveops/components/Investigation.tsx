@@ -66,7 +66,8 @@ export function Investigation({ party, alert, onInspect }: { party: Party; alert
     ['domain', parseAlertIp(party.domain) ? undefined : party.domain],
     ['hostname', parseAlertIp(party.host) ? undefined : party.host],
   ].filter((v): v is [string, string] => !!v[1])
-  const side = party.id === 'adversary' || party.id === 'target' ? party.id : null
+  const mappedSide = party.id === 'adversary' || party.id === 'target' ? party.id : party.alertSide
+  const side = mappedSide && party.ip === alert[mappedSide]?.ip ? mappedSide : undefined
   return (
     <div className="flex flex-col items-start gap-1.5 border-t px-2 py-2 text-xs">
       {links.map(([type, value]) => (

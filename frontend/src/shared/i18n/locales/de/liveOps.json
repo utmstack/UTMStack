@@ -8,6 +8,7 @@
     "responseCatalogError": "Reaktionsoptionen konnten nicht geladen werden",
     "lookupError": "Indikatorsuche fehlgeschlagen",
     "actorRole": "Angreifer",
+    "anomalySubject": "Beobachtete Entität",
     "targetRole": "Ziel",
     "eventOrigin": "Ereignisquelle",
     "eventDestination": "Ereignisziel",

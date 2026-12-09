@@ -8,6 +8,7 @@
     "responseCatalogError": "Não foi possível carregar as respostas",
     "lookupError": "Falha ao consultar o indicador",
     "actorRole": "Adversário",
+    "anomalySubject": "Entidade observada",
     "targetRole": "Alvo",
     "eventOrigin": "Origem do evento",
     "eventDestination": "Destino do evento",

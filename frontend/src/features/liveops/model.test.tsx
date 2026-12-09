@@ -268,6 +268,9 @@ describe('Live Operations role and location evidence', () => {
     expect(s.observations[0].target).toBe(s.adversary)
     expect(s.observations[1].origin?.role).toBe('internal')
     expect(s.observations[1].origin?.host).toBeUndefined()
+    const partial = buildScene({ ...a, target: undefined, lastEvent: { origin: a.adversary, target: a.adversary } }, tr)
+    expect(partial.observations[0].origin?.role).toBe('internal')
+    expect(partial.observations[0].target?.role).toBe('attacker')
   })
   it('never assigns a machine to an event solely by account name', () => {
     const s = buildScene(

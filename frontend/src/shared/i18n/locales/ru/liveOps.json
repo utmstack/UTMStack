@@ -8,6 +8,7 @@
     "responseCatalogError": "Не удалось загрузить варианты реагирования",
     "lookupError": "Не удалось найти индикатор",
     "actorRole": "Атакующий",
+    "anomalySubject": "Наблюдаемый субъект",
     "targetRole": "Цель",
     "eventOrigin": "Источник события",
     "eventDestination": "Назначение события",
