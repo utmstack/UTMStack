@@ -2,7 +2,6 @@ import { useNavigate } from 'react-router-dom'
 import { ExternalLink, PanelRightClose, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { useTranslation } from 'react-i18next'
-import { AlertResponseButton } from '@/features/alerts/components/alert-response-button'
 import {Description} from './Description'
 import type { Alert } from '@/features/alerts/types/alert.types'
 import { Investigation } from './Investigation'
@@ -117,6 +116,7 @@ export function RightSidebar({
                       {p.flag ? `${p.flag} ` : ''}
                       {p.name}
                     </span>
+                    {(p.id === 'target' || p.alertSide === 'target' || p.role === 'attacker') && <span className="block text-[10.5px] text-muted-foreground">{t(p.role === 'attacker' ? 'liveOps.actorRole' : 'liveOps.targetRole')}</span>}
                     {p.sub && <span className="block truncate font-mono text-[10.5px] text-muted-foreground">{p.sub}</span>}
                   </span>
                 </button>
@@ -124,10 +124,6 @@ export function RightSidebar({
                 </div>
               ))}
             </div>
-          </div>
-
-          <div className="border-b border-border px-3 py-2.5">
-            <AlertResponseButton key={alert.id} alert={alert} extended onOpen={onInspect} />
           </div>
 
           <div className="px-3 py-2.5">

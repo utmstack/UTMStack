@@ -28,6 +28,7 @@ export function liveOpsRules() {
     load(id) {
       if (id !== '\0' + moduleId) return
       const fields = {}
+      const reversed = new Set()
       const visit = (dir) => {
         for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
           const file = path.join(dir, entry.name)
@@ -39,8 +40,10 @@ export function liveOpsRules() {
           for (const doc of yaml.loadAll(fs.readFileSync(file, 'utf8')).flat()) {
             if (!doc?.name) continue
             const paths = Array.from(
-              String(doc.where ?? '').matchAll(/["']((?:log|origin|target)\.[\w.]+)["']/g),
-              (m) => m[1],
+              String(doc.where ?? '').matchAll(
+                /["']((?:log|origin|target)\.[\w.]+|actionResult|action|protocol|severity|dataType|dataSource|deviceTime)(?=["']|\.#)/g,
+              ),
+              (m) => m[1].replace(/\.$/, ''),
             )
             for (const history of [...(doc.afterEvents ?? []), ...(doc.correlation ?? [])]) {
               for (const filter of history.with ?? []) {
@@ -50,13 +53,19 @@ export function liveOpsRules() {
             }
             for (const type of doc.dataTypes ?? []) {
               const key = type + '/' + doc.name
+              if (doc.adversary?.toLowerCase() === 'target') reversed.add(key)
               fields[key] = [...new Set([...(fields[key] ?? []), ...paths])]
             }
           }
         }
       }
       visit(root)
-      return 'export default ' + JSON.stringify(fields)
+      return (
+        'export const targetIsAdversary = new Set(' +
+        JSON.stringify([...reversed]) +
+        '); export default ' +
+        JSON.stringify(fields)
+      )
     },
   }
 }

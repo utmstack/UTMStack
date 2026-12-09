@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -46,7 +47,7 @@ func TestStartFlowEnqueuesAllRootsBeforeAcknowledging(t *testing.T) {
 			notified := false
 			u := NewExecutionUsecase(nil, runRepo, store, nil, nil, func() { notified = true })
 			ctx := authz.WithTenantID(context.Background(), uuid.NewString())
-			id, err := u.StartFlow(ctx, path, []byte(`{"id":"sample","dataSource":"reporter"}`), "target", "analyst", true)
+			id, err := u.StartFlow(ctx, path, []byte(`{"id":"sample","dataSource":"reporter"}`), domain.StartFlowOptions{Manual: true, Agent: "target", TriggeredBy: "analyst"})
 			if (err == nil) != tc.wantSuccess || (id != uuid.Nil) != tc.wantSuccess || notified != tc.wantSuccess || len(runRepo.roots) != tc.wantStored {
 				t.Fatalf("id %v, error %v, notified %t, roots %d", id, err, notified, len(runRepo.roots))
 			}
@@ -56,5 +57,58 @@ func TestStartFlowEnqueuesAllRootsBeforeAcknowledging(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestResponseWorkflowBindings(t *testing.T) {
+	const tenant = "9d616823-883a-426c-941c-647d4dd9160e"
+	ctx := authz.WithTenantID(context.Background(), tenant)
+	store := NewFlowStore("../../../../definitions/soar", t.TempDir())
+	if err := store.Load(); err != nil {
+		t.Fatal(err)
+	}
+	const record = `{"id":"bound","adversary":{"ip":"10.9.8.7","user":"origin-user"},"target":{"ip":"10.9.8.9","user":"destination-user"}}`
+	for _, platform := range []string{"linux", "macos", "windows"} {
+		for _, tc := range []struct{ path, field, chosen, other string }{
+			{"iocMatch-" + platform + "-host-block-ip.yaml", "adversary.ip", "10.9.8.7", "10.9.8.9"},
+			{platform + "-disable-adversary-user.yaml", "adversary.user", "origin-user", "destination-user"},
+			{platform + "-disable-target-user.yaml", "target.user", "destination-user", "origin-user"},
+		} {
+			t.Run(tc.path, func(t *testing.T) {
+				flow := store.Get(tenant, tc.path)
+				if flow == nil || flow.ResponseField() != tc.field {
+					t.Fatal("missing shipped response field")
+				}
+				runRepo := &captureEnqueue{}
+				u := NewExecutionUsecase(nil, runRepo, store, nil, nil, nil)
+				opts := domain.StartFlowOptions{Manual: true, Agent: "selected", ResponseField: tc.field}
+				_, err := u.StartFlow(ctx, tc.path, []byte(record), opts)
+				if err != nil || len(runRepo.roots) != 1 {
+					t.Fatalf("unexpected roots or error: %v", err)
+				}
+				step := runRepo.roots[0]
+				if step.Agent != "selected" || !strings.Contains(step.Command, "'"+tc.chosen+"'") || strings.Contains(step.Command, tc.other) || strings.Contains(step.Command, "$(alert.") {
+					t.Fatal("wrong field or endpoint")
+				}
+			})
+		}
+	}
+	const path = "iocMatch-linux-host-block-ip.yaml"
+	for _, tc := range []struct {
+		field, agent, record string
+		shadow               bool
+	}{
+		{"target.user", "selected", record, false}, {"adversary.ip", "", record, false}, {"adversary.ip", "selected", `{"target":{"ip":"1.1.1.1"}}`, false},
+		{"adversary.ip", "selected", `{"adversary":{"ip":"::ffff:10.1.2.3"},"target":{"ip":"10.1.2.3"}}`, false}, {"adversary.ip", "selected", record, true},
+	} {
+		if tc.shadow {
+			store.index[flowKey{tenant, path}] = &domain.StoredFlow{RelPath: path}
+		}
+		runs := &captureEnqueue{}
+		u := NewExecutionUsecase(nil, runs, store, nil, nil, nil)
+		_, err := u.StartFlow(ctx, path, []byte(tc.record), domain.StartFlowOptions{Manual: true, Agent: tc.agent, ResponseField: tc.field})
+		if !errors.Is(err, domain.ErrResponseBinding) || len(runs.roots) != 0 {
+			t.Errorf("unexpected queue result for field %s: %v", tc.field, err)
+		}
 	}
 }

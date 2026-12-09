@@ -45,3 +45,5 @@ export function missingInputs(flow: Flow, alert: Alert) {
   }
   return [...fields]
 }
+
+export type ResponseField = 'adversary.ip' | 'adversary.user' | 'target.user'

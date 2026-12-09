@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import type { Alert } from '@/features/alerts/types/alert.types'
-import fieldsByRule from 'virtual:liveops-rule-fields'
+import fieldsByRule, { targetIsAdversary } from 'virtual:liveops-rule-fields'
 import { buildScene, templateFor } from './model'
 import { SCENES } from './components/scenes'
 
@@ -37,6 +37,18 @@ describe('Live Operations coverage', () => {
           const fields = fieldsByRule[dataType + '/' + rule.name]
           expect(fields, file).toBeDefined()
           expect(templateFor(a), file).not.toBe('generic')
+          const reversed = rule.adversary?.toLowerCase() === 'target'
+          expect(targetIsAdversary.has(dataType + '/' + rule.name), file).toBe(reversed)
+          const adversary = { ip: '10.10.2.1', host: 'peer-device' }
+          const target = { ip: '10.10.2.2', host: 'affected-device' }
+          const lastEvent = {
+            id: 'trigger',
+            origin: reversed ? target : adversary,
+            target: reversed ? adversary : target,
+          }
+          const oriented = buildScene({ ...a, adversary, target, lastEvent }, tr)
+          expect(oriented.observations[0].origin, file).toBe(reversed ? oriented.target : oriented.adversary)
+          expect(oriented.observations[0].target, file).toBe(reversed ? oriented.adversary : oriented.target)
           const vendorField = fields.find((f) => f.startsWith('log.') && !f.includes('.0.'))
           if (vendorField) {
             const log = vendorField
@@ -230,4 +242,80 @@ describe('Live Operations coverage', () => {
     }
     expect(templateFor({ id: 'err', category: 'System', name: 'Circuit Breaker: Reverse Shell' })).toBe('system')
   })
+})
+
+describe('Live Operations role and location evidence', () => {
+  it('follows the shipped reversed rule on the triggering event and leaves a historical shared address ambiguous', () => {
+    const a = {
+      id: 'same',
+      name: 'Microsoft 365 Detection of a connection to a .onion domain',
+      dataType: 'o365',
+      adversary: { ip: '10.0.0.1' },
+      target: { ip: '10.0.0.1' },
+      lastEvent: {
+        id: 'trigger',
+        origin: { ip: '10.0.0.1', host: 'client' },
+        target: { ip: '10.0.0.1', host: 'peer' },
+      },
+      events: [{ id: 'old', origin: { ip: '10.0.0.1' } }],
+    }
+    const s = buildScene(a, tr)
+    expect(s.target?.host).toBe('client')
+    expect(s.adversary?.host).toBe('peer')
+    expect(s.observations[0].origin).toBe(s.target)
+    expect(s.observations[0].target).toBe(s.adversary)
+    expect(s.observations[1].origin?.role).toBe('internal')
+    expect(s.observations[1].origin?.host).toBeUndefined()
+  })
+  it('never assigns a machine to an event solely by account name', () => {
+    const s = buildScene(
+      { id: 'a', target: { host: 'target-device', user: 'shared' }, lastEvent: { origin: { user: 'shared' } } },
+      tr,
+    )
+    expect(s.observations[0].origin?.host).toBeUndefined()
+  })
+  it('connects only timed sign-in origins for the same user and splits paths crossing the date line', () => {
+    const make = (id: string, longitude: number, user?: string) => ({
+      id,
+      timestamp: '2026-12-08T10:0' + id + ':00Z',
+      origin: { user, geolocation: { latitude: 0, longitude } },
+      target: { user: 'shared-target' },
+    })
+    const a = {
+      id: 'geo',
+      name: 'Azure AD Impossible Travel Sign-In',
+      events: [make('1', 179, 'a'), make('2', 15, 'b'), make('3', -179, 'a'), make('4', 12)],
+    }
+    const doc = new DOMParser().parseFromString(render(a), 'image/svg+xml')
+    const lines = doc.querySelectorAll('[data-observation-link]')
+    expect(lines).toHaveLength(1)
+    expect(lines[0].getAttribute('d')?.match(/M/g)).toHaveLength(2)
+    expect(render({ ...a, events: [make('1', NaN)] })).toContain('liveOps.noCoordinates')
+  })
+})
+
+it('reads Azure sign-in location from the exact flattened vendor field and never combines two partial coordinate pairs', () => {
+  const location = { city: 'Oslo', geoCoordinates: { latitude: 59.9, longitude: 10.7 } }
+  for (const propertiesLocation of [location, JSON.stringify(location)]) {
+    const a = {
+      id: 'a',
+      name: 'Azure AD Impossible Travel Sign-In',
+      lastEvent: { dataType: 'azure', origin: { user: 'test' }, log: { azureKind: 'risk', propertiesLocation } },
+    }
+    expect(render(a)).toContain('log.propertiesLocation.geoCoordinates')
+    expect(render(a)).toContain('Oslo')
+    expect(render({ ...a, lastEvent: { ...a.lastEvent, log: { azureKind: 'audit', propertiesLocation } } })).toContain(
+      'liveOps.noCoordinates',
+    )
+  }
+  const sparse = {
+    id: 'a',
+    name: 'Azure AD Impossible Travel Sign-In',
+    lastEvent: {
+      dataType: 'azure',
+      origin: { geolocation: { longitude: 12 } },
+      log: { azureKind: 'signin', propertiesLocation: { geoCoordinates: { latitude: 0 } } },
+    },
+  }
+  expect(render(sparse)).toContain('liveOps.noCoordinates')
 })

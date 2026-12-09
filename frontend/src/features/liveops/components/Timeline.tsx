@@ -116,7 +116,7 @@ export function Timeline({
 
   return (
     <div className="lo-panel rounded-xl px-3 pb-2 pt-2">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="flex rounded-md border border-border p-0.5">
           {WINDOW_OPTIONS.map((o) => (
             <button key={o.key} type="button" onClick={() => setWin(o.key)} className={cn('rounded px-2 py-0.5 text-[11.5px] font-medium', o.key === win ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}>
@@ -157,7 +157,7 @@ export function Timeline({
           <div key={r} className="absolute left-0 right-0 border-t border-dashed border-border/70" style={{ top: 10 + r * 16 }} />
         ))}
         {ticks.map((t, i) => (
-          <div key={i} className="absolute top-0 h-[50px] border-l border-border/60" style={{ left: `${t.left}%` }}>
+          <div key={i} className="lo-time-tick absolute top-0 h-[50px] border-l border-border/60" style={{ left: `${t.left}%` }}>
             {t.left < 95 && <span className="absolute top-[46px] -translate-x-1/2 whitespace-nowrap text-[10px] text-muted-foreground">{t.label}</span>}
           </div>
         ))}

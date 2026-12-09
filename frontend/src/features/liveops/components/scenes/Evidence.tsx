@@ -1,6 +1,10 @@
+import type { AlertEventItem } from '@/features/alerts/types/alert.types'
 import { tsMs } from '../../model'
 import {
   Activity,
+  Ban,
+  Server,
+  UserRound,
   Archive,
   ArrowDownToLine,
   ArrowUpRight,
@@ -32,9 +36,9 @@ import { usePalette } from '../../hooks/usePalette'
 import type { Fact, Party, TemplateId } from '../../model'
 import { MachineNode } from '../MachineNode'
 import { Packet } from '../Packet'
-import { Wire } from '../Wire'
 import { easeOut, prog, type Pt } from '../geometry'
-import { landDots, proj } from './world'
+import { mapBounds, observationPath, proj } from './world'
+import land from './world-land.json'
 import type { SceneProps } from './SceneProps'
 
 const glyph = {
@@ -97,6 +101,9 @@ function Field({
 }) {
   const p = usePalette()
   const u = easeOut(prog(t, delay, delay + 450))
+  const limit = Math.floor((width - 28) / 9.2)
+  const filename = /process|image|file|path/i.test(f.path) && /[\\/]/.test(f.value)
+  const value = filename && f.value.length > limit ? '…' + f.value.slice(1 - limit) : clip(f.value, limit)
   return (
     <g opacity={u} transform={`translate(${x + 10 * (1 - u)} ${y})`}>
       <title>{[f.eventId, f.path, f.value].filter(Boolean).join(' · ')}</title>
@@ -106,7 +113,7 @@ function Field({
         {clip(f.path, Math.floor(width / 7))}
       </text>
       <text x={15} y={39} fill={p.text} fontFamily="monospace" fontSize={15}>
-        {clip(f.value, Math.floor((width - 28) / 9.2))}
+        {value}
       </text>
     </g>
   )
@@ -131,9 +138,7 @@ function EvidenceNode({ facts, props, point }: { facts: Fact[]; props: SceneProp
   const parties = new Set(facts.map((f) => f.subject).filter((q): q is Party => !!q))
   if (parties.size > 1) return null
   const subject = [...parties][0]
-  const unboundSide = facts.some((f) => !f.subject && /^(origin|target|adversary)\./.test(f.path))
-  const party = subject || (!unboundSide ? props.scene.target : undefined)
-  return <Node entity={party} point={point} props={props} />
+  return <Node entity={subject} point={point} props={props} />
 }
 
 function Frame({ props, children, facts }: { props: SceneProps; children: React.ReactNode; facts?: Fact[] }) {
@@ -153,17 +158,19 @@ function Frame({ props, children, facts }: { props: SceneProps; children: React.
     .slice(0, 2)
   return (
     <g>
-      <rect x={36} y={66} width={928} height={400} rx={20} fill={p.surfaceAlt} stroke={p.line} />
-      <svg x={44} y={74} width={912} height={315}>
+      <rect x={36} y={66} width={928} height={400} rx={15} fill={p.surface} stroke={p.line} />
+      <svg x={37} y={122} width={926} height={262}>
         <defs>
           <pattern id="lo-dots" width="20" height="20" patternUnits="userSpaceOnUse">
-            <circle cx={3} cy={3} r={1} fill={p.textMuted} opacity={0.22} />
+            <path d="M0 4V0h4" stroke={p.textFaint} strokeOpacity={0.26} fill="none" />
           </pattern>
         </defs>
+        <rect width="100%" height="100%" fill={p.surfaceAlt} />
         <rect width="100%" height="100%" fill="url(#lo-dots)" />
       </svg>
-      <Icon x={63} y={88} width={23} height={23} color={p.internal} />
-      <text x={98} y={106} fontSize={17} fontWeight={600} fill={p.text}>
+      <rect x={53} y={78} width={40} height={36} rx={8} fill={p.internal} fillOpacity={0.12} />
+      <Icon x={62} y={85} width={23} height={23} color={p.internal} />
+      <text x={105} y={102} fontSize={18} fontWeight={600} fill={p.text}>
         {tr('liveOps.kb.' + scene.template)}
       </text>
       {visible.map(([role, party], i) => {
@@ -192,13 +199,13 @@ function Frame({ props, children, facts }: { props: SceneProps; children: React.
       {footer.map((f, i) => (
         <Field
           key={f.path + i}
-          x={54 + i * 301}
+          x={54 + i * (900 / footer.length)}
           y={397}
-          width={290}
+          width={900 / footer.length - 10}
           f={f}
           color={p.internal}
           t={t}
-          delay={1200 + i * 420}
+          delay={180 + i * 180}
         />
       ))}
     </g>
@@ -211,26 +218,111 @@ function Hub({ props, x, y, size = 36 }: { props: SceneProps; x: number; y: numb
   const u = prog(props.t, 150, 1650)
   return (
     <g transform={`translate(${x} ${y})`}>
-      <circle r={size + 12} stroke={p.internal} strokeDasharray="2 7" fill="none" opacity={0.65} />
-      <circle r={size} fill={p.surface} stroke={p.internal} strokeWidth={2} />
-      <circle r={size + 7} fill="none" stroke={p.cloud} pathLength={1} strokeDasharray="1" strokeDashoffset={1 - u} />
+      <rect
+        x={-size - 5}
+        y={-size - 5}
+        width={2 * size + 10}
+        height={2 * size + 10}
+        rx={size / 2}
+        fill={p.internal}
+        fillOpacity={0.07}
+      />
+      <rect
+        x={-size}
+        y={-size}
+        width={2 * size}
+        height={2 * size}
+        rx={size / 2}
+        fill={p.surface}
+        stroke={p.internal}
+        strokeOpacity={0.5}
+      />
+      <path
+        d={`M${-size / 2} ${size}h${size}`}
+        stroke={p.internal}
+        strokeWidth={2}
+        pathLength={1}
+        strokeDasharray="1"
+        strokeDashoffset={1 - u}
+      />
       <Icon x={-size / 2} y={-size / 2} width={size} height={size} color={p.internal} strokeWidth={1.6} />
     </g>
   )
 }
 
-// One directed path per observed event. Alert roles alone do not establish network direction.
+function Endpoint({ party, path, x, sceneProps }: { party: Party; path: string; x: number; sceneProps: SceneProps }) {
+  const p = usePalette()
+  const { scene, tr, onSelect, selectedId } = sceneProps
+  const actor = party.role === 'attacker'
+  const victim = party === scene.target || party.alertSide === 'target'
+  const tone = actor ? p.attacker : victim ? p.internal : p.textSoft
+  const label = actor
+    ? 'actorRole'
+    : victim
+      ? 'targetRole'
+      : path === 'event.origin'
+        ? 'eventOrigin'
+        : 'eventDestination'
+  const Icon = party.host ? Server : party.ip || party.domain ? Globe2 : UserRound
+  const detail = [
+    ...new Set([party.ip, party.domain, party.user].filter((v): v is string => !!v && v !== party.name)),
+  ].join(' · ')
+  return (
+    <g
+      transform={`translate(${x} 176)`}
+      role="button"
+      aria-label={party.name}
+      aria-pressed={selectedId === party.id}
+      tabIndex={0}
+      data-party={party.id}
+      className="lo-endpoint"
+      onClick={() => onSelect(party)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onSelect(party)
+        }
+      }}
+    >
+      <title>{[tr('liveOps.' + label), path, party.name, detail].filter(Boolean).join(' · ')}</title>
+      <rect
+        width={258}
+        height={127}
+        rx={12}
+        fill={p.surface}
+        stroke={selectedId === party.id ? tone : p.line}
+        strokeWidth={1.5}
+      />
+      <rect x={15} y={15} width={34} height={34} rx={8} fill={tone} fillOpacity={0.12} />
+      <Icon x={22} y={22} width={20} height={20} color={tone} />
+      <text x={59} y={37} fontSize={15} fontWeight={650} fill={tone}>
+        {tr('liveOps.' + label)}
+      </text>
+      <text x={17} y={78} fill={p.text} fontSize={19} fontWeight={600} fontFamily="monospace">
+        {clip(party.name, 19)}
+      </text>
+      <text x={17} y={106} fill={p.textSoft} fontSize={14} fontFamily="monospace">
+        {clip(detail || path, 26)}
+      </text>
+      {detail && (
+        <text x={17} y={150} fontSize={13} fill={p.textMuted}>
+          {path}
+        </text>
+      )}
+    </g>
+  )
+}
+
+// Place each event's origin on the left, preserving the role assigned by the rule or feed.
 export function NetworkScene(props: SceneProps) {
-  const { scene, t } = props
+  const { scene, t, tr } = props
   const p = usePalette()
   const obs = [...scene.observations].sort((a, b) => ts(a.time) - ts(b.time))
-  const i = Math.min(obs.length - 1, Math.floor(t / (7000 / Math.max(1, obs.length))))
+  const interval = 7000 / Math.max(1, obs.length)
+  const i = Math.min(obs.length - 1, Math.floor(t / interval))
   const o = obs[i]
   const left = o ? o.origin : scene.adversary
   const right = o ? o.target : scene.target
-  const A = { x: 195, y: 209 },
-    B = { x: 795, y: 209 }
-  const u = prog(t, (i * 7000) / Math.max(1, obs.length), ((i + 1) * 7000) / Math.max(1, obs.length))
   const observedPair =
     o?.origin &&
     o?.target &&
@@ -243,9 +335,12 @@ export function NetworkScene(props: SceneProps) {
     /^(denied|failed|blocked)$/i.test(o?.event.actionResult ?? '') ||
     /^(block(ed)?|deny|denied|drop(ped)?)$/i.test(o?.event.action ?? '')
   const color = stopped ? p.warn : p.internal
-  const end = stopped ? { x: 690, y: 192 } : B
-  const bytesSent = scene.template === 'exfil' ? o?.event.origin?.bytesSent : undefined
+  const start = { x: 323, y: 238 },
+    end = { x: stopped ? 638 : 677, y: 238 }
   const protocol = [o?.event.protocol, o?.event.target?.port].filter((v) => v != null && v !== '').join(' · ')
+  const signature = scene.evidence.find((f) => f.path === 'log.alert.signature' && f.eventId === o?.event.id)
+  const detail = scene.indicator?.value || signature?.value || o?.event.action
+  const bytes = scene.template === 'exfil' ? o?.event.origin?.bytesSent : undefined
   return (
     <Frame
       props={props}
@@ -255,48 +350,41 @@ export function NetworkScene(props: SceneProps) {
           : undefined
       }
     >
-      {scene.template === 'iocMatch' && scene.indicator && (
-        <text x={495} y={345} fontSize={13} textAnchor="middle" fill={p.cloud}>
-          {scene.indicator.path}
-        </text>
-      )}
       {observedPair && (
         <>
-          <Wire a={A} b={B} tone={p.muted} t={t} bend={65} opacity={0.35} />
-          <Wire a={A} b={end} tone={color} t={t} bend={65} />
-          <Packet a={A} b={end} u={u} tone={color} bend={65} r={6} label={protocol || undefined} />
-          {stopped && u > 0.72 && (
-            <g transform={`translate(${end.x} ${end.y})`} opacity={prog(u, 0.72, 0.95)}>
-              <circle r={12} fill={p.surfaceAlt} stroke={p.warn} strokeWidth={2} />
-              <path d="M-6 6l12 -12" stroke={p.warn} strokeWidth={2} />
-            </g>
+          <path d={`M${start.x} 238H${end.x}`} stroke={color} strokeWidth={2} strokeOpacity={0.55} />
+          <Packet a={start} b={end} u={prog(t, i * interval, (i + 1) * interval)} tone={color} r={5} />
+          {stopped ? (
+            <Ban x={end.x - 9} y={229} width={18} height={18} color={color} fill={p.surface} />
+          ) : (
+            <path d="m666 232 7 6-7 6" fill="none" stroke={color} strokeWidth={2} />
           )}
         </>
       )}
-      {bytesSent != null && (
-        <text x={495} y={365} textAnchor="middle" fill={p.textSoft} fontSize={14}>
-          origin.bytesSent · {bytesSent}
+      {left && (
+        <Endpoint party={left} path={o ? 'event.origin' : 'adversary'} x={right ? 65 : 371} sceneProps={props} />
+      )}
+      {right && <Endpoint party={right} path={o ? 'event.target' : 'target'} x={left ? 677 : 371} sceneProps={props} />}
+      {left && right && <Hub props={props} x={500} y={191} size={23} />}
+      {!left && !right && (
+        <>
+          <Hub props={props} x={500} y={209} />
+          <text x={500} y={285} textAnchor="middle" fill={p.textSoft} fontSize={16}>
+            {tr('liveOps.noEndpoint')}
+          </text>
+        </>
+      )}
+      {detail && (
+        <text x={500} y={left && right ? 280 : 347} textAnchor="middle" fill={p.text} fontSize={16} fontWeight={600}>
+          <title>{detail}</title>
+          {clip(detail, left && right ? 30 : 72)}
         </text>
       )}
-      {o?.origin && (
-        <text x={A.x} y={147} textAnchor="middle" fill={p.textMuted} fontSize={14}>
-          event.origin
-        </text>
-      )}
-      {o?.target && (
-        <text x={B.x} y={147} textAnchor="middle" fill={p.textMuted} fontSize={14}>
-          event.target
-        </text>
-      )}
-      <Node entity={left} point={A} props={props} />
-      <Node entity={right} point={B} props={props} />
-      <Hub props={props} x={495} y={219} size={28} />
-      <text x={495} y={293} textAnchor="middle" fill={p.text} fontSize={16}>
-        {clip(scene.indicator?.value || o?.event.action || scene.title, 47)}
-      </text>
-      {o?.event.actionResult && (
-        <text x={495} y={320} textAnchor="middle" fill={color} fontSize={14}>
-          {o.event.actionResult}
+      {o && (protocol || o.event.actionResult || bytes != null) && (
+        <text x={500} y={left && right ? 306 : 370} textAnchor="middle" fill={color} fontSize={14}>
+          {[protocol, o.event.actionResult, bytes != null ? 'origin.bytesSent · ' + bytes : undefined]
+            .filter(Boolean)
+            .join(' · ')}
         </text>
       )}
     </Frame>
@@ -406,81 +494,139 @@ export function DetectionScene(props: SceneProps) {
   )
 }
 
+function signInLocation(event: AlertEventItem) {
+  const geo = event.origin?.geolocation
+  function valid(lat: unknown, lon: unknown) {
+    return (
+      typeof lat === 'number' &&
+      Number.isFinite(lat) &&
+      Math.abs(lat) <= 90 &&
+      typeof lon === 'number' &&
+      Number.isFinite(lon) &&
+      Math.abs(lon) <= 180
+    )
+  }
+  if (geo && valid(geo.latitude, geo.longitude))
+    return {
+      latitude: geo.latitude!,
+      longitude: geo.longitude!,
+      city: geo.city,
+      country: geo.country,
+      path: 'origin.geolocation',
+    }
+  // Azure Event Hub moves properties.location to log.propertiesLocation. The rename
+  // plugin can serialize the object as JSON text. Both coordinates must come from it.
+  const log = event.log
+  if (event.dataType !== 'azure' || (log?.azureKind !== 'signin' && log?.azureKind !== 'risk')) return
+  let location = log.propertiesLocation
+  if (typeof location === 'string') {
+    try {
+      location = JSON.parse(location)
+    } catch {
+      return
+    }
+  }
+  if (!location || typeof location !== 'object') return
+  const { geoCoordinates, city, countryOrRegion } = location as Record<string, unknown>
+  if (!geoCoordinates || typeof geoCoordinates !== 'object') return
+  const { latitude, longitude } = geoCoordinates as Record<string, unknown>
+  if (valid(latitude, longitude))
+    return {
+      latitude: latitude as number,
+      longitude: longitude as number,
+      city: typeof city === 'string' ? city : undefined,
+      country: typeof countryOrRegion === 'string' ? countryOrRegion : undefined,
+      path: 'log.propertiesLocation.geoCoordinates',
+    }
+}
+
 export function TravelScene(props: SceneProps) {
   const p = usePalette()
   const { scene, t } = props
   const points = scene.observations
     .flatMap((o) => {
-      const geo = o.event.origin?.geolocation
-      if (
-        typeof geo?.latitude !== 'number' ||
-        typeof geo.longitude !== 'number' ||
-        Math.abs(geo.latitude) > 90 ||
-        Math.abs(geo.longitude) > 180
-      )
-        return []
+      const geo = signInLocation(o.event)
+      if (!geo) return []
       return [
         {
           ...proj(geo.longitude, geo.latitude),
-          label: geo.city || geo.country || o.origin?.name || '',
-          time: o.time,
-          user: o.event.origin?.user || o.event.target?.user,
+          geo,
+          label: geo.city || geo.country || o.event.origin?.ip || '',
+          time: tsMs(o.time),
+          observed: o.time,
+          user: o.event.origin?.user,
+          party: o.origin,
+          id: o.event.id,
         },
       ]
     })
-    .sort((a, b) => ts(a.time) - ts(b.time))
+    .sort((a, b) => (Number.isFinite(a.time) ? a.time : -Infinity) - (Number.isFinite(b.time) ? b.time : -Infinity))
+  const previous = new Map<string, (typeof points)[number]>()
+  const shown = points[points.length - 1]
   return (
     <Frame props={props}>
-      {landDots().map((d, i) => (
-        <circle key={i} {...{ cx: d.x, cy: d.y }} r={2.2} fill={p.textFaint} />
-      ))}
-      {points.slice(1).map((q, i) => {
-        const prev = points[i]
-        if (!prev.user || prev.user !== q.user || !prev.time || !q.time || ts(q.time) <= ts(prev.time)) return null
-        const u = prog(t, 800 + i * 500, 2200 + i * 500)
+      <svg x={mapBounds.x} y={mapBounds.y} width={mapBounds.width} height={mapBounds.height} viewBox="0 0 360 180">
+        <rect width={360} height={180} rx={4} fill={p.surface} stroke={p.line} />
+        <path
+          d="M0 45h360M0 90h360M0 135h360M90 0v180M180 0v180M270 0v180"
+          stroke={p.line}
+          fill="none"
+          strokeWidth={0.6}
+        />
+        <path d={land} fill={p.textFaint} fillOpacity={0.75} stroke={p.textDim} strokeWidth={0.25} fillRule="evenodd" />
+      </svg>
+      {points.map((q, i) => {
+        const prev = q.user ? previous.get(q.user) : undefined
+        if (q.user && Number.isFinite(q.time)) previous.set(q.user, q)
+        const delay = 200 + (1800 * i) / points.length
         return (
-          <path
-            key={i}
-            d={`M${prev.x} ${prev.y}Q${(prev.x + q.x) / 2} ${Math.min(prev.y, q.y) - 24} ${q.x} ${q.y}`}
-            fill="none"
-            stroke={p.cloud}
-            pathLength={1}
-            strokeDasharray="1"
-            strokeDashoffset={1 - u}
-          />
+          <g key={i} opacity={easeOut(prog(t, delay, delay + 500))}>
+            {prev && q.time > prev.time && (
+              <path
+                d={observationPath(prev, q)}
+                data-observation-link=""
+                fill="none"
+                stroke={p.cloud}
+                strokeWidth={2}
+                strokeDasharray="3 4"
+              />
+            )}
+            <g
+              role={q.party ? 'button' : undefined}
+              aria-label={q.label || q.party?.name}
+              tabIndex={q.party ? 0 : undefined}
+              onClick={() => q.party && props.onSelect(q.party)}
+              onKeyDown={(e) => {
+                if (q.party && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault()
+                  props.onSelect(q.party)
+                }
+              }}
+            >
+              <title>
+                {[q.id, q.geo.path, q.geo.latitude + ', ' + q.geo.longitude, q.label, q.user, q.observed]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </title>
+              <circle cx={q.x} cy={q.y} r={10} fill={p.cloud} fillOpacity={0.24} />
+              <circle cx={q.x} cy={q.y} r={4} fill={p.cloud} stroke={p.surface} strokeWidth={1.5} />
+            </g>
+          </g>
         )
       })}
-      {points.map((q, i) => (
-        <g key={i} opacity={prog(t, 300 + i * 340, 800 + i * 340)}>
-          <title>{[q.label, q.time].filter(Boolean).join(' · ')}</title>
-          <circle cx={q.x} cy={q.y} r={8} fill={p.cloud} stroke={p.surface} strokeWidth={2} />
-          {i === points.length - 1 && (
-            <text
-              x={Math.max(150, Math.min(846, q.x))}
-              y={Math.min(373, q.y + 23)}
-              fill={p.text}
-              textAnchor="middle"
-              fontSize={15}
-            >
-              {clip(q.label, 28)}
+      <Globe2 x={594} y={166} width={28} height={28} color={p.cloud} />
+      <text x={594} y={225} fill={p.text} fontWeight={600} fontSize={18}>
+        {clip(shown?.label || (shown ? shown.geo.path : props.tr('liveOps.noCoordinates')), 34)}
+      </text>
+      {shown &&
+        [shown.geo.latitude + ', ' + shown.geo.longitude, shown.user, shown.observed, shown.geo.path]
+          .filter(Boolean)
+          .map((v, i) => (
+            <text key={i} x={594} y={252 + i * 25} fontSize={14} fontFamily="monospace" fill={p.textSoft}>
+              <title>{v}</title>
+              {clip(v!, 39)}
             </text>
-          )}
-        </g>
-      ))}
-      {!points.length && (
-        <text
-          x={500}
-          y={250}
-          fill={p.text}
-          stroke={p.bg}
-          strokeWidth={4}
-          paintOrder="stroke"
-          textAnchor="middle"
-          fontSize={18}
-        >
-          {props.tr('liveOps.noCoordinates')}
-        </text>
-      )}
+          ))}
     </Frame>
   )
 }
@@ -754,16 +900,14 @@ export function ProcessScene(props: SceneProps) {
     const data = log?.data as Record<string, unknown> | undefined
     const parent = log?.eventDataParentProcessName ?? data?.ParentProcessName ?? data?.ParentImage
     const child = log?.eventDataNewProcessName ?? data?.NewProcessName ?? data?.Image
-    return typeof parent === 'string' && parent && typeof child === 'string' && child
-      ? [{ parent, child, endpoint: o.target }]
-      : []
+    return typeof parent === 'string' && parent && typeof child === 'string' && child ? [{ parent, child }] : []
   })
   if (!pairs.length) return <ArtifactScene {...props} />
   const pair = pairs[0]
   const u = easeOut(prog(t, 700, 2100))
   return (
     <Frame props={props}>
-      <Node entity={pair.endpoint} point={{ x: 169, y: 217 }} props={props} />
+      <Hub props={props} x={175} y={222} />
       <Field
         f={{ path: props.tr('liveOps.parentProcess'), value: pair.parent }}
         x={337}

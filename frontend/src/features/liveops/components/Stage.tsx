@@ -90,7 +90,6 @@ export interface StageArea {
 export function Stage({
   alert,
   scene,
-  templateLabel,
   area,
   selectedParty,
   onSelectParty,
@@ -98,8 +97,6 @@ export function Stage({
 }: {
   alert: Alert
   scene: Scene
-  /** The template's translated label (Live Operations chrome, i18n in the page). */
-  templateLabel: string
   /** Space (px from each edge) the floating panels leave free for the scene. */
   area: StageArea
   selectedParty?: string
@@ -125,7 +122,8 @@ export function Stage({
   const capEnd = scene.captions[capIndex + 1]?.at ?? scene.duration
   const capStart = caption.at
   const capFill = Math.min(1, Math.max(0, (t - capStart) / Math.max(1, capEnd - capStart)))
-  const time = alert['@timestamp'] ? formatDateTime(tsMs(alert['@timestamp'])) : ''
+  const stamp = tsMs(alert['@timestamp'])
+  const time = Number.isFinite(stamp) ? formatDateTime(stamp) : ''
 
   // Place the title, the scene and the caption as one group inside the free space.
   const [stageRef, box] = useBox<HTMLDivElement>()
@@ -140,21 +138,20 @@ export function Stage({
   const top = area.top + Math.max(0, (freeH - groupH) * 0.42)
   const sceneTop = top + titleH + GAP
   const capTop = sceneTop + sceneH + GAP
+  const inset = area.left + (freeW - sceneW) / 2 + sceneW * 0.02
   const slide = 'left 0.35s ease, right 0.35s ease, top 0.35s ease, width 0.35s ease, height 0.35s ease'
 
   return (
     <div ref={stageRef} className="lo-stage absolute inset-0">
       {/* The alert on stage */}
-      <div ref={titleRef} className="pointer-events-none absolute flex justify-center px-4" style={{ left: area.left, right: area.right, top, transition: slide }}>
-        <div key={alert.id} className="lo-caption lo-panel flex min-w-0 max-w-full items-center gap-3 rounded-xl px-3.5 py-2">
-          <span className={cn('shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide ring-1 ring-inset', sevPill(String(alert.severity)))}>{alert.severity}</span>
-          <div className="min-w-0">
-            <div className="truncate text-[14px] font-semibold text-foreground" title={alert.name}>
-              {alert.name}
-            </div>
-            <div className="truncate text-[11.5px] text-muted-foreground">
-              {[templateLabel, alert.technique, time, alert.dataSource && tr('alerts.fields.dataSource') + ' · ' + alert.dataSource].filter(Boolean).join(' · ')}
-            </div>
+      <div ref={titleRef} className="pointer-events-none absolute" style={{ left: inset, width: Math.max(0, sceneW * 0.96), top, transition: slide }}>
+        <div className="lo-caption">
+          <div className="flex items-center gap-2.5">
+            {alert.severity && <span className={cn('shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ring-inset', sevPill(alert.severity))}>{alert.severity}</span>}
+            <h2 className="min-w-0 text-balance text-[clamp(17px,1.55vw,26px)] font-semibold leading-tight tracking-tight text-foreground">{scene.title}</h2>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            {[alert.technique, time, alert.dataSource && tr('alerts.fields.dataSource') + ' · ' + alert.dataSource].filter(Boolean).map((v,i) => <span key={i}>{v}</span>)}
           </div>
         </div>
       </div>
@@ -173,8 +170,8 @@ export function Stage({
       </svg>
 
       {/* The story */}
-      <div ref={capRef} className="pointer-events-none absolute flex justify-center px-4" style={{ left: area.left, right: area.right, top: capTop, transition: slide }}>
-        <div className="lo-panel flex max-w-[760px] items-center gap-3 rounded-xl px-4 py-2.5">
+      <div ref={capRef} className="absolute" style={{ left: inset, width: Math.max(0, sceneW * 0.96), top: capTop, transition: slide }}>
+        <div className="flex items-center gap-3">
           {/* One bar per step of the story; the current one fills as it plays. */}
           <div className="flex shrink-0 gap-1">
             {scene.captions.map((_, i) => (
@@ -187,6 +184,12 @@ export function Stage({
             {caption.text}
           </p>
         </div>
+        {freeW < 540 && <div className="lo-compact-identities">
+          {[scene.adversary, scene.target].map(p => p && <button type="button" key={p.id} onClick={() => onSelectParty(p)}>
+            <span>{p.id === 'target' ? tr('liveOps.targetRole') : p.role === 'attacker' ? tr('liveOps.actorRole') : tr('liveOps.involved')}</span>
+            <strong title={p.name}>{p.name}</strong>
+          </button>)}
+        </div>}
       </div>
     </div>
   )

@@ -1,0 +1,108 @@
+"""Native smoke tests of the shipped, single-role response commands on disposable CI hosts."""
+import os
+import platform
+import secrets
+import subprocess
+import tempfile
+from pathlib import Path
+
+import yaml
+
+if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted" or os.environ.get("CI") != "true":
+    raise SystemExit("This test provisions accounts and firewall rules on a disposable GitHub-hosted runner.")
+
+system = {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}[platform.system()]
+address = "192.0.2.174"
+users = ["lo" + secrets.token_hex(5) for _ in range(3)]
+password = secrets.token_hex(18) + "a6!D"
+
+
+def command(*args, **kwargs):
+    return subprocess.run(args, check=True, text=True, **kwargs)
+
+
+def powershell(script):
+    command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+            "$ErrorActionPreference='Stop'; " + script, env={**os.environ, "QA_PASSWORD": password})
+
+
+def response(filename, field, value):
+    flow, = yaml.safe_load((Path("definitions/soar") / filename).read_text(encoding="utf-8"))
+    root, = flow["roots"]
+    node = flow["nodes"][root]
+    token = "$(alert." + field + ")"
+    script = node["command"]
+    assert node["platform"] == system and token in script
+    script = script.replace(token, "'" + value + "'")
+    assert "$(alert." not in script
+    if system == "windows":
+        powershell(script)
+    else:
+        command("sudo", "/bin/sh", "-ec", script)
+
+
+def create_user(user):
+    if system == "windows":
+        powershell(f"New-LocalUser -Name '{user}' -Password (ConvertTo-SecureString $env:QA_PASSWORD -AsPlainText -Force) | Out-Null")
+    elif system == "macos":
+        command("sudo", "sysadminctl", "-addUser", user, "-password", password)
+    else:
+        command("sudo", "useradd", user)
+        command("sudo", "chpasswd", input=f"{user}:{password}\n")
+
+
+def check_user(user, enabled):
+    if system == "windows":
+        expected = "$true" if enabled else "$false"
+        powershell(f"if ((Get-LocalUser -Name '{user}').Enabled -ne {expected}) {{throw 'Unexpected account state'}}")
+    elif system == "macos":
+        # Use a real password authentication against the local node.
+        result = subprocess.run(["dscl", "/Local/Default", "-authonly", user, password], capture_output=True)
+        assert (result.returncode == 0) == enabled, f"Unexpected account state for {user}"
+    else:
+        record = command("sudo", "getent", "shadow", user, capture_output=True).stdout.strip().split(":")
+        assert (not record[1].startswith("!") and record[7] != "1") == enabled
+        if not enabled:
+            assert record[7] == "1" and record[1].startswith("!")
+
+
+def check_firewall():
+    if system == "macos":
+        # Provision the prerequisites declared by the playbook on this disposable VM.
+        with tempfile.TemporaryDirectory() as temp:
+            config = Path(temp, "pf.conf")
+            config.write_text(Path("/etc/pf.conf").read_text() + "\ntable <utmstack_block> persist\n"
+                              "block drop in quick from <utmstack_block> to any\n"
+                              "block drop out quick from any to <utmstack_block>\n")
+            command("sudo", "pfctl", "-f", str(config))
+            command("sudo", "pfctl", "-E")
+    for addr in [address, "2001:db8::174"]:
+        for _ in range(2):
+            response("iocMatch-" + system + "-host-block-ip.yaml", "adversary.ip", addr)
+        if system == "macos":
+            entries = command("sudo", "pfctl", "-t", "utmstack_block", "-T", "show", capture_output=True).stdout.split()
+            assert entries.count(addr) == 1
+        elif system == "windows":
+            for direction in ["Inbound", "Outbound"]:
+                powershell(f"$rule=Get-NetFirewallRule -Name 'UTMStack-Block-{addr}-{direction}';"
+                           f"if ($rule.Action -ne 'Block' -or $rule.Enabled -ne 'True' -or $rule.Direction -ne '{direction}'"
+                           f" -or (Get-NetFirewallAddressFilter -AssociatedNetFirewallRule $rule).RemoteAddress -notcontains '{addr}')"
+                           "{ throw 'Unexpected firewall rule' }")
+        else:
+            tool = "ip6tables" if ":" in addr else "iptables"
+            for chain, side in [("INPUT", "-s"), ("OUTPUT", "-d")]:
+                command("sudo", tool, "-C", chain, side, addr, "-j", "DROP")
+
+
+if __name__ == "__main__":
+    print(f"::add-mask::{password}", flush=True)
+    for user in users:
+        create_user(user)
+        check_user(user, True)
+    for index, role in enumerate(["adversary", "target"]):
+        response(f"{system}-disable-{role}-user.yaml", role + ".user", users[index])
+        for i, user in enumerate(users):
+            check_user(user, i > index)
+    print("Both role bindings disabled the selected local account. The control account stayed active.", flush=True)
+    check_firewall()
+    print("Confirmed the installed IPv4 and IPv6 blocks after repeat execution.", flush=True)

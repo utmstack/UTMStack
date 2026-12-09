@@ -1,11 +1,4 @@
 # UTMStack system SOAR flow
-#
-# Standard response for the 'iocMatch' liveops template. The relpath
-# 'iocMatch-linux-host-block-ip' is the resolver key (frontend common-response.ts matches
-# template + platform, linux preferred when the host is unknown).
-# The trigger is a placeholder on purpose: a broad condition would
-# auto-fire this on every alert, and these are destructive actions.
-#
 - name: 'Block threat IP'
   description: 'Threat feed indicator matched. Block the bad IP in both directions at the host firewall.'
   conditions:
@@ -18,6 +11,13 @@
     step_0:
         kind: executor
         executor: shell
-        command: 'iptables -I INPUT -s $(alert.adversary.ip) -j DROP ; iptables -I OUTPUT -d $(alert.adversary.ip) -j DROP'
+        command: >-
+          ip=$(alert.adversary.ip);
+          case "$ip" in *:*) fw=ip6tables ;; *) fw=iptables ;; esac;
+          for chain in INPUT OUTPUT; do
+          case "$chain" in INPUT) side=-s ;; OUTPUT) side=-d ;; esac;
+          "$fw" -w -C "$chain" "$side" "$ip" -j DROP 2>/dev/null ||
+          "$fw" -w -I "$chain" 1 "$side" "$ip" -j DROP || exit 1;
+          done
         shell: sh
-        platform: ubuntu
+        platform: linux

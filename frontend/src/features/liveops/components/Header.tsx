@@ -2,6 +2,7 @@ import { Radio, AlertTriangle } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { useTranslation } from 'react-i18next'
 import { useState,useEffect } from 'react'
+import { templateFor } from '../topics'
 import type { Alert } from '@/features/alerts/types/alert.types'
 
 
@@ -22,7 +23,7 @@ export function Header({
   onNewAlerts: () => void
 }) {
   const { t } = useTranslation()
-  const attackerCount = new Set(list.map(a => a.adversary?.ip).filter(Boolean)).size
+  const attackerCount = new Set(list.filter(a => templateFor(a) !== 'anomaly').map(a => a.adversary?.ip).filter(Boolean)).size
   const openCount = list.filter(a => a.status === 'Open').length
 
   const [checked,setChecked] =useState(false)

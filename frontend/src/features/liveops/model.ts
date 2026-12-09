@@ -1,5 +1,5 @@
 import type { Alert, AlertEventItem, Side } from '@/features/alerts/types/alert.types'
-import fieldsByRule from 'virtual:liveops-rule-fields'
+import fieldsByRule, { targetIsAdversary } from 'virtual:liveops-rule-fields'
 import { templateFor, type TemplateId } from './topics'
 export { templateFor, type TemplateId }
 
@@ -20,6 +20,7 @@ export type NodeKind =
 export interface Party {
   id: string
   role: Role
+  alertSide?: 'adversary' | 'target'
   kind: NodeKind
   name: string
   sub?: string
@@ -111,15 +112,6 @@ export function buildScene(a: Alert, t: (k: string, o?: Record<string, unknown>)
   const seen = new Set<string>()
   const observations: Observation[] = []
   const parties: Party[] = []
-  function register(p?: Party) {
-    if (!p) return
-    const existing = parties.find(
-      (q) => q.host === p.host && q.ip === p.ip && q.domain === p.domain && q.user === p.user,
-    )
-    if (existing) return existing
-    parties.push(p)
-    return p
-  }
   // The rule or feed can reverse the event sides. Keep the alert roles explicit, even on a loopback event.
   const triggerEvent =
     a.lastEvent && Object.keys(a.lastEvent).length
@@ -127,32 +119,77 @@ export function buildScene(a: Alert, t: (k: string, o?: Record<string, unknown>)
       : template === 'iocMatch' && events.length === 1
         ? events[0]
         : undefined
+  const ruleKey = (a.dataType ?? '') + '/' + a.name
+  const ruleKnown = Object.hasOwn(fieldsByRule, ruleKey)
+  const reversed = targetIsAdversary.has(ruleKey)
   function alertEntity(side: Side | undefined, id: string, role: Role) {
     let party = entity(side, id, role)
     if (party?.ip && !party.host && triggerEvent) {
-      const hosts = new Set(
-        [triggerEvent.origin, triggerEvent.target]
-          .filter((candidate) => candidate?.ip === party?.ip)
-          .map((candidate) => entity(candidate, id, role)?.host)
-          .filter((host): host is string => !!host),
+      const matchingSides = [triggerEvent.origin, triggerEvent.target].filter((q) => q?.ip === party?.ip)
+      const declared = (id === 'adversary') !== reversed ? triggerEvent.origin : triggerEvent.target
+      const candidate = ruleKnown ? declared : matchingSides.length === 1 ? matchingSides[0] : undefined
+      if (
+        candidate?.ip === party.ip &&
+        candidate.host &&
+        (!side?.user || !candidate.user || candidate.user === side.user)
       )
-      if (hosts.size === 1) party = entity({ ...side, host: [...hosts][0] }, id, role)
+        party = entity({ ...side, host: candidate.host }, id, role)
     }
     if (party) parties.push(party)
     return party
   }
   const adversary = alertEntity(a.adversary, 'adversary', template === 'anomaly' ? 'internal' : 'attacker')
   const target = alertEntity(a.target, 'target', 'internal')
+  function eventParty(side: Side | undefined, id: string, preferred?: Party) {
+    const p = entity(side, id, 'internal')
+    if (!p) return
+    const keys = ['ip', 'host', 'domain', 'user'] as const
+    const matches = [adversary, target].filter(
+      (q): q is Party =>
+        !!q &&
+        !!(
+          (p.ip && p.ip === q.ip) ||
+          (p.host && p.host === q.host) ||
+          (!p.ip &&
+            !p.host &&
+            !q.ip &&
+            !q.host &&
+            ((p.domain && p.domain === q.domain) || (p.user && p.user === q.user)))
+        ) &&
+        keys.every((k) => !p[k] || !q[k] || p[k] === q[k]),
+    )
+    // Keep fields supplied only by this event on its own node. Ambiguous historical
+    // identities never inherit an alert role merely because they appeared first.
+    const matched = preferred
+      ? matches.includes(preferred)
+        ? preferred
+        : undefined
+      : matches.length === 1
+        ? matches[0]
+        : undefined
+    if (matched && keys.every((k) => !p[k] || matched[k] === p[k])) return matched
+    if (matched) {
+      p.alertSide = matched === target ? 'target' : 'adversary'
+      p.role = matched.role
+    }
+    const existing = parties.find(
+      (q) => q !== target && q !== adversary && q.alertSide === p.alertSide && keys.every((k) => q[k] === p[k]),
+    )
+    if (existing) return existing
+    parties.push(p)
+    return p
+  }
   for (const e of events) {
     const key = e.id || JSON.stringify(e)
     if (seen.has(key)) continue
     seen.add(key)
     const i = observations.length
+    const orient = ruleKnown && e === triggerEvent
     observations.push({
       event: e,
       time: e.deviceTime || e['@timestamp'] || e.timestamp,
-      origin: register(entity(e.origin, 'origin-' + i, 'internal')),
-      target: register(entity(e.target, 'destination-' + i, 'internal')),
+      origin: eventParty(e.origin, 'origin-' + i, orient ? (reversed ? target : adversary) : undefined),
+      target: eventParty(e.target, 'destination-' + i, orient ? (reversed ? adversary : target) : undefined),
     })
   }
   const evidence: Fact[] = []
@@ -162,7 +199,7 @@ export function buildScene(a: Alert, t: (k: string, o?: Record<string, unknown>)
     if (value && !evidence.some((f) => f.path === path && f.value === value && f.subject === subject))
       evidence.push({ path, value, eventId, subject })
   }
-  const ruleFields = fieldsByRule[(a.dataType ?? '') + '/' + a.name] ?? []
+  const ruleFields = fieldsByRule[ruleKey] ?? []
   // The trace inspects only normalized fields and the fields actually tested by this rule.
   const eventFields = [
     'origin.process',
@@ -222,9 +259,10 @@ export function buildScene(a: Alert, t: (k: string, o?: Record<string, unknown>)
   add(a, 'technique')
   add(a, 'category')
   const indicatorType = a.name?.match(/^Known Malicious (IP|Domain|Host) Detected$/i)?.[1].toLowerCase()
-  const indicatorValue = indicatorType && recordedValue(a.adversary, indicatorType)
+  const indicatorValue = indicatorType && identityValue(recordedValue(a.adversary, indicatorType))
   const indicator = indicatorValue ? { path: 'adversary.' + indicatorType, value: indicatorValue } : undefined
-  const captions = [{ at: 0, text: title }]
+  const sample = observations[0]?.event
+  const captions = [{ at: 0, text: sample?.id ? t('liveOps.observedEvent') + ' · ' + sample.id : title }]
   const detail = template === 'anomaly' || indicator ? a.description : undefined
   const primary = evidence.find((f) => !['technique', 'category', 'dataSource'].includes(f.path))
   if (primary) captions.push({ at: 2000, text: primary.path + ' · ' + primary.value })

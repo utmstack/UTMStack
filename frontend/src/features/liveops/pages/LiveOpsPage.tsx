@@ -1,6 +1,6 @@
 import { useAuth } from '@/features/auth/services/auth.context'
 import { useCurrentInstanceId } from '@/shared/lib/current-instance'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useSocAi, useSocAiFocus } from '@/features/soc-ai'
@@ -8,6 +8,7 @@ import { alertFocus } from '@/features/alerts/lib/alert-focus'
 import { useAlertCount } from '@/features/alerts/hooks/use-alert-count'
 import { buildScene, type Party, tsMs } from '../model'
 import { Stage } from '../components/Stage'
+import { AlertActions } from '../components/AlertActions'
 import { Timeline } from '../components/Timeline'
 import { Header } from '../components/Header'
 import { LeftSidebar } from '../components/LeftSidebar'
@@ -27,15 +28,19 @@ const MIN_SCENE = 620
 
 /** Width and height of an element, kept up to date. */
 function useSize<T extends HTMLElement>() {
-  const ref = useRef<T>(null)
+  const [element, ref] = useState<T | null>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const ro = new ResizeObserver(([e]) => setSize({ width: e.contentRect.width, height: e.contentRect.height }))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
+  useLayoutEffect(() => {
+    if (!element) return
+    const update = () => {
+      const {width,height} = element.getBoundingClientRect()
+      setSize(previous => previous.width === width && previous.height === height ? previous : {width,height})
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [element])
   return [ref, size] as const
 }
 
@@ -166,11 +171,12 @@ function LiveOpsWall() {
   // A lone panel that would still leave too little room floats over the scene instead of pushing it.
   const roomFor = wall.width === 0 || sceneWidth(leftOpen, rightOpen) >= MIN_SCENE
   const bottom = EDGE + (timelineSize.height || 104) + 10
+  const narrow = wall.width > 0 && wall.width < MIN_SCENE
   const area = {
-    top: TOP,
+    top: narrow ? TOP + 44 : TOP,
     bottom,
-    left: leftOpen && roomFor ? EDGE + LEFT_W + EDGE : 64 + EDGE,
-    right: rightOpen && roomFor ? EDGE + rightW + EDGE : 64 + EDGE,
+    left: leftOpen && roomFor ? EDGE + LEFT_W + EDGE : narrow ? EDGE : 54,
+    right: rightOpen && roomFor ? EDGE + rightW + EDGE : narrow ? EDGE : 54,
   }
   const panelBox = { top: TOP, bottom }
 
@@ -195,7 +201,7 @@ function LiveOpsWall() {
     <LiveOpsDataContext.Provider value={ctx}>
       <div ref={wallRef} className="lo-wall @container relative h-full min-h-[560px] overflow-hidden text-foreground">
         {alert && scene ? (
-          <Stage key={`${alert.id}:${run}`} alert={alert} scene={scene} templateLabel={t(`liveOps.kb.${scene.template}`)} area={area} selectedParty={party?.id} onSelectParty={selectParty} onEnded={onSceneEnded} />
+          <Stage key={`${alert.id}:${run}`} alert={alert} scene={scene} area={area} selectedParty={party?.id} onSelectParty={selectParty} onEnded={onSceneEnded} />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">{t('liveOps.empty')}</div>
         )}
@@ -252,6 +258,7 @@ function LiveOpsWall() {
 
         {/* Timeline (floating) */}
         <div ref={timelineRef} className="absolute z-20" style={{ left: EDGE, right: EDGE, bottom: EDGE }}>
+          {scene && alert && <AlertActions key={alert.id} alert={alert} scene={scene} onInspect={inspect} />}
           <Timeline
             t={t}
             selectedId={alert?.id ?? null}
