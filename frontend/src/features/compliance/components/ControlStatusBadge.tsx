@@ -96,7 +96,9 @@ export function ControlStatusBadge({ row, size, className }: { row: ControlRow; 
   const { t } = useTranslation()
   return (
     <span className={cn('inline-flex items-center gap-1', className)}>
-      <StatusPill status={row.status} size={size} />
+      {row.status === 'OUT_OF_SCOPE' && row.engineStatus === 'OUT_OF_SCOPE' && !isOverridden(row)
+        ? <span className="rounded-full bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground">{t('compliance.work.manualReview')}</span>
+        : <StatusPill status={row.status} size={size} />}
       {isOverridden(row) && (
         <span
           title={t('compliance.work.setByPerson', { status: t(`compliance.status.${row.engineStatus}`) })}
@@ -124,13 +126,13 @@ export function StatusBar({ summary, className }: { summary: ReportSummary; clas
   const { t } = useTranslation()
   const total = summary.total || 0
   return (
-    <div className={cn('flex h-2 w-full overflow-hidden rounded-full bg-muted', className)}>
+    <span className={cn('flex h-2 w-full overflow-hidden rounded-full bg-muted', className)}>
       {total > 0 &&
         BAR_ORDER.map(({ key, status }) => {
           const n = summary[key] as number
           if (!n) return null
           return (
-            <div
+            <span
               key={key}
               title={`${t(`compliance.status.${status}`)}: ${n}`}
               className={STATUS_STYLE[status].bar}
@@ -138,7 +140,7 @@ export function StatusBar({ summary, className }: { summary: ReportSummary; clas
             />
           )
         })}
-    </div>
+    </span>
   )
 }
 

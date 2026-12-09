@@ -1,222 +1,157 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Bot, ChevronRight, ChevronsDownUp, ChevronsUpDown, MessageSquareText, Paperclip, Search, UserRound } from 'lucide-react'
+import { Bot, ChevronRight, ExternalLink, MessageSquareText, Paperclip, Search, UserRound } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { Input } from '@/shared/components/ui/input'
-import { isManual, type ComplianceStatus, type ControlRow, type Report } from '../types/compliance.types'
+import {
+  COMPLIANCE_STATUSES, isManual, type ComplianceStatus, type Control, type ControlRow,
+  type Framework, type Report, type ReportRequirement, type ReportSummary,
+} from '../types/compliance.types'
+import { FormattedRemediation, FormattedStatement } from '../lib/control-text'
+import { frameworkSource } from '../lib/framework-source'
 import { ControlStatusBadge, scoreTone, StatusBar, StatusPill } from './ControlStatusBadge'
-import { EMPTY_SUMMARY } from './ReportView'
 
-type StatusFilter = 'all' | 'COMPLIANT' | 'NON_COMPLIANT' | 'AT_RISK' | 'open'
+type Item = Omit<ReportRequirement, 'status'> & { status?: ComplianceStatus }
+type Section = { key?: string; name: string; requirements?: Item[]; summary?: ReportSummary }
 
-/** Statuses grouped under "Not decided" in the filter. */
-const OPEN: ReadonlySet<ComplianceStatus> = new Set<ComplianceStatus>(['PENDING', 'OUT_OF_SCOPE', 'NOT_COVERED', 'NOT_EVALUATED'])
-
-/**
- * The framework in its own words: sections, the requirements in each, and the
- * controls that answer every requirement. A requirement's status is derived
- * from its controls, so the controls are where the work is done; opening one
- * hands the visible list to the panel as its queue.
- */
-export function RequirementsView({
-  report,
-  selectedId,
-  focusSection,
-  onOpenControl,
-}: {
-  report: Report
+export function RequirementsView({ report, framework, library, selectedId, focusSection, onOpenControl }: {
+  report?: Report
+  framework: Framework | null
+  library: Map<string, Control>
   selectedId?: string
-  /** Section to open and scroll to, set from the overview. */
   focusSection?: string
-  onOpenControl: (row: ControlRow, queue: ControlRow[]) => void
+  onOpenControl?: (row: ControlRow, queue: ControlRow[]) => void
 }) {
   const { t } = useTranslation()
   const [search, setSearch] = useState('')
-  const [filter, setFilter] = useState<StatusFilter>('all')
-  const [openSections, setOpenSections] = useState<Set<string>>(() => new Set(focusSection ? [focusSection] : []))
-  const [openReqs, setOpenReqs] = useState<Set<string>>(new Set())
-  const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({})
-
-  const byId = useMemo(() => new Map((report.controls ?? []).map((c) => [c.controlId, c])), [report])
-
-  const sections = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return (report.sections ?? []).map((sec, i) => {
-      const key = sec.key || sec.name || String(i)
-      const reqs = (sec.requirements ?? []).filter((r) => {
-        if (filter === 'open' ? !OPEN.has(r.status) : filter !== 'all' && r.status !== filter) return false
-        if (!q) return true
-        if ((r.id + ' ' + r.name).toLowerCase().includes(q)) return true
-        return (r.controlIds ?? []).some((cid) => {
-          const c = byId.get(cid)
-          return cid.toLowerCase().includes(q) || (c?.name ?? '').toLowerCase().includes(q)
-        })
-      })
-      return { key, sec, reqs }
+  const [status, setStatus] = useState<ComplianceStatus | ''>('')
+  const [level, setLevel] = useState('')
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const [openReqs, setOpenReqs] = useState<Record<string, boolean>>({})
+  const sectionRefs = useRef(new Map<string, HTMLElement>())
+  const systemKey = framework?.system ? framework.key : undefined
+  const byId = useMemo(() => new Map(report?.controls?.map((c) => [c.controlId, c])), [report])
+  const sections = useMemo<Section[]>(() => report ? report.sections ?? [] : (framework?.sections ?? []).map((s) => ({
+    ...s, requirements: s.requirements?.map((r) => ({ id: r.id, name: r.name, controlIds: r.satisfiedBy ?? [] })),
+  })), [report, framework])
+  const q = search.trim().toLowerCase()
+  const filtered = Boolean(q || status || level)
+  const visible = useMemo(() => sections.map((s, i) => {
+    const items = (s.requirements ?? []).filter((r) => {
+      if ((status && r.status !== status) || (level && !r.id.includes('.L' + level + '-'))) return false
+      if (!q || [s.name, r.id, r.name].some((v) => v.toLowerCase().includes(q))) return true
+      return (r.controlIds ?? []).some((id) =>
+        [id, byId.get(id)?.name ?? library.get(id)?.name ?? ''].some((v) => v.toLowerCase().includes(q)))
     })
-  }, [report, search, filter, byId])
-
-  const filtering = search.trim() !== '' || filter !== 'all'
-  const visibleCount = sections.reduce((n, s) => n + s.reqs.length, 0)
+    return { key: s.key || s.name || String(i), section: s, items }
+  }).filter((s) => s.items.length), [sections, status, level, q, byId, library])
+  const queue = useMemo(() => {
+    const ids = new Set(visible.flatMap((s) => s.items.flatMap((r) => r.controlIds ?? [])))
+    return Array.from(ids).map((id) => byId.get(id)).filter((r): r is ControlRow => Boolean(r))
+  }, [visible, byId])
 
   useEffect(() => {
     if (!focusSection) return
-    setOpenSections((prev) => new Set(prev).add(focusSection))
-    requestAnimationFrame(() => sectionRefs.current[focusSection]?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+    setExpanded((prev) => ({ ...prev, [focusSection]: true }))
+    sectionRefs.current.get(focusSection)?.scrollIntoView({ block: 'nearest' })
   }, [focusSection])
-
-  /** Every control in the visible list, once, in reading order: the panel's queue. */
-  const queue = useMemo(() => {
-    const seen = new Set<string>()
-    const out: ControlRow[] = []
-    for (const s of sections)
-      for (const r of s.reqs)
-        for (const cid of r.controlIds ?? []) {
-          const c = byId.get(cid)
-          if (c && !seen.has(cid)) {
-            seen.add(cid)
-            out.push(c)
-          }
-        }
-    return out
-  }, [sections, byId])
-
-  const toggle = (set: Set<string>, key: string) => {
-    const next = new Set(set)
-    if (next.has(key)) next.delete(key)
-    else next.add(key)
-    return next
-  }
-
-  const allOpen = sections.every((s) => openSections.has(s.key))
-  const filters: { id: StatusFilter; label: string }[] = [
-    { id: 'all', label: t('compliance.req.filterAll') },
-    { id: 'NON_COMPLIANT', label: t('compliance.status.NON_COMPLIANT') },
-    { id: 'AT_RISK', label: t('compliance.status.AT_RISK') },
-    { id: 'COMPLIANT', label: t('compliance.status.COMPLIANT') },
-    { id: 'open', label: t('compliance.req.filterOpen') },
-  ]
+  const isOpen = (key: string) => expanded[key] ?? filtered
+  const allOpen = visible.length > 0 && visible.every((s) => isOpen(s.key))
+  const selectClass = 'h-9 max-w-full rounded-md border border-border bg-background px-2 text-xs'
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 flex-wrap items-center gap-2 pb-3">
-        <div className="relative">
-          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('compliance.req.search')}
-            className="w-[260px] pl-8"
-          />
+        <div className="relative min-w-0 flex-1 sm:max-w-sm">
+          <Search size={15} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input value={search} aria-label={t('compliance.req.search')} placeholder={t('compliance.req.search')}
+            className="pl-8" onChange={(e) => { setSearch(e.target.value); setExpanded({}); setOpenReqs({}) }} />
         </div>
-        <div className="inline-flex flex-wrap rounded-lg border border-border p-0.5">
-          {filters.map((f) => (
-            <button
-              key={f.id}
-              onClick={() => setFilter(f.id)}
-              className={cn(
-                'rounded-md px-3 py-1.5 text-xs transition-colors',
-                filter === f.id ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-        <button
-          onClick={() => setOpenSections(allOpen ? new Set() : new Set(sections.map((s) => s.key)))}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-        >
-          {allOpen ? <ChevronsDownUp size={14} /> : <ChevronsUpDown size={14} />}
-          {allOpen ? t('compliance.req.collapseAll') : t('compliance.req.expandAll')}
-        </button>
+        {systemKey === 'cmmc-2.0' && (
+          <select aria-label={t('compliance.req.levels')} className={selectClass} value={level}
+            onChange={(e) => { setLevel(e.target.value); setExpanded({}) }}>
+            <option value="">{t('compliance.req.levels')}</option>
+            {[1, 2, 3].map((n) => <option key={n} value={n}>{t('compliance.req.level', { n })}</option>)}
+          </select>
+        )}
+        {report && (
+          <select aria-label={t('compliance.req.statuses')} className={selectClass} value={status}
+            onChange={(e) => { setStatus(e.target.value as ComplianceStatus | ''); setExpanded({}) }}>
+            <option value="">{t('compliance.req.statuses')}</option>
+            {COMPLIANCE_STATUSES.map((s) => <option key={s} value={s}>{t(`compliance.status.${s}`)}</option>)}
+          </select>
+        )}
+        {visible.length > 0 && <button type="button" className="ml-auto rounded-md px-2 py-2 text-xs text-primary hover:underline"
+          onClick={() => setExpanded(Object.fromEntries(visible.map((s) => [s.key, !allOpen])))}>
+          {t(allOpen ? 'compliance.req.collapseAll' : 'compliance.req.expandAll')}
+        </button>}
       </div>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pb-2 pr-1">
-        {visibleCount === 0 && <div className="py-16 text-center text-sm text-muted-foreground">{t('compliance.req.none')}</div>}
-        {sections.map(({ key, sec, reqs }) => {
-          if (filtering && reqs.length === 0) return null
-          const open = filtering || openSections.has(key)
-          const ss = sec.summary ?? EMPTY_SUMMARY
+        {visible.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">{t('compliance.req.none')}</p>}
+        {visible.map(({ key, section, items }) => {
+          const open = isOpen(key)
+          const ss = section.summary
           return (
-            <div
-              key={key}
-              ref={(el) => {
-                sectionRefs.current[key] = el
-              }}
-              className="scroll-mt-2 overflow-hidden rounded-xl border border-border bg-card"
-            >
-              <button
-                onClick={() => setOpenSections((s) => toggle(s, key))}
-                className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40"
-              >
+            <section key={key} ref={(el) => { if (el) sectionRefs.current.set(key, el); else sectionRefs.current.delete(key) }}
+              className="overflow-hidden rounded-xl border border-border bg-card">
+              <button type="button" aria-expanded={open} onClick={() => setExpanded((prev) => ({ ...prev, [key]: !open }))}
+                className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/40">
                 <ChevronRight size={16} className={cn('shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
-                <div className="min-w-0 flex-1">
-                  <div className="text-[13px] font-semibold leading-snug">{sec.name}</div>
-                  <div className="mt-1.5 flex items-center gap-3">
-                    <StatusBar summary={ss} className="h-1.5 max-w-[220px]" />
-                    <span className="shrink-0 text-[11px] text-muted-foreground">
-                      {t('compliance.overview.sectionCounts', { met: ss.compliant, total: ss.total })}
-                    </span>
-                  </div>
-                </div>
-                {ss.evaluated > 0 ? (
-                  <span className={cn('shrink-0 text-sm font-semibold tabular-nums', scoreTone(ss.compliantPct))}>{ss.compliantPct}%</span>
-                ) : (
-                  <span className="shrink-0 text-[11px] text-muted-foreground">{t('compliance.notEvaluated')}</span>
-                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">{section.name}</span>
+                  <span className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
+                    {ss && <StatusBar summary={ss} className="h-1.5 max-w-24" />}
+                    {ss ? t('compliance.overview.sectionCounts', { met: ss.compliant, total: ss.total }) : t('compliance.req.visible', { shown: items.length, total: section.requirements?.length ?? 0 })}
+                  </span>
+                </span>
+                {ss && ss.evaluated > 0 && <span className={cn('text-sm font-semibold', scoreTone(ss.compliantPct))}>{ss.compliantPct}%</span>}
               </button>
-
-              {open && (
-                <ul className="border-t border-border">
-                  {reqs.map((req) => {
-                    const rk = `${key}:${req.id}`
-                    const reqOpen = filtering ? !openReqs.has(rk) : openReqs.has(rk)
-                    const controls = (req.controlIds ?? []).map((cid) => byId.get(cid)).filter(Boolean) as ControlRow[]
-                    const files = controls.reduce((n, c) => n + (c.evidences?.length ?? 0), 0)
-                    return (
-                      <li key={rk} className="border-b border-border last:border-0">
-                        <button
-                          onClick={() => setOpenReqs((s) => toggle(s, rk))}
-                          className="flex w-full items-center gap-3 py-2.5 pl-10 pr-4 text-left transition-colors hover:bg-muted/30"
-                        >
-                          <ChevronRight
-                            size={14}
-                            className={cn('shrink-0 text-muted-foreground transition-transform', reqOpen && 'rotate-90')}
-                          />
-                          <span className="w-28 shrink-0 truncate font-mono text-[11px] text-muted-foreground" title={req.id}>
-                            {req.id}
-                          </span>
-                          <span className="min-w-0 flex-1 text-[13px] leading-snug">{req.name}</span>
-                          <span className="hidden shrink-0 items-center gap-3 text-[11px] text-muted-foreground md:flex">
-                            <span>{t('compliance.req.controls', { n: controls.length })}</span>
-                            {files > 0 && (
-                              <span className="inline-flex items-center gap-0.5">
-                                <Paperclip size={11} />
-                                {files}
-                              </span>
-                            )}
-                          </span>
-                          <StatusPill status={req.status} />
-                        </button>
-                        {reqOpen && (
-                          <ul className="bg-muted/20 pb-1.5">
-                            {controls.map((c) => (
-                              <ControlLine
-                                key={c.controlId}
-                                row={c}
-                                selected={c.controlId === selectedId}
-                                onClick={() => onOpenControl(c, queue)}
-                              />
-                            ))}
-                          </ul>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </div>
+              {open && <ul className="divide-y divide-border border-t border-border">{items.map((req) => {
+                const rk = key + ':' + req.id
+                const ids = req.controlIds ?? []
+                const matchedControl = q !== '' && ids.some((id) => [id, byId.get(id)?.name ?? library.get(id)?.name ?? '']
+                  .some((v) => v.toLowerCase().includes(q)))
+                const opened = openReqs[rk] ?? matchedControl
+                const href = frameworkSource(systemKey, req.id)
+                return (
+                  <li key={rk}>
+                    <button type="button" aria-expanded={opened} onClick={() => setOpenReqs((prev) => ({ ...prev, [rk]: !opened }))}
+                      className="flex w-full items-start gap-2.5 px-4 py-3 text-left hover:bg-muted/30 sm:pl-8">
+                      <ChevronRight size={14} className={cn('mt-1 shrink-0 text-muted-foreground transition-transform', opened && 'rotate-90')} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words font-mono text-xs font-medium text-primary">{req.id}</span>
+                        <span className="mt-1 block text-[13px] leading-relaxed">{req.name}</span>
+                      </span>
+                      {req.status && <StatusPill status={req.status} />}
+                    </button>
+                    {opened && <div className="border-t border-border/60 bg-muted/20 px-3 pb-2 sm:pl-8">
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-2 text-xs text-muted-foreground">
+                        <span>{t('compliance.req.mappings', { n: ids.length })}</span>
+                        {href && <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+                          {t('compliance.req.source')} <ExternalLink size={12} />
+                        </a>}
+                      </div>
+                      <ul className="divide-y divide-border/60">{ids.map((id) => {
+                        const row = byId.get(id)
+                        const control = library.get(id)
+                        return row && onOpenControl
+                          ? <ControlLine key={id} row={row} selected={id === selectedId} onClick={() => onOpenControl(row, queue)} />
+                          : <li key={id} className="px-2 text-xs">
+                              {control ? <details>
+                                <summary className="cursor-pointer py-2.5"><span className="mr-2 font-mono">{id.toUpperCase()}</span>{control.name}</summary>
+                                <div className="space-y-3 border-l border-border px-3 pb-3">
+                                  {control.statement && <FormattedStatement text={control.statement} />}
+                                  {control.remediation && <FormattedRemediation text={control.remediation} />}
+                                </div>
+                              </details> : <span className="block py-2.5 font-mono">{id.toUpperCase()}</span>}
+                            </li>
+                      })}</ul>
+                    </div>}
+                  </li>
+                )
+              })}</ul>}
+            </section>
           )
         })}
       </div>
@@ -231,8 +166,9 @@ function ControlLine({ row, selected, onClick }: { row: ControlRow; selected: bo
     <li>
       <button
         onClick={onClick}
+        aria-pressed={selected}
         className={cn(
-          'flex w-full items-center gap-3 border-l-2 py-2 pl-[70px] pr-4 text-left transition-colors',
+          'flex w-full items-center gap-2 border-l-2 px-2 py-2.5 text-left transition-colors',
           selected ? 'border-primary bg-primary/5' : 'border-transparent hover:bg-muted/50',
         )}
       >
@@ -240,7 +176,7 @@ function ControlLine({ row, selected, onClick }: { row: ControlRow; selected: bo
           {isManual(row) ? <UserRound size={13} /> : <Bot size={13} />}
         </span>
         <span className="w-14 shrink-0 font-mono text-[11px] text-muted-foreground">{row.controlId.toUpperCase()}</span>
-        <span className="min-w-0 flex-1 truncate text-[13px]">{row.name}</span>
+        <span className="min-w-0 flex-1 break-words text-[13px]">{row.name}</span>
         {row.note && <MessageSquareText size={13} className="shrink-0 text-sky-500" aria-label={t('compliance.req.hasNote')} />}
         {files > 0 && (
           <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] text-muted-foreground">

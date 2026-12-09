@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   AlertTriangle,
@@ -107,7 +107,7 @@ export function ControlWorkspace({
       </header>
 
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5">
-        <AssessmentForm key={row.controlId} frameworkKey={frameworkKey} row={row} onChanged={onChanged} onNext={onNext} />
+        <AssessmentForm mappedCount={requirements.length} key={row.controlId} frameworkKey={frameworkKey} row={row} onChanged={onChanged} onNext={onNext} />
 
         <Section title={t('compliance.work.requirementText')}>
           {controlLoading ? (
@@ -146,11 +146,11 @@ export function ControlWorkspace({
             <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
               {requirements.map((r) => (
                 <li key={r.id} className="flex items-center gap-3 px-3 py-2">
-                  <span className="w-24 shrink-0 truncate font-mono text-[11px] text-muted-foreground" title={r.id}>
+                  <span className="max-w-[32%] shrink-0 break-all font-mono text-[11px] text-muted-foreground" title={r.id}>
                     {r.id}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px]">{r.name}</span>
+                    <span className="block text-[13px] leading-snug">{r.name}</span>
                     <span className="block truncate text-[11px] text-muted-foreground">{r.sectionName}</span>
                   </span>
                   <StatusPill status={r.status} />
@@ -176,11 +176,13 @@ export function ControlWorkspace({
 /* ── Assessment ──────────────────────────────────────────────────────────── */
 
 function AssessmentForm({
+  mappedCount,
   frameworkKey,
   row,
   onChanged,
   onNext,
 }: {
+  mappedCount: number
   frameworkKey: string
   row: ControlRow
   onChanged: (updated: Report) => void
@@ -192,6 +194,13 @@ function AssessmentForm({
   const [note, setNote] = useState(row.note ?? '')
   const [files, setFiles] = useState<string[]>(row.evidences ?? [])
   const [busy, setBusy] = useState(false)
+  const [uploading, setUploading] = useState(false)
+
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
 
   // A save brings back the stored row; take it as the new starting point.
   useEffect(() => {
@@ -204,7 +213,7 @@ function AssessmentForm({
     status !== row.status ||
     note.trim() !== (row.note ?? '').trim() ||
     files.join('|') !== (row.evidences ?? []).join('|')
-  const canSave = dirty && note.trim().length > 0 && !busy
+  const canSave = dirty && note.trim().length > 0 && !busy && !uploading
 
   // The engine status is offered too, because choosing it is how an override
   // is withdrawn; it may be one the person would not otherwise pick.
@@ -229,7 +238,7 @@ function AssessmentForm({
       })
       onChanged(updated)
       toast.success(t('compliance.work.saved'))
-      if (thenNext) onNext?.()
+      if (thenNext && mounted.current) onNext?.()
     } catch (e) {
       toast.error(e instanceof ComplianceHttpError ? e.message : t('compliance.overrideError'))
     } finally {
@@ -259,11 +268,13 @@ function AssessmentForm({
           ) : (
             <span className="inline-flex items-center gap-1">
               <Bot size={11} />
-              {t('compliance.work.engineSays', { status: t(`compliance.status.${row.engineStatus}`) })}
+              {isManual(row) ? t('compliance.work.manualReview') : t('compliance.work.engineSays', { status: t(`compliance.status.${row.engineStatus}`) })}
             </span>
           )}
         </div>
       </div>
+
+      {mappedCount > 1 && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{t('compliance.req.shared', { n: mappedCount })}</p>}
 
       {isEditStale(row) && (
         <div className="mt-3 flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-700 dark:text-amber-400">
@@ -347,6 +358,8 @@ function AssessmentForm({
         </Label>
         <EvidenceUpload
           files={files}
+          uploading={uploading}
+          onUploading={setUploading}
           onUploaded={(urls) => setFiles((prev) => [...prev, ...urls.filter((u) => !prev.includes(u))])}
           onRemove={(url) => setFiles((prev) => prev.filter((u) => u !== url))}
           disabled={busy}
@@ -361,7 +374,7 @@ function AssessmentForm({
           </span>
         )}
         {dirty && (
-          <Button variant="ghost" size="sm" onClick={reset} disabled={busy}>
+          <Button variant="ghost" size="sm" onClick={reset} disabled={busy || uploading}>
             {t('compliance.work.discard')}
           </Button>
         )}

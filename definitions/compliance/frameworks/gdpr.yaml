@@ -1,15 +1,14 @@
 # Provenance: Regulation (EU) 2016/679 of 27 April 2016 (OJ L 119, 4.5.2016), consolidated English text on EUR-
 #   Lex. EU legislation, reuse permitted. Mapping to NIST SP 800-53 Rev 5 is UTMStack's own; NIST publishes no
 #   GDPR crosswalk.
-# GDPR checklist: the articles of Regulation (EU) 2016/679 that place an obligation on a controller or processor,
+# GDPR checklist: selected obligations for controllers and processors under Regulation (EU) 2016/679,
 # grouped by chapter and section. EU law, free to reuse; article titles are official, paragraph names are short summaries.
 # Controls come from the shared NIST SP 800-53 Rev 5 library; only security and breach items are checked from logs.
 key: gdpr
 name: GDPR — EU General Data Protection Regulation
-description: Obligations of controllers and processors under Regulation (EU) 2016/679, from the processing
-  principles to international transfers. Security of processing and breach handling are checked from logs and
-  alerts; the other obligations need a person to record their status.
-source: 'Regulation (EU) 2016/679, EUR-Lex (reuse permitted). Mapping to NIST SP 800-53 Rev 5 by UTMStack.'
+description: >-
+  Controller and processor checklist for processing principles, individual rights, accountability, security and international transfers under Regulation (EU) 2016/679. Applicability depends on the processing activity, the role of the organization and relevant Member State law.
+source: "Regulation (EU) 2016/679, Chapters II–V and Article 89. UTMStack maps selected obligations to supporting controls."
 sections:
 - key: principles
   name: 'Chapter II: Principles (Art. 5-11)'
@@ -120,7 +119,7 @@ sections:
   name: 'Chapter IV, Section 2: Security of personal data (Art. 32-34)'
   requirements:
   - id: Art.32(1)(a)
-    name: Pseudonymisation and encryption of personal data
+    name: "Consider pseudonymisation and encryption among the measures appropriate to the risk of processing"
     satisfiedBy: [sc-8, sc-13, sc-28, si-19]
   - id: Art.32(1)(b)
     name: Ongoing confidentiality, integrity, availability and resilience of processing systems and services
@@ -138,16 +137,22 @@ sections:
     name: Persons with access to personal data process it only on instructions
     satisfiedBy: [ps-6, pl-4]
   - id: Art.33(1)
-    name: Notify a personal data breach to the supervisory authority within 72 hours
+    name: "Unless the breach is unlikely to pose a risk to individuals, notify the supervisory authority without undue delay and, where feasible, within 72 hours of awareness. Explain any delay."
     satisfiedBy: [ir-6, ir-8]
   - id: Art.33(2)
     name: Processor notifies the controller of a personal data breach without undue delay
     satisfiedBy: [ir-6, sr-8]
+  - id: "Art.33(3)"
+    name: "Describe the breach, affected people and records, contact point, likely consequences and response measures in the notification"
+    satisfiedBy: [ir-6, ir-8]
+  - id: "Art.33(4)"
+    name: "If all information cannot be provided at once, supply it in phases without undue further delay"
+    satisfiedBy: [ir-6]
   - id: Art.33(5)
     name: Document every personal data breach, its effects and the remedial action taken
     satisfiedBy: [ir-5]
   - id: Art.34
-    name: Communication of a personal data breach to the data subject
+    name: "Notify affected individuals without undue delay when a breach is likely to pose a high risk, subject to the exceptions in Article 34(3)"
     satisfiedBy: [ir-6, ir-8]
 - key: dpia
   name: 'Chapter IV, Section 3: Data protection impact assessment and prior consultation (Art. 35-36)'
@@ -176,9 +181,24 @@ sections:
   - id: Art.44
     name: General principle for transfers
     satisfiedBy: [cm-12, sa-9]
+  - id: "Art.45"
+    name: "For a transfer based on adequacy, verify that a European Commission decision covers the recipient and transfer"
+    satisfiedBy: [pt-2, ca-3]
   - id: Art.46
     name: Transfers subject to appropriate safeguards
     satisfiedBy: [sa-4, sa-9, ca-3]
+  - id: "Art.47"
+    name: "When relying on binding corporate rules, obtain supervisory approval and maintain the required binding safeguards and individual rights"
+    satisfiedBy: [pt-2, pl-4]
+  - id: "Art.48"
+    name: "Review foreign court and authority orders for a valid basis under EU law before disclosing or transferring personal data"
+    satisfiedBy: [pt-2, ca-3]
   - id: Art.49
     name: Derogations for specific situations
     satisfiedBy: [pt-2, pt-4]
+- key: specific-processing
+  name: "Chapter IX: Specific processing situations"
+  requirements:
+  - id: "Art.89(1)"
+    name: "Apply safeguards, particularly data minimisation, when processing for public-interest archiving, research or statistics"
+    satisfiedBy: [pt-3, si-12, si-19]

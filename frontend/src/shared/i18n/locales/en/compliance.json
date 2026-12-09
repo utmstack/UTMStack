@@ -45,7 +45,7 @@
   "seeMore": "See more",
   "seeLess": "See less",
   "evaluating": "Evaluating framework…",
-  "complianceScore": "Compliance score",
+  "complianceScore": "Mapped requirement score",
   "generatedAt": "Generated {{date}}",
   "reportError": "Could not generate the report.",
   "coverage": "{{n}} rules",
@@ -216,7 +216,7 @@
   "runError": "Evaluation failed",
   "noReportYet": "This framework has not been evaluated yet.",
   "window": "window {{from}} → {{to}}",
-  "scoredOver": "{{compliant}} of {{evaluated}} requirements met · {{total}} in the framework",
+  "scoredOver": "{{compliant}} of {{total}} requirements met · {{evaluated}} evaluated",
   "editStale": "Recorded when the engine said {{was}}; it now says {{now}}",
   "checkResults": "Check results",
   "verdict": "Recorded verdict",
@@ -273,7 +273,7 @@
   },
   "overview": {
     "progress": "Assessment progress",
-    "progressSub": "{{done}} of {{total}} controls decided or met",
+    "progressSub": "{{done}} of {{total}} controls assessed",
     "needsAction": "Needs action",
     "needsActionSub": "Controls that are non-compliant or at risk",
     "awaitingReview": "{{n}} more are waiting for a decision",
@@ -301,7 +301,16 @@
     "collapseAll": "Collapse all",
     "controls": "{{n}} controls",
     "hasNote": "Has a note",
-    "none": "No requirements match these filters."
+    "none": "No requirements match these filters.",
+    "levels": "All CMMC levels",
+    "level": "Level {{n}}",
+    "statuses": "All statuses",
+    "mappings": "Mapped controls ({{n}})",
+    "source": "View source",
+    "updated": "A newer checklist is available. Run the evaluation to update the report and carry forward edits to matching controls.",
+    "shared": "Your decision, notes and evidence apply to all {{n}} requirements mapped to this control in this report.",
+    "visible": "Requirements · {{shown}} / {{total}}",
+    "rollup": "Requirement statuses summarize the mapped control results. Review the scope and evidence against the source before recording a compliance conclusion."
   },
   "queue": {
     "all": "All",
@@ -363,7 +372,8 @@
     "coversRequirements": "Requirements this control answers ({{n}})",
     "sourceLine": "Source: {{source}}",
     "evaluated": "Evaluation finished",
-    "firstRunHint": "Run the first evaluation to measure the automatic controls and list every requirement. Your decisions and evidence are kept on every later run."
+    "firstRunHint": "Browse the requirements below. Run an evaluation to record decisions and attach evidence.",
+    "manualReview": "Manual review needed"
   },
   "text": {
     "paramHint": "Value your organization defines",

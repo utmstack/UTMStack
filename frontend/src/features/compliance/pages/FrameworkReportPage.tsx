@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, ArrowLeft, ChevronDown, Download, FileSpreadsheet, FileText, Loader2, Play } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ChevronDown, Download, ExternalLink, FileSpreadsheet, FileText, Loader2, Play } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/components/ui/button'
 import { StatusTabs } from '@/shared/components/ui/status-tabs'
 import { useDateFormat } from '@/shared/lib/datetime'
-import { complianceService } from '../services/compliance-http.service'
+import { complianceService, ComplianceHttpError } from '../services/compliance-http.service'
 import { workState, type Control, type ControlRow, type Framework, type Report } from '../types/compliance.types'
 import { ReportOverview, workCounts } from '../components/ReportView'
 import { RequirementsView } from '../components/RequirementsView'
@@ -16,6 +16,8 @@ import { ControlWorkspace, type RequirementRef } from '../components/ControlWork
 import { ReportPreview } from '../components/ReportPreview'
 import { ScoreHistory } from '../components/ScoreHistory'
 import { buildAssessmentCsv, saveText } from '../lib/report-export'
+
+import { frameworkSource } from '../lib/framework-source'
 
 type Tab = 'overview' | 'requirements' | 'controls' | 'history'
 const TABS: Tab[] = ['overview', 'requirements', 'controls', 'history']
@@ -27,6 +29,10 @@ const TABS: Tab[] = ['overview', 'requirements', 'controls', 'history']
  */
 export function FrameworkReportPage() {
   const { key = '' } = useParams<{ key: string }>()
+  return <AssessmentPage key={key} frameworkKey={key} />
+}
+
+function AssessmentPage({ frameworkKey: key }: { frameworkKey: string }) {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const df = useDateFormat()
@@ -61,25 +67,25 @@ export function FrameworkReportPage() {
     setParams(p, { replace: true })
   }
 
-  const load = useCallback(() => {
-    if (!key) return
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    let current = true
     setLoading(true)
     setError(false)
-    // Reads the standing report; it does not re-run the framework. Running is
-    // an explicit action, because a run rewrites what a person may have edited.
-    complianceService
-      .getReport(key)
-      .then(setReport)
-      .catch(() => setError(true))
-      .finally(() => setLoading(false))
-    complianceService
-      .getFramework(key)
-      .then(setFramework)
-      .catch(() => setFramework(null))
-  }, [key])
-  useEffect(() => {
-    load()
-  }, [load])
+    Promise.all([
+      complianceService.getFramework(key),
+      complianceService.getReport(key).catch((e: unknown) => {
+        if (e instanceof ComplianceHttpError && e.status === 404) return null
+        throw e
+      }),
+    ]).then(([fw, existing]) => {
+      if (!current) return
+      setFramework(fw)
+      setReport(existing)
+    }).catch(() => { if (current) setError(true) })
+      .finally(() => { if (current) setLoading(false) })
+    return () => { current = false }
+  }, [key, attempt])
 
   useEffect(() => {
     // The whole library at once: statements for the panel, families for the
@@ -164,9 +170,23 @@ export function FrameworkReportPage() {
   const counts = report ? workCounts(report) : null
   const reqTotal = report?.summary?.total ?? 0
   const description = framework?.description
+  const source = frameworkSource(framework?.system ? key : undefined)
+  const definitionChanged = Boolean(report && framework && (
+    (report.sections ?? []).length !== (framework.sections ?? []).length ||
+    framework.sections?.some((section, i) => {
+      const stored = report.sections?.[i]
+      const requirements = section.requirements ?? []
+      return section.key !== stored?.key || section.name !== stored?.name ||
+        requirements.length !== (stored.requirements ?? []).length || requirements.some((r, j) => {
+          const old = stored.requirements[j]
+          return r.id !== old?.id || r.name !== old?.name ||
+            (r.satisfiedBy ?? []).join(',') !== (old.controlIds ?? []).join(',')
+        })
+    })
+  ))
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col px-6 pb-5 pt-3">
+    <div className="flex h-full min-h-0 w-full flex-col px-3 pb-5 pt-3 sm:px-6">
       <header className="shrink-0">
         <button
           onClick={() => navigate('/compliance')}
@@ -177,7 +197,10 @@ export function FrameworkReportPage() {
         <div className="mt-1.5 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 max-w-3xl">
             <h1 className="text-lg font-semibold leading-tight">{report?.frameworkName || framework?.name || key}</h1>
-            {description && <p className="mt-0.5 line-clamp-1 text-[13px] text-muted-foreground" title={description}>{description}</p>}
+            {description && <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{description}</p>}
+            {source && <a href={source} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-primary hover:underline">
+              {t('compliance.req.source')} <ExternalLink size={12} />
+            </a>}
             {report && (
               <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
                 <span>{t('compliance.generatedAt', { date: df.formatDateTime(report.generatedAt) })}</span>
@@ -191,7 +214,7 @@ export function FrameworkReportPage() {
             )}
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <Button size="sm" variant="outline" onClick={() => void run()} disabled={running}>
+            <Button size="sm" variant="outline" onClick={() => void run()} disabled={running || loading || error || framework?.locked}>
               {running ? <Loader2 size={14} className="mr-1.5 animate-spin" /> : <Play size={14} className="mr-1.5" />}
               {t('compliance.run')}
             </Button>
@@ -204,18 +227,24 @@ export function FrameworkReportPage() {
         <div className="flex flex-1 items-center justify-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> {t('compliance.loading')}
         </div>
+      ) : error ? (
+        <div role="alert" className="flex flex-1 items-center justify-center gap-2 text-sm">
+          <AlertTriangle size={16} /> {t('compliance.loadError')}
+          <Button variant="outline" size="sm" onClick={() => setAttempt((v) => v + 1)}>{t('compliance.retry')}</Button>
+        </div>
       ) : !report ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-sm text-muted-foreground">
-          {error && <AlertTriangle size={18} className="text-amber-500" />}
-          <div className="text-base font-medium text-foreground">{t('compliance.noReportYet')}</div>
-          <p className="max-w-md text-[13px]">{t('compliance.work.firstRunHint')}</p>
-          <Button size="sm" onClick={() => void run()} disabled={running}>
-            {running ? <Loader2 size={14} className="mr-1.5 animate-spin" /> : <Play size={14} className="mr-1.5" />}
-            {t('compliance.run')}
-          </Button>
+        <div className="mt-4 flex min-h-0 flex-1 flex-col">
+          <div className="mb-4 rounded-lg border border-border bg-muted/30 px-4 py-3">
+            <h2 className="text-sm font-semibold">{t('compliance.noReportYet')}</h2>
+            <p className="mt-1 text-xs text-muted-foreground">{t('compliance.work.firstRunHint')}</p>
+          </div>
+          <RequirementsView framework={framework} library={library} />
         </div>
       ) : (
         <>
+          {definitionChanged && <p className="mt-3 rounded-md border border-border bg-muted/30 px-3 py-2 text-xs" role="status">
+            {t('compliance.req.updated')}
+          </p>}
           <div className="mt-3 shrink-0">
             <StatusTabs<Tab>
               current={tab}
@@ -257,9 +286,11 @@ export function FrameworkReportPage() {
               </div>
             ) : (
               <div className={cn('grid h-full min-h-0 grid-cols-[minmax(0,1fr)] gap-4', row && 'lg:grid-cols-[minmax(0,1fr)_minmax(440px,46%)]')}>
-                <div className="min-h-0">
+                <div className="min-h-0 min-w-0">
                   {tab === 'requirements' ? (
                     <RequirementsView
+                      framework={framework}
+                      library={library}
                       report={report}
                       selectedId={selectedId}
                       focusSection={focusSection}
@@ -333,8 +364,13 @@ function ExportMenu({ disabled, onPdf, onCsv }: { disabled: boolean; onPdf: () =
     </button>
   )
   return (
-    <div ref={ref} className="relative">
-      <Button size="sm" onClick={() => setOpen((v) => !v)} disabled={disabled}>
+    <div ref={ref} className="relative" onKeyDown={(e) => {
+      if (e.key === 'Escape' && open) {
+        setOpen(false)
+        ref.current?.querySelector('button')?.focus()
+      }
+    }}>
+      <Button size="sm" aria-expanded={open} onClick={() => setOpen((v) => !v)} disabled={disabled}>
         <Download size={14} className="mr-1.5" />
         {t('compliance.export.button')}
         <ChevronDown size={13} className="ml-1 opacity-80" />

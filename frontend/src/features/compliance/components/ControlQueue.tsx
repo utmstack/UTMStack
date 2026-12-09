@@ -86,6 +86,7 @@ export function ControlQueue({
           {tabs.map((tb) => (
             <button
               key={tb.id}
+              aria-pressed={filter === tb.id}
               onClick={() => onFilter(tb.id)}
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors',
@@ -99,7 +100,7 @@ export function ControlQueue({
         </div>
         <div className="relative">
           <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('compliance.queue.search')} className="w-[220px] pl-8" />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t('compliance.queue.search')} placeholder={t('compliance.queue.search')} className="w-[220px] pl-8" />
         </div>
         <select
           value={kind}
@@ -161,7 +162,9 @@ export function ControlQueue({
                     )}
                   >
                     <td className="px-4 py-2.5">
-                      <div className="flex items-center gap-2">
+                      <button type="button" aria-pressed={r.controlId === selectedId}
+                        onClick={(event) => { event.stopPropagation(); onOpenControl(r, shown) }}
+                        className="flex w-full items-center gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-primary">
                         <span className="shrink-0 text-muted-foreground" title={isManual(r) ? t('compliance.work.manual') : t('compliance.work.automatic')}>
                           {isManual(r) ? <UserRound size={13} /> : <Bot size={13} />}
                         </span>
@@ -171,7 +174,7 @@ export function ControlQueue({
                           {lib?.familyName && <span className="block truncate text-[11px] text-muted-foreground">{lib.familyName}</span>}
                         </span>
                         {r.note && <MessageSquareText size={13} className="shrink-0 text-sky-500" />}
-                      </div>
+                      </button>
                     </td>
                     <td className="px-2 py-2.5">
                       <ControlStatusBadge row={r} />

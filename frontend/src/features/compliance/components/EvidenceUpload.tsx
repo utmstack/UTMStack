@@ -19,40 +19,39 @@ export function EvidenceUpload({
   files,
   onUploaded,
   onRemove,
+  uploading,
+  onUploading,
   disabled,
 }: {
   files: string[]
   onUploaded: (urls: string[]) => void
   onRemove: (url: string) => void
+  uploading: boolean
+  onUploading: (value: boolean) => void
   disabled?: boolean
 }) {
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
-  const [uploading, setUploading] = useState(false)
+
 
   const addFiles = async (files: FileList | File[]) => {
-    const list = Array.from(files).filter((f) => EVIDENCE_TYPES.includes(f.type))
-    if (list.length === 0) {
-      toast.error(
-        t('compliance.evidence.types', { defaultValue: 'Only PDF, PNG, JPEG, GIF or WebP files are allowed' }),
-      )
-      return
-    }
-    setUploading(true)
+    if (disabled || uploading) return
+    const pending = Array.from(files)
+    const valid = pending.filter((f) => EVIDENCE_TYPES.includes(f.type) && f.size <= 10 * 1024 * 1024)
+    if (valid.length !== pending.length) toast.error(t('compliance.evidence.formats'))
+    if (!valid.length) return
+    onUploading(true)
     try {
-      const urls = (await Promise.all(list.map((f) => complianceService.uploadFile(f)))).map(
-        (r) => r.url,
-      )
-      onUploaded(urls)
-    } catch (e) {
-      toast.error(
-        e instanceof ComplianceHttpError
-          ? e.message
-          : t('compliance.evidence.uploadError', { defaultValue: 'Failed to upload file' }),
-      )
+      const results = await Promise.allSettled(valid.map((file) => complianceService.uploadFile(file)))
+      const urls: string[] = []
+      for (const [i, result] of results.entries()) {
+        if (result.status === 'fulfilled') urls.push(result.value.url)
+        else toast.error(valid[i].name + ' — ' + (result.reason instanceof ComplianceHttpError ? result.reason.message : t('compliance.evidence.uploadError')))
+      }
+      if (urls.length) onUploaded(urls)
     } finally {
-      setUploading(false)
+      onUploading(false)
     }
   }
 
@@ -80,26 +79,25 @@ export function EvidenceUpload({
           setDragging(false)
           if (!disabled && e.dataTransfer.files.length) void addFiles(e.dataTransfer.files)
         }}
-        onClick={() => !disabled && !uploading && inputRef.current?.click()}
         className={cn(
-          'flex cursor-pointer flex-col gap-2 rounded-md border border-dashed p-3 transition-colors',
+          'flex flex-col gap-2 rounded-md border border-dashed p-3 transition-colors',
           dragging ? 'border-primary bg-primary/5' : 'border-input bg-background/40 hover:border-primary/50',
           (disabled || uploading) && 'pointer-events-none opacity-60',
         )}
       >
-        <div className="flex flex-col items-center justify-center gap-1.5 py-1.5 text-center">
+        <button type="button" disabled={disabled || uploading} onClick={() => inputRef.current?.click()} className="flex w-full flex-col items-center justify-center gap-1.5 rounded-md py-2 text-center hover:bg-muted/40">
           {uploading ? (
             <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
           ) : (
             <Upload size={15} className="text-muted-foreground" />
           )}
-          <p className="text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {t('compliance.evidence.drop', { defaultValue: 'Drop files here or click to browse' })}
-          </p>
-          <p className="text-[10px] text-muted-foreground/70">
+          </span>
+          <span className="text-[10px] text-muted-foreground/70">
             {t('compliance.evidence.formats', { defaultValue: 'PDF, PNG, JPEG, GIF, WebP — max 10MB' })}
-          </p>
-        </div>
+          </span>
+        </button>
         {files.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {files.map((url) => (
@@ -112,7 +110,7 @@ export function EvidenceUpload({
                   }}
                   disabled={disabled}
                   aria-label={t('compliance.evidence.remove')}
-                  className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full border border-border bg-popover text-muted-foreground shadow-sm hover:text-foreground disabled:opacity-50"
+                  className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-border bg-popover text-muted-foreground shadow-sm hover:text-foreground disabled:opacity-50"
                 >
                   <X size={9} />
                 </button>

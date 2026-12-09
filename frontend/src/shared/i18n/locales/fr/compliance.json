@@ -45,7 +45,7 @@
   "seeMore": "Voir plus",
   "seeLess": "Voir moins",
   "evaluating": "Évaluation du framework…",
-  "complianceScore": "Score de conformité",
+  "complianceScore": "Score des exigences associées",
   "generatedAt": "Généré {{date}}",
   "reportError": "Impossible de générer le rapport.",
   "coverage": "{{n}} règles",
@@ -216,7 +216,7 @@
   "runError": "Evaluation failed",
   "noReportYet": "This framework has not been evaluated yet.",
   "window": "window {{from}} → {{to}}",
-  "scoredOver": "{{compliant}} of {{evaluated}} requirements met · {{total}} in the framework",
+  "scoredOver": "{{compliant}} exigences satisfaites sur {{total}} · {{evaluated}} évaluées",
   "editStale": "Recorded when the engine said {{was}}; it now says {{now}}",
   "checkResults": "Check results",
   "verdict": "Recorded verdict",
@@ -273,7 +273,7 @@
   },
   "overview": {
     "progress": "Avancement de l'évaluation",
-    "progressSub": "{{done}} contrôles sur {{total}} décidés ou satisfaits",
+    "progressSub": "{{done}} contrôles évalués sur {{total}}",
     "needsAction": "À traiter",
     "needsActionSub": "Contrôles non conformes ou à risque",
     "awaitingReview": "{{n}} autres attendent une décision",
@@ -301,7 +301,16 @@
     "collapseAll": "Tout replier",
     "controls": "{{n}} contrôles",
     "hasNote": "Contient une note",
-    "none": "Aucune exigence ne correspond à ces filtres."
+    "none": "Aucune exigence ne correspond à ces filtres.",
+    "levels": "Tous les niveaux CMMC",
+    "level": "Niveau {{n}}",
+    "statuses": "Tous les statuts",
+    "mappings": "Contrôles associés ({{n}})",
+    "source": "Consulter la source",
+    "updated": "Une nouvelle version du référentiel est disponible. Relancez l’évaluation pour actualiser le rapport et conserver les modifications des contrôles correspondants.",
+    "shared": "La décision, les notes et les preuves s’appliquent aux {{n}} exigences associées à ce contrôle dans ce rapport.",
+    "visible": "Exigences · {{shown}} / {{total}}",
+    "rollup": "Le statut résume les résultats des contrôles associés. Vérifiez le périmètre et les preuves au regard du texte source avant de conclure à la conformité."
   },
   "queue": {
     "all": "Tous",
@@ -363,7 +372,8 @@
     "coversRequirements": "Exigences couvertes par ce contrôle ({{n}})",
     "sourceLine": "Source : {{source}}",
     "evaluated": "Évaluation terminée",
-    "firstRunHint": "Lancez la première évaluation pour mesurer les contrôles automatiques et lister chaque exigence. Vos décisions et preuves sont conservées à chaque exécution suivante."
+    "firstRunHint": "Consultez les exigences ci-dessous. Lancez une évaluation pour consigner vos décisions et joindre des preuves.",
+    "manualReview": "Revue manuelle requise"
   },
   "text": {
     "paramHint": "Valeur définie par votre organisation",

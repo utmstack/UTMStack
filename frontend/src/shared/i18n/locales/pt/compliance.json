@@ -45,7 +45,7 @@
   "seeMore": "Ver mais",
   "seeLess": "Ver menos",
   "evaluating": "Avaliando framework…",
-  "complianceScore": "Pontuação de compliance",
+  "complianceScore": "Pontuação dos requisitos associados",
   "generatedAt": "Gerado {{date}}",
   "reportError": "Não foi possível gerar o relatório.",
   "coverage": "{{n}} regras",
@@ -216,7 +216,7 @@
   "runError": "Evaluation failed",
   "noReportYet": "This framework has not been evaluated yet.",
   "window": "window {{from}} → {{to}}",
-  "scoredOver": "{{compliant}} of {{evaluated}} requirements met · {{total}} in the framework",
+  "scoredOver": "{{compliant}} de {{total}} requisitos atendidos · {{evaluated}} avaliados",
   "editStale": "Recorded when the engine said {{was}}; it now says {{now}}",
   "checkResults": "Check results",
   "verdict": "Recorded verdict",
@@ -273,7 +273,7 @@
   },
   "overview": {
     "progress": "Progresso da avaliação",
-    "progressSub": "{{done}} de {{total}} controles decididos ou atendidos",
+    "progressSub": "{{done}} de {{total}} controles avaliados",
     "needsAction": "Exige ação",
     "needsActionSub": "Controles não conformes ou em risco",
     "awaitingReview": "Mais {{n}} aguardam uma decisão",
@@ -301,7 +301,16 @@
     "collapseAll": "Recolher tudo",
     "controls": "{{n}} controles",
     "hasNote": "Tem uma nota",
-    "none": "Nenhum requisito corresponde a estes filtros."
+    "none": "Nenhum requisito corresponde a estes filtros.",
+    "levels": "Todos os níveis CMMC",
+    "level": "Nível {{n}}",
+    "statuses": "Todos os estados",
+    "mappings": "Controles associados ({{n}})",
+    "source": "Consultar fonte",
+    "updated": "Uma nova lista de requisitos está disponível. Execute a avaliação para atualizar o relatório e preservar as alterações nos controles correspondentes.",
+    "shared": "A decisão, as notas e as evidências se aplicam aos {{n}} requisitos associados a este controle no relatório.",
+    "visible": "Requisitos · {{shown}} / {{total}}",
+    "rollup": "Os estados resumem os resultados dos controles associados. Verifique o escopo e as evidências com base na fonte antes de concluir a avaliação."
   },
   "queue": {
     "all": "Todos",
@@ -363,7 +372,8 @@
     "coversRequirements": "Requisitos atendidos por este controle ({{n}})",
     "sourceLine": "Fonte: {{source}}",
     "evaluated": "Avaliação concluída",
-    "firstRunHint": "Execute a primeira avaliação para medir os controles automáticos e listar cada requisito. Suas decisões e evidências são mantidas em cada execução posterior."
+    "firstRunHint": "Consulte os requisitos abaixo. Execute uma avaliação para registrar decisões e anexar evidências.",
+    "manualReview": "Revisão manual necessária"
   },
   "text": {
     "paramHint": "Valor definido pela sua organização",

@@ -45,7 +45,7 @@
   "seeMore": "Mehr anzeigen",
   "seeLess": "Weniger anzeigen",
   "evaluating": "Framework wird bewertet…",
-  "complianceScore": "Compliance-Score",
+  "complianceScore": "Erfüllungsgrad laut Kontrollzuordnung",
   "generatedAt": "Erstellt {{date}}",
   "reportError": "Bericht konnte nicht erstellt werden.",
   "coverage": "{{n}} Regeln",
@@ -216,7 +216,7 @@
   "runError": "Evaluation failed",
   "noReportYet": "This framework has not been evaluated yet.",
   "window": "window {{from}} → {{to}}",
-  "scoredOver": "{{compliant}} of {{evaluated}} requirements met · {{total}} in the framework",
+  "scoredOver": "{{compliant}} von {{total}} Anforderungen erfüllt · {{evaluated}} bewertet",
   "editStale": "Recorded when the engine said {{was}}; it now says {{now}}",
   "checkResults": "Check results",
   "verdict": "Recorded verdict",
@@ -273,7 +273,7 @@
   },
   "overview": {
     "progress": "Fortschritt der Bewertung",
-    "progressSub": "{{done}} von {{total}} Kontrollen entschieden oder erfüllt",
+    "progressSub": "{{done}} von {{total}} Kontrollen bewertet",
     "needsAction": "Handlungsbedarf",
     "needsActionSub": "Nicht konforme oder gefährdete Kontrollen",
     "awaitingReview": "{{n}} weitere warten auf eine Entscheidung",
@@ -301,7 +301,16 @@
     "collapseAll": "Alle zuklappen",
     "controls": "{{n}} Kontrollen",
     "hasNote": "Hat eine Notiz",
-    "none": "Keine Anforderung entspricht diesen Filtern."
+    "none": "Keine Anforderung entspricht diesen Filtern.",
+    "levels": "Alle CMMC-Stufen",
+    "level": "Stufe {{n}}",
+    "statuses": "Alle Status",
+    "mappings": "Zugeordnete Kontrollen ({{n}})",
+    "source": "Quelle öffnen",
+    "updated": "Eine aktualisierte Checkliste ist verfügbar. Eine neue Bewertung aktualisiert den Bericht und übernimmt Änderungen an übereinstimmenden Kontrollen.",
+    "shared": "Entscheidung, Notizen und Nachweise gelten für alle {{n}} Anforderungen, die dieser Kontrolle im Bericht zugeordnet sind.",
+    "visible": "Anforderungen · {{shown}} / {{total}}",
+    "rollup": "Der Status fasst die Ergebnisse der zugeordneten Kontrollen zusammen. Prüfen Sie Geltungsbereich und Nachweise anhand der Quelle, bevor Sie die Konformität beurteilen."
   },
   "queue": {
     "all": "Alle",
@@ -363,7 +372,8 @@
     "coversRequirements": "Anforderungen, die diese Kontrolle abdeckt ({{n}})",
     "sourceLine": "Quelle: {{source}}",
     "evaluated": "Bewertung abgeschlossen",
-    "firstRunHint": "Führen Sie die erste Bewertung aus, um die automatischen Kontrollen zu messen und alle Anforderungen aufzulisten. Ihre Entscheidungen und Nachweise bleiben bei jedem weiteren Lauf erhalten."
+    "firstRunHint": "Hier können Sie die Anforderungen einsehen. Starten Sie eine Bewertung, um Entscheidungen und Nachweise zu erfassen.",
+    "manualReview": "Manuelle Prüfung erforderlich"
   },
   "text": {
     "paramHint": "Wert, den Ihre Organisation festlegt",

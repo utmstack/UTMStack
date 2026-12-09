@@ -1,19 +1,43 @@
-# Provenance: 45 CFR 164.308, 164.310, 164.312, 164.314 and 164.316 as codified on eCFR (current as of
-#   2026-10-08; the January 2025 proposed rule is not final and is not used). US federal regulation, public
-#   domain. Control mapping guided by the NIST SP 800-66 Rev 2 crosswalk to SP 800-53 Rev 5 (public domain).
-# HIPAA Security Rule checklist: every standard and implementation specification of 45 CFR 164.308-164.316,
-# from the current codified text on eCFR (up to date as of 2026-10-08). US federal regulation, public domain.
-# Controls come from the shared NIST SP 800-53 Rev 5 library; mapping guided by NIST SP 800-66 Rev 2 (public domain).
 key: hipaa
 name: HIPAA Security Rule
-description: Administrative, physical and technical safeguards, organizational requirements and documentation
-  requirements for electronic protected health information under 45 CFR Part 164 Subpart C.
-source: '45 CFR 164.308-164.316, eCFR text current on 2026-10-08 (public domain). Mapping guided by NIST SP 800-66 Rev 2.'
+description: >-
+  Safeguards for electronic protected health information under 45 CFR Part 164, Subpart C. For each addressable specification, assess its suitability and document the basis for an alternative when applicable.
+source: "45 CFR 164.306–164.316, eCFR, December 7, 2026. Supporting controls are UTMStack mappings informed by NIST SP 800-66 Rev. 2."
 sections:
+- key: general
+  name: "§164.306 General rules"
+  requirements:
+  - id: "164.306(a)(1)"
+    name: "Protect the confidentiality, integrity and availability of all ePHI handled by the entity"
+    satisfiedBy: [pm-1, pl-2]
+  - id: "164.306(a)(2)"
+    name: "Protect ePHI against reasonably foreseeable security or integrity threats"
+    satisfiedBy: [ra-3, ra-7]
+  - id: "164.306(a)(3)"
+    name: "Guard against reasonably foreseeable uses or disclosures prohibited by the Privacy Rule"
+    satisfiedBy: [pt-2, ac-21]
+  - id: "164.306(a)(4)"
+    name: "Ensure the workforce follows the Security Rule"
+    satisfiedBy: [at-2, ps-8]
+  - id: "164.306(b)(2)"
+    name: "Select safeguards considering organizational capacity, infrastructure, costs and risks to ePHI"
+    satisfiedBy: [ra-3, ra-7]
+  - id: "164.306(c)"
+    name: "Apply the applicable security standards wherever the entity handles ePHI"
+    satisfiedBy: [pl-2, pm-1]
+  - id: "164.306(d)(2)"
+    name: "Implement every required specification of an applicable standard"
+    satisfiedBy: [pl-2, ca-2]
+  - id: "164.306(d)(3)"
+    name: "Assess each addressable specification. Implement it when reasonable and appropriate. Otherwise document why and implement an equivalent alternative when reasonable and appropriate."
+    satisfiedBy: [ra-3, ra-7, pl-2]
+  - id: "164.306(e)"
+    name: "Review and modify security measures as needed and update the security documentation"
+    satisfiedBy: [ca-7, pl-2]
 - key: administrative
   name: '§164.308 Administrative safeguards'
   requirements:
-  - id: 164.308(a)(1)
+  - id: 164.308(a)(1)(i)
     name: Security management process
     satisfiedBy: [pm-1, pm-9]
   - id: 164.308(a)(1)(ii)(A)
@@ -31,7 +55,7 @@ sections:
   - id: 164.308(a)(2)
     name: Assigned security responsibility
     satisfiedBy: [pm-2]
-  - id: 164.308(a)(3)
+  - id: 164.308(a)(3)(i)
     name: Workforce security
     satisfiedBy: [ps-1, ac-1]
   - id: 164.308(a)(3)(ii)(A)
@@ -43,7 +67,7 @@ sections:
   - id: 164.308(a)(3)(ii)(C)
     name: Termination procedures (Addressable)
     satisfiedBy: [ps-4, ac-2.3]
-  - id: 164.308(a)(4)
+  - id: 164.308(a)(4)(i)
     name: Information access management
     satisfiedBy: [ac-1]
   - id: 164.308(a)(4)(ii)(A)
@@ -55,7 +79,7 @@ sections:
   - id: 164.308(a)(4)(ii)(C)
     name: Access establishment and modification (Addressable)
     satisfiedBy: [ac-1, ac-6.7]
-  - id: 164.308(a)(5)
+  - id: 164.308(a)(5)(i)
     name: Security awareness and training
     satisfiedBy: [at-1, at-2, at-3]
   - id: 164.308(a)(5)(ii)(A)
@@ -70,13 +94,13 @@ sections:
   - id: 164.308(a)(5)(ii)(D)
     name: Password management (Addressable)
     satisfiedBy: [ia-5.1]
-  - id: 164.308(a)(6)
+  - id: 164.308(a)(6)(i)
     name: Security incident procedures
     satisfiedBy: [ir-1, ir-8]
   - id: 164.308(a)(6)(ii)
     name: Response and reporting (Required)
     satisfiedBy: [ir-4, ir-5, ir-6]
-  - id: 164.308(a)(7)
+  - id: 164.308(a)(7)(i)
     name: Contingency plan
     satisfiedBy: [cp-1, cp-2]
   - id: 164.308(a)(7)(ii)(A)
@@ -100,6 +124,9 @@ sections:
   - id: 164.308(b)(1)
     name: Business associate contracts and other arrangements
     satisfiedBy: [sa-9, sr-6]
+  - id: "164.308(b)(2)"
+    name: "Obtain assurances from subcontractors before they handle ePHI on a business associate’s behalf"
+    satisfiedBy: [sa-9, sr-3]
   - id: 164.308(b)(3)
     name: Written contract or other arrangement (Required)
     satisfiedBy: [sa-4, sa-9]
@@ -203,8 +230,8 @@ sections:
     name: Plan sponsor implements safeguards for the plan's ePHI (Required)
     satisfiedBy: [sa-9]
   - id: 164.314(b)(2)(ii)
-    name: Plan separation is supported by security measures (Required)
-    satisfiedBy: [sc-32]
+    name: "Use security measures to enforce separation between the group health plan and the plan sponsor (Required)"
+    satisfiedBy: [ac-5, ac-3]
   - id: 164.314(b)(2)(iii)
     name: Plan sponsor's agents agree to security measures (Required)
     satisfiedBy: [sa-9, sr-3]
@@ -221,7 +248,7 @@ sections:
     name: Documentation
     satisfiedBy: [pm-1, pl-2]
   - id: 164.316(b)(2)(i)
-    name: Time limit (Required)
+    name: "Retain required documentation for six years from creation or its last effective date, whichever is later (Required)"
     satisfiedBy: [si-12]
   - id: 164.316(b)(2)(ii)
     name: Availability (Required)

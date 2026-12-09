@@ -17,26 +17,25 @@ export function buildAssessmentCsv(
   const lines: string[][] = [labels.headers]
   for (const sec of report.sections ?? []) {
     for (const req of sec.requirements ?? []) {
-      for (const cid of req.controlIds ?? []) {
+      for (const cid of req.controlIds?.length ? req.controlIds : ['']) {
         const row = byId.get(cid)
-        if (!row) continue
         const lib = library.get(cid)
         lines.push([
           sec.name,
           req.id,
           req.name,
           label(req.status),
-          row.controlId,
-          row.name,
+          cid,
+          row?.name ?? lib?.name ?? '',
           lib?.familyName ?? '',
-          isManual(row) ? labels.manual : labels.automatic,
-          label(row.status),
-          label(row.engineStatus),
-          row.evidence ?? '',
-          row.note ?? '',
-          (row.evidences ?? []).map((u) => u.split('/').pop() ?? u).join('; '),
-          row.editedBy ?? '',
-          row.editedAt ?? '',
+          row ? (isManual(row) ? labels.manual : labels.automatic) : '',
+          row ? label(row.status) : '',
+          row ? label(row.engineStatus) : '',
+          row?.evidence ?? '',
+          row?.note ?? '',
+          (row?.evidences ?? []).map((u) => u.split('/').pop() ?? u).join('; '),
+          row?.editedBy ?? '',
+          row?.editedAt ?? '',
         ])
       }
     }
@@ -47,7 +46,7 @@ export function buildAssessmentCsv(
 function csvCell(v: string): string {
   // A leading = + - @ would run as a formula when the file is opened in a
   // spreadsheet; a quote in front keeps it text.
-  const safe = /^[=+\-@]/.test(v) ? `'${v}` : v
+  const safe = /^(?:[\t\r\n]|\s*[=+\-@])/.test(v) ? `'${v}` : v
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
 }
 

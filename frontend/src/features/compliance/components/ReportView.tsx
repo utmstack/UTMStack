@@ -34,7 +34,7 @@ export function workCounts(report: Report) {
     const w = workState(r)
     if (w === 'action') action++
     else if (w === 'review') review++
-    else done++
+    if (w !== 'review') done++
     if (isManual(r)) manual++
     const n = r.evidences?.length ?? 0
     evidence += n
@@ -76,7 +76,7 @@ export function ReportOverview({
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi icon={Gauge} label={t('compliance.complianceScore')}>
-          <div className={cn('text-3xl font-bold tabular-nums', scoreTone(s.compliantPct))}>{s.compliantPct}%</div>
+          <div className={cn('text-3xl font-bold tabular-nums', s.evaluated > 0 && scoreTone(s.compliantPct))}>{s.evaluated > 0 ? `${s.compliantPct}%` : '—'}</div>
           <Bar pct={s.compliantPct} className={scoreBg(s.compliantPct)} />
           <Sub>{t('compliance.scoredOver', { compliant: s.compliant, evaluated: s.evaluated, total: s.total })}</Sub>
         </Kpi>
@@ -116,6 +116,7 @@ export function ReportOverview({
         </div>
         <StatusBar summary={s} className="h-3" />
         <StatusLegend summary={s} className="mt-3" />
+        <p className="mt-3 text-xs text-muted-foreground">{t('compliance.req.rollup')}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
@@ -139,7 +140,7 @@ export function ReportOverview({
                     className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-muted/40"
                   >
                     <td className="px-4 py-2.5">
-                      <div className="text-[13px] font-medium leading-snug">{sec.name}</div>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); onShowSection(sec.key || sec.name) }} className="text-left text-[13px] font-medium leading-snug hover:underline">{sec.name}</button>
                       <div className="text-[11px] text-muted-foreground">
                         {t('compliance.overview.sectionCounts', { met: ss.compliant, total: ss.total })}
                       </div>
