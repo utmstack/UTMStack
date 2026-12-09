@@ -38,7 +38,7 @@ export function forwarderHost(): string {
 // don't need to change their imports.
 export { TONES, FlowNode, FlowEdge } from '@/shared/components/ui/flow-diagram'
 
-function FlowDiagram({ source, port }: { source: string; port: string }) {
+export function FlowDiagram({ source, port, targetSub }: { source: string; port: string; targetSub?: string }) {
   const { t } = useTranslation()
   return (
     <div className="mt-3 flex items-stretch justify-center gap-1 sm:gap-2">
@@ -59,7 +59,7 @@ function FlowDiagram({ source, port }: { source: string; port: string }) {
       <FlowNode
         icon={<ShieldCheck size={20} />}
         title={t(`${SHARED}.diagram.utmstack`)}
-        sub={t(`${SHARED}.diagram.utmstackSub`)}
+        sub={targetSub ?? t(`${SHARED}.diagram.utmstackSub`)}
         tone="brand"
       />
     </div>
@@ -160,7 +160,7 @@ interface ForwarderGuideProps {
   availableProtos?: Proto[]
   /** Vendor-specific device-side config (how to point the device at the Forwarder). */
   header?: ReactNode
-  onSetSelection?:(selection:RemoteEnableSelection)=>void
+  onSetSelection?: (selection: RemoteEnableSelection) => void
   children: ReactNode
 }
 
@@ -229,7 +229,9 @@ export function ForwarderGuide({
       <div ref={installRef}>
         <ForwarderInstallSection source={source} open={installOpen} onToggle={() => setInstallOpen((o) => !o)} />
       </div>
-      <ManualCommandSection sourceType={sourceType} selection={selection} />
+      {(!configuredProtos || configuredProtos.includes(selection.proto)) && (
+        <ManualCommandSection sourceType={sourceType} selection={selection} />
+      )}
       <ForwarderUninstallSection />
     </div>
   )

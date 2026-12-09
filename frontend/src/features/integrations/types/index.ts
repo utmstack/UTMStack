@@ -37,6 +37,79 @@ export type Tab = 'all' | 'agents' | 'collectors' | 'cloud' |'custom'
 
 export type IntegrationGuideChannel = 'syslog' | 'netflow' | 'windows-agent' | 'linux-agent' | 'file-classification'
 
+/**
+ * How a technology card's logs reach UTMStack, always through a channel the
+ * release already has:
+ *  - syslog:        the Collector's syslog listener (data type syslog, port 7014),
+ *                   parsed as RFC 3164 / RFC 5424 / CEF / LEEF;
+ *  - json-tcp:      a Collector TCP/UDP listener for one JSON object per line
+ *                   (data type json-input);
+ *  - netflow:       the Collector's NetFlow/IPFIX listener;
+ *  - windows-agent / linux-agent: the UTMStack agent on the host;
+ *  - aws / azure / gcp: the built-in cloud integrations (CloudWatch Logs,
+ *                   Event Hub, Pub/Sub).
+ */
+export type TechnologyChannel =
+  | 'syslog'
+  | 'json-tcp'
+  | 'netflow'
+  | 'windows-agent'
+  | 'linux-agent'
+  | 'aws'
+  | 'azure'
+  | 'gcp'
+
+export type TechnologyFormat =
+  | 'cef'
+  | 'leef'
+  | 'syslog'
+  | 'rfc5424'
+  | 'rfc3164'
+  | 'json'
+  | 'windows-event'
+  | 'journald'
+  | 'cloudwatch'
+  | 'event-hub'
+  | 'pubsub'
+  | 'netflow'
+
+export interface TechnologyBridge {
+  name: string
+  url: string
+  /** vendor: published by the product's vendor; community: an open-source project for this product; generic: a general log shipper. */
+  kind: 'vendor' | 'community' | 'generic'
+}
+
+export interface TechnologyEntry {
+  /** Stable slug, unique across the catalog. */
+  id: string
+  name: string
+  vendor: string
+  channel: TechnologyChannel
+  format: TechnologyFormat
+  category: string
+  /** Transport used by this recipe when it differs from the default TCP listener. */
+  proto?: 'udp' | 'tcp' | 'tls'
+  /** What to set on the product side, in English. */
+  note: string
+  /** Connector that pulls the product's API or receives its webhooks and sends the logs on, when the product cannot send them itself. */
+  bridge?: TechnologyBridge
+  /** Windows event channel the product writes to (windows-agent only). */
+  windowsChannel?: string
+  /** Channels outside the agent's built-in list, to add to windows-event-channels.yml (windows-agent only). */
+  extraChannels?: string[]
+  /** The extra channels are off by default in Windows and must be turned on with wevtutil. */
+  channelDisabled?: boolean
+  /** The extra channels can be busy enough to fill the agent's buffer. */
+  noisy?: boolean
+  /** Vendor documentation that describes the log output. */
+  docs?: string
+  /** Logo under /integrations/technologies/, when one ships. */
+  logo?: string
+  /** Dark-theme variant of the logo, for marks too dark to read on it. */
+  logoDark?: string
+}
+
 export interface IntegrationLogFilter {
   field: string
   operator: 'IS_ONE_OF_TERMS'
@@ -71,6 +144,10 @@ export interface Integration {
   /** Value entered by the user for sources identified by sender/exporter address. */
   logFilterField?: 'dataSource' | 'log.exporter';
   guideSetting?: string;
+  /** Technology card: a product that reaches UTMStack through a shared channel. */
+  technology?: TechnologyEntry;
+  /** Other product names a search should find this card by. */
+  aliases?: string[];
   cloudFields?: { label: string; placeholder: string; secret?: boolean }[];
   events24h?: number;
   rate?: number;
