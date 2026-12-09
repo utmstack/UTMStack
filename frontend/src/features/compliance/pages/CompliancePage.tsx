@@ -25,7 +25,7 @@ import { useDateFormat } from '@/shared/lib/datetime'
 import { complianceService } from '../services/compliance-http.service'
 import type { Framework, Report } from '../types/compliance.types'
 import { scoreTone, StatusBar } from '../components/ControlStatusBadge'
-import { workCounts } from '../components/ReportView'
+import { workCounts } from '../lib/report-progress'
 import { ScheduleTab } from '../components/ScheduleTab'
 import { ControlsTab } from '../components/ControlsTab'
 import { copyOfFramework } from '../lib/duplicate'
@@ -110,8 +110,10 @@ function FrameworksTab() {
       .then(async ([catalog, metas]) => {
         const visible = catalog ?? []
         const accessible = new Set(visible.filter((f) => !f.locked).map((f) => f.key))
-        const pairs = await Promise.all((metas ?? []).filter((m) => accessible.has(m.frameworkKey))
-          .map(async (m) => [m.frameworkKey, await complianceService.getReport(m.frameworkKey).catch(() => null)] as const))
+        const pairs = await Promise.all((metas ?? []).filter((m) => accessible.has(m.frameworkKey)).map(async (m) => {
+          const report = await complianceService.getReport(m.frameworkKey).catch(() => null)
+          return [m.frameworkKey, report?.summary ? report : null] as const
+        }))
         setFrameworks(visible)
         setReports(Object.fromEntries(pairs))
       })

@@ -3,45 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { ArrowRight, CircleAlert, ClipboardList, FileCheck2, Gauge, ListChecks } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/components/ui/button'
-import { isManual, workState, type ControlRow, type Report, type ReportSummary } from '../types/compliance.types'
+import { EMPTY_SUMMARY, workCounts } from '../lib/report-progress'
+import { workState, type ControlRow, type Report } from '../types/compliance.types'
 import { ControlStatusBadge, scoreBg, scoreTone, StatusBar, StatusLegend } from './ControlStatusBadge'
 
 export { scoreBg, scoreTone, STATUS_TONE } from './ControlStatusBadge'
-
-export const EMPTY_SUMMARY: ReportSummary = {
-  compliantPct: 0,
-  total: 0,
-  evaluated: 0,
-  compliant: 0,
-  nonCompliant: 0,
-  atRisk: 0,
-  notCovered: 0,
-  notEvaluated: 0,
-  pending: 0,
-  outOfScope: 0,
-}
-
-/** Counts that say how far the assessment has gone, all derived from the report. */
-export function workCounts(report: Report) {
-  const rows = report.controls ?? []
-  let action = 0
-  let review = 0
-  let done = 0
-  let manual = 0
-  let evidence = 0
-  let withEvidence = 0
-  for (const r of rows) {
-    const w = workState(r)
-    if (w === 'action') action++
-    else if (w === 'review') review++
-    if (w !== 'review') done++
-    if (isManual(r)) manual++
-    const n = r.evidences?.length ?? 0
-    evidence += n
-    if (n > 0) withEvidence++
-  }
-  return { total: rows.length, action, review, done, manual, evidence, withEvidence }
-}
 
 /**
  * The framework at a glance: where it stands, how much of the assessment is

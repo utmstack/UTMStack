@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { RequirementsView } from './RequirementsView'
-import { EMPTY_SUMMARY, workCounts } from './ReportView'
+import { EMPTY_SUMMARY, workCounts } from '../lib/report-progress'
 import { buildAssessmentCsv } from '../lib/report-export'
 import type { Control, ControlRow, Framework, Report } from '../types/compliance.types'
 
