@@ -15,7 +15,7 @@ require (
 	github.com/tidwall/gjson v1.21.3
 	github.com/tidwall/sjson v1.2.12
 	github.com/utmstack/UTMStack/shared v0.0.0
-	github.com/utmstack/go-sdk/v2 v2.1.3
+	github.com/utmstack/go-sdk/v2 v2.1.4
 	golang.org/x/sys v0.51.0
 	google.golang.org/grpc v1.85.1
 	google.golang.org/protobuf v1.36.12
