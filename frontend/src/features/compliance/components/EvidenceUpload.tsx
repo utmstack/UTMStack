@@ -2,19 +2,20 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loader2, Upload, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/shared/components/ui/button'
 import { cn } from '@/shared/lib/utils'
 import { complianceService, ComplianceHttpError } from '../services/compliance-http.service'
 import { EvidenceFileChip } from './EvidenceFileChip'
 
 const EVIDENCE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/gif', 'image/webp']
 
+export const EVIDENCE_ACCEPT = EVIDENCE_TYPES.join(',')
+
 /**
  * File picker for evidence: drag-and-drop or click, filtered by type. Files are
- * uploaded to the backend immediately; only the returned URLs get submitted
- * with the verdict.
+ * uploaded to the backend immediately; only the returned URLs are saved, with
+ * the assessment they support.
  */
-function EvidenceUpload({
+export function EvidenceUpload({
   files,
   onUploaded,
   onRemove,
@@ -110,7 +111,7 @@ function EvidenceUpload({
                     onRemove(url)
                   }}
                   disabled={disabled}
-                  aria-label={t('compliance.reasonModal.cancel', { defaultValue: 'Cancel' })}
+                  aria-label={t('compliance.evidence.remove')}
                   className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full border border-border bg-popover text-muted-foreground shadow-sm hover:text-foreground disabled:opacity-50"
                 >
                   <X size={9} />
@@ -121,83 +122,5 @@ function EvidenceUpload({
         )}
       </div>
     </>
-  )
-}
-
-export function StatusChangeReasonModal({
-  onCancel,
-  onConfirm,
-  busy = false,
-}: {
-  onCancel: () => void
-  onConfirm: (reason: string, evidences: string[]) => void
-  busy?: boolean
-}) {
-  const { t } = useTranslation()
-  const [reason, setReason] = useState('')
-  const [evidences, setEvidences] = useState<string[]>([])
-  const canSubmit = !busy && reason.trim().length > 0
-
-  return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
-      onClick={onCancel}
-    >
-      <div
-        className="flex w-full max-w-md flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <header className="flex items-center justify-between gap-4 border-b border-border px-5 py-4">
-          <h2 className="text-base font-semibold">{t('compliance.reasonModal.title')}</h2>
-          <button
-            onClick={onCancel}
-            aria-label={t('compliance.reasonModal.cancel')}
-            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <X size={16} />
-          </button>
-        </header>
-
-        <div className="space-y-4 px-5 py-4">
-          <div>
-            <p className="mb-2 text-xs text-muted-foreground">
-              {t('compliance.reasonModal.description')}
-            </p>
-            <label className="mb-1 block text-xs font-medium text-foreground/80">
-              {t('compliance.reasonModal.label')}
-            </label>
-            <textarea
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              rows={4}
-              autoFocus
-              placeholder={t('compliance.reasonModal.placeholder')}
-              className="w-full rounded-md border border-input bg-background/40 p-2 text-xs focus-visible:border-ring focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-foreground/80">
-              {t('compliance.evidence.title', { defaultValue: 'Evidence (optional)' })}
-            </label>
-            <EvidenceUpload
-              files={evidences}
-              onUploaded={(urls) => setEvidences((prev) => [...prev, ...urls])}
-              onRemove={(url) => setEvidences((prev) => prev.filter((u) => u !== url))}
-              disabled={busy}
-            />
-          </div>
-        </div>
-
-        <footer className="flex items-center justify-end gap-2 border-t border-border bg-muted/20 px-5 py-3">
-          <Button variant="outline" size="sm" onClick={onCancel} disabled={busy}>
-            {t('compliance.reasonModal.cancel')}
-          </Button>
-          <Button size="sm" disabled={!canSubmit} onClick={() => onConfirm(reason.trim(), evidences)}>
-            {t('compliance.reasonModal.confirm')}
-          </Button>
-        </footer>
-      </div>
-    </div>
   )
 }

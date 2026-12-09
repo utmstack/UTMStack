@@ -1,41 +1,14 @@
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle } from 'lucide-react'
+import { ArrowRight, CircleAlert, ClipboardList, FileCheck2, Gauge, ListChecks } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
-import { useDateFormat } from '@/shared/lib/datetime'
-import {
-  isEditStale,
-  isOverridden,
-  type ComplianceStatus,
-  type ControlRow,
-  type Report,
-  type ReportSummary,
-} from '../types/compliance.types'
-import { ControlStatusBadge } from './ControlStatusBadge'
-import { ControlNoteButton } from './ControlNoteButton'
+import { Button } from '@/shared/components/ui/button'
+import { isManual, workState, type ControlRow, type Report, type ReportSummary } from '../types/compliance.types'
+import { ControlStatusBadge, scoreBg, scoreTone, StatusBar, StatusLegend } from './ControlStatusBadge'
 
-export function scoreTone(score: number): string {
-  if (score >= 80) return 'text-emerald-500'
-  if (score >= 50) return 'text-amber-500'
-  return 'text-red-500'
-}
+export { scoreBg, scoreTone, STATUS_TONE } from './ControlStatusBadge'
 
-export function scoreBg(score: number): string {
-  if (score >= 80) return 'bg-emerald-500'
-  if (score >= 50) return 'bg-amber-500'
-  return 'bg-red-500'
-}
-
-export const STATUS_TONE: Record<ComplianceStatus, string> = {
-  COMPLIANT: 'bg-muted text-emerald-700 dark:text-emerald-400',
-  NON_COMPLIANT: 'bg-muted text-red-700 dark:text-red-400',
-  AT_RISK: 'bg-muted text-amber-700 dark:text-amber-400',
-  NOT_COVERED: 'bg-muted text-zinc-700 dark:text-zinc-400',
-  NOT_EVALUATED: 'bg-muted text-slate-700 dark:text-slate-400',
-  PENDING: 'bg-muted text-sky-700 dark:text-sky-400',
-  OUT_OF_SCOPE: 'bg-muted text-violet-700 dark:text-violet-400',
-}
-
-const EMPTY_SUMMARY: ReportSummary = {
+export const EMPTY_SUMMARY: ReportSummary = {
   compliantPct: 0,
   total: 0,
   evaluated: 0,
@@ -48,169 +21,215 @@ const EMPTY_SUMMARY: ReportSummary = {
   outOfScope: 0,
 }
 
+/** Counts that say how far the assessment has gone, all derived from the report. */
+export function workCounts(report: Report) {
+  const rows = report.controls ?? []
+  let action = 0
+  let review = 0
+  let done = 0
+  let manual = 0
+  let evidence = 0
+  let withEvidence = 0
+  for (const r of rows) {
+    const w = workState(r)
+    if (w === 'action') action++
+    else if (w === 'review') review++
+    else done++
+    if (isManual(r)) manual++
+    const n = r.evidences?.length ?? 0
+    evidence += n
+    if (n > 0) withEvidence++
+  }
+  return { total: rows.length, action, review, done, manual, evidence, withEvidence }
+}
+
 /**
- * Renders the report: score, then the framework's own shape — sections holding
- * requirements, each resolving to the controls that answer it.
- *
- * Controls arrive flat and are looked up by id, because the crosswalk points
- * many requirements at the same control.
+ * The framework at a glance: where it stands, how much of the assessment is
+ * done, what needs fixing and which sections drag the score down. Every figure
+ * is a way into the list behind it.
  */
-export function ReportView({
+export function ReportOverview({
   report,
-  onControlClick,
-  onChanged,
+  onOpenControl,
+  onShowQueue,
+  onShowSection,
 }: {
   report: Report
-  onControlClick?: (row: ControlRow) => void
-  /** Called after a row-level edit so the parent can take the returned report. */
-  onChanged?: (updated: Report) => void
+  onOpenControl: (row: ControlRow, queue: ControlRow[]) => void
+  onShowQueue: (state: 'action' | 'review' | 'all') => void
+  onShowSection: (sectionKey: string) => void
 }) {
   const { t } = useTranslation()
-  const df = useDateFormat()
   const s = report.summary ?? EMPTY_SUMMARY
-  const byId = new Map((report.controls ?? []).map((c) => [c.controlId, c]))
+  const w = useMemo(() => workCounts(report), [report])
+  const assessedPct = w.total > 0 ? Math.round((w.done / w.total) * 100) : 0
+
+  const attention = useMemo(
+    () =>
+      (report.controls ?? [])
+        .filter((r) => workState(r) === 'action')
+        .sort((a, b) => (a.status === b.status ? 0 : a.status === 'NON_COMPLIANT' ? -1 : 1)),
+    [report],
+  )
 
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border border-border bg-background/40 p-5">
-        <div className="flex items-center gap-5">
-          <div className={cn('text-4xl font-bold tabular-nums', scoreTone(s.compliantPct))}>{s.compliantPct}%</div>
-          <div className="flex-1">
-            <div className="text-sm font-medium">{t('compliance.complianceScore')}</div>
-            <div className="mt-0.5 text-[11px] text-muted-foreground">
-              {t('compliance.generatedAt', { date: df.formatDateTime(report.generatedAt) })}
-              {' · '}
-              {/* The window is what makes "12 alerts" mean anything. */}
-              {t('compliance.window', {
-                from: df.formatDate(report.windowFrom),
-                to: df.formatDate(report.windowTo),
-              })}
-            </div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-              <div className={cn('h-full rounded-full', scoreBg(s.compliantPct))} style={{ width: `${s.compliantPct}%` }} />
-            </div>
-            <div className="mt-1.5 text-[10px] text-muted-foreground">
-              {t('compliance.scoredOver', { compliant: s.compliant, evaluated: s.evaluated, total: s.total })}
-            </div>
-          </div>
-        </div>
-        <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-7">
-          <Stat label={t('compliance.status.COMPLIANT')} value={s.compliant} tone="text-emerald-500" />
-          <Stat label={t('compliance.status.NON_COMPLIANT')} value={s.nonCompliant} tone="text-red-500" />
-          <Stat label={t('compliance.status.AT_RISK')} value={s.atRisk} tone="text-amber-500" />
-          <Stat label={t('compliance.status.NOT_COVERED')} value={s.notCovered} tone="text-zinc-400" />
-          <Stat label={t('compliance.status.NOT_EVALUATED')} value={s.notEvaluated} tone="text-slate-400" />
-          <Stat label={t('compliance.status.PENDING')} value={s.pending} tone="text-sky-400" />
-          <Stat label={t('compliance.status.OUT_OF_SCOPE')} value={s.outOfScope} tone="text-violet-400" />
-        </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi icon={Gauge} label={t('compliance.complianceScore')}>
+          <div className={cn('text-3xl font-bold tabular-nums', scoreTone(s.compliantPct))}>{s.compliantPct}%</div>
+          <Bar pct={s.compliantPct} className={scoreBg(s.compliantPct)} />
+          <Sub>{t('compliance.scoredOver', { compliant: s.compliant, evaluated: s.evaluated, total: s.total })}</Sub>
+        </Kpi>
+        <Kpi icon={ListChecks} label={t('compliance.overview.progress')}>
+          <div className="text-3xl font-bold tabular-nums">{assessedPct}%</div>
+          <Bar pct={assessedPct} className="bg-primary" />
+          <Sub>{t('compliance.overview.progressSub', { done: w.done, total: w.total })}</Sub>
+        </Kpi>
+        <Kpi icon={CircleAlert} label={t('compliance.overview.needsAction')} onClick={w.action ? () => onShowQueue('action') : undefined}>
+          <div className={cn('text-3xl font-bold tabular-nums', w.action ? 'text-red-500' : 'text-emerald-500')}>{w.action}</div>
+          <Sub>{t('compliance.overview.needsActionSub')}</Sub>
+          <Sub>{t('compliance.overview.awaitingReview', { n: w.review })}</Sub>
+        </Kpi>
+        <Kpi icon={FileCheck2} label={t('compliance.overview.evidence')}>
+          <div className="text-3xl font-bold tabular-nums">{w.evidence}</div>
+          <Sub>{t('compliance.overview.evidenceSub', { n: w.withEvidence, total: w.total })}</Sub>
+        </Kpi>
       </div>
 
-      {(report.sections ?? []).map((sec, i) => (
-        <div key={sec.key || i} className="rounded-xl border border-border bg-card">
-          <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{sec.name}</span>
-            {sec.summary && sec.summary.evaluated > 0 && (
-              <span className={cn('text-xs font-semibold tabular-nums', scoreTone(sec.summary.compliantPct))}>
-                {sec.summary.compliantPct}%
-              </span>
+      {w.review > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3">
+          <ClipboardList size={18} className="shrink-0 text-primary" />
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-medium">{t('compliance.overview.nextStepTitle', { n: w.review })}</div>
+            <div className="text-[12px] text-muted-foreground">{t('compliance.overview.nextStepBody')}</div>
+          </div>
+          <Button size="sm" onClick={() => onShowQueue('review')}>
+            {t('compliance.overview.startReview')} <ArrowRight size={14} className="ml-1.5" />
+          </Button>
+        </div>
+      )}
+
+      <div className="rounded-xl border border-border bg-card p-4">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-sm font-semibold">{t('compliance.overview.requirementStatus')}</h3>
+          <span className="text-[11px] text-muted-foreground">{t('compliance.overview.requirementsTotal', { n: s.total })}</span>
+        </div>
+        <StatusBar summary={s} className="h-3" />
+        <StatusLegend summary={s} className="mt-3" />
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
+        <div className="overflow-hidden rounded-xl border border-border bg-card xl:col-span-3">
+          <div className="border-b border-border px-4 py-3 text-sm font-semibold">{t('compliance.overview.bySection')}</div>
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-border text-[10px] uppercase tracking-wide text-muted-foreground">
+                <th className="px-4 py-2 font-medium">{t('compliance.overview.section')}</th>
+                <th className="hidden w-[34%] px-2 py-2 font-medium sm:table-cell">{t('compliance.overview.status')}</th>
+                <th className="px-4 py-2 text-right font-medium">{t('compliance.overview.score')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(report.sections ?? []).map((sec, i) => {
+                const ss = sec.summary ?? EMPTY_SUMMARY
+                return (
+                  <tr
+                    key={sec.key || i}
+                    onClick={() => onShowSection(sec.key || sec.name)}
+                    className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-muted/40"
+                  >
+                    <td className="px-4 py-2.5">
+                      <div className="text-[13px] font-medium leading-snug">{sec.name}</div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {t('compliance.overview.sectionCounts', { met: ss.compliant, total: ss.total })}
+                      </div>
+                    </td>
+                    <td className="hidden px-2 py-2.5 sm:table-cell">
+                      <StatusBar summary={ss} />
+                    </td>
+                    <td className="px-4 py-2.5 text-right">
+                      {ss.evaluated > 0 ? (
+                        <span className={cn('text-sm font-semibold tabular-nums', scoreTone(ss.compliantPct))}>{ss.compliantPct}%</span>
+                      ) : (
+                        <span className="text-[11px] text-muted-foreground">{t('compliance.notEvaluated')}</span>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="overflow-hidden rounded-xl border border-border bg-card xl:col-span-2">
+          <div className="flex items-center justify-between border-b border-border px-4 py-3">
+            <span className="text-sm font-semibold">{t('compliance.overview.attention')}</span>
+            {attention.length > 0 && (
+              <button onClick={() => onShowQueue('action')} className="text-[12px] font-medium text-primary hover:underline">
+                {t('compliance.overview.viewAll', { n: attention.length })}
+              </button>
             )}
           </div>
-          <div>
-            {(sec.requirements ?? []).map((req) => (
-              <div key={req.id} className="border-b border-border last:border-0">
-                <div className="flex items-baseline gap-2 bg-muted/30 px-4 py-1.5">
-                  <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-semibold', STATUS_TONE[req.status])}>
-                    {t(`compliance.status.${req.status}`)}
-                  </span>
-                  <span className="font-mono text-[10px] text-muted-foreground">{req.id}</span>
-                  <span className="truncate text-[12px]">{req.name}</span>
-                </div>
-                {(req.controlIds ?? []).map((cid) => {
-                  const c = byId.get(cid)
-                  if (!c) return null
-                  return (
-                    <ControlLine
-                      key={`${req.id}:${cid}`}
-                      report={report}
-                      row={c}
-                      onClick={onControlClick}
-                      onChanged={onChanged}
-                    />
-                  )
-                })}
-              </div>
-            ))}
-          </div>
+          {attention.length === 0 ? (
+            <div className="px-4 py-10 text-center text-[13px] text-muted-foreground">{t('compliance.overview.nothingFailing')}</div>
+          ) : (
+            <ul className="divide-y divide-border">
+              {attention.slice(0, 8).map((r) => (
+                <li key={r.controlId}>
+                  <button
+                    onClick={() => onOpenControl(r, attention)}
+                    className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted/40"
+                  >
+                    <span className="w-14 shrink-0 font-mono text-[11px] text-muted-foreground">{r.controlId.toUpperCase()}</span>
+                    <span className="min-w-0 flex-1 truncate text-[13px]">{r.name}</span>
+                    <ControlStatusBadge row={r} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-      ))}
+      </div>
     </div>
   )
 }
 
-function ControlLine({
-  report,
-  row,
+function Kpi({
+  icon: Icon,
+  label,
+  children,
   onClick,
-  onChanged,
 }: {
-  report: Report
-  row: ControlRow
-  onClick?: (row: ControlRow) => void
-  onChanged?: (updated: Report) => void
+  icon: typeof Gauge
+  label: string
+  children: React.ReactNode
+  onClick?: () => void
 }) {
-  const { t } = useTranslation()
+  const Tag = onClick ? 'button' : 'div'
   return (
-    <div
-      onClick={onClick ? () => onClick(row) : undefined}
+    <Tag
+      onClick={onClick}
       className={cn(
-        'flex items-start gap-3 px-4 py-2.5 pl-8',
-        onClick && 'cursor-pointer transition-colors hover:bg-muted/50',
+        'flex flex-col gap-1.5 rounded-xl border border-border bg-card p-4 text-left',
+        onClick && 'cursor-pointer transition-colors hover:border-primary/40',
       )}
     >
-      <ControlStatusBadge frameworkKey={report.frameworkKey} row={row} onChanged={onChanged} className="mt-0.5" />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline gap-2">
-          <span className="font-mono text-[11px] text-muted-foreground">{row.controlId}</span>
-          <span className="truncate text-[13px]">{row.name}</span>
-        </div>
-        {row.evidence && <p className="mt-0.5 text-[11px] text-muted-foreground">{row.evidence}</p>}
-        {row.note && (
-          <p
-            className={cn(
-              'mt-1 border-l-2 pl-2 text-[11px] italic text-muted-foreground',
-              isOverridden(row) ? 'border-amber-500/50' : 'border-border',
-            )}
-          >
-            “{row.note}”
-            {row.editedBy && <span className="not-italic"> — {row.editedBy}</span>}
-          </p>
-        )}
-        {/* The engine has changed its mind since this override was written. It
-            still stands; only a person should withdraw it. */}
-        {isEditStale(row) && (
-          <p className="mt-1 flex items-center gap-1 text-[11px] text-amber-500">
-            <AlertTriangle size={12} />
-            {t('compliance.editStale', {
-              was: t(`compliance.status.${row.originalStatus}`),
-              now: t(`compliance.status.${row.engineStatus}`),
-            })}
-          </p>
-        )}
+      <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+        <Icon size={13} /> {label}
       </div>
-      <ControlNoteButton frameworkKey={report.frameworkKey} row={row} onSaved={onChanged} className="mt-0.5 shrink-0" />
-      <div className="shrink-0 text-right text-[10px] text-muted-foreground">
-        <div>{t('compliance.coverage', { n: row.coverage })}</div>
-        <div>{t('compliance.activity', { n: row.activity })}</div>
-      </div>
+      {children}
+    </Tag>
+  )
+}
+
+function Bar({ pct, className }: { pct: number; className: string }) {
+  return (
+    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+      <div className={cn('h-full rounded-full', className)} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
     </div>
   )
 }
 
-function Stat({ label, value, tone }: { label: string; value: number; tone: string }) {
-  return (
-    <div className="rounded-md border border-border bg-card px-2 py-1.5 text-center">
-      <div className={cn('text-lg font-bold tabular-nums', tone)}>{value}</div>
-      <div className="text-[9px] uppercase tracking-wide text-muted-foreground">{label}</div>
-    </div>
-  )
+function Sub({ children }: { children: React.ReactNode }) {
+  return <div className="text-[11px] leading-snug text-muted-foreground">{children}</div>
 }
