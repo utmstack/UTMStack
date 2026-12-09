@@ -1,0 +1,16 @@
+# UTMStack system SOAR flow
+- name: 'Linux: Disable adversary.user'
+  description: Disable the local account from alert.adversary.user on the selected endpoint.
+  conditions:
+  - operator: IS
+    field: name
+    value: TODO-set-the-correlation-rule-that-triggers-this
+  roots:
+    - step_0
+  nodes:
+    step_0:
+        kind: executor
+        executor: shell
+        command: usermod --lock --expiredate 1 -- $(alert.adversary.user)
+        shell: sh
+        platform: linux

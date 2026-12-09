@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"encoding/json"
+	"net/netip"
 	"time"
 
 	"github.com/utmstack/utmstack/backend/pkg/authz"
@@ -51,7 +52,7 @@ func (u *executionUsecase) HandleMatch(ctx context.Context, req dto.MatchRequest
 	if gjson.GetBytes(alertJSON, "parentId").String() != "" {
 		return nil
 	}
-	_, err := u.StartFlow(ctx, req.RulePath, alertJSON, "", "", false)
+	_, err := u.StartFlow(ctx, req.RulePath, alertJSON, domain.StartFlowOptions{})
 	return err
 }
 
@@ -59,7 +60,7 @@ func (u *executionUsecase) HandleMatch(ctx context.Context, req dto.MatchRequest
 // flow run row, then a root execution per root. The dispatcher does the rest.
 // agentOverride wins over alert.dataSource for shell roots; triggeredBy is the
 // audit login for manual runs (empty when the match plugin fired the flow).
-func (u *executionUsecase) StartFlow(ctx context.Context, relPath string, alertJSON []byte, agentOverride, triggeredBy string, manual bool) (uuid.UUID, error) {
+func (u *executionUsecase) StartFlow(ctx context.Context, relPath string, alertJSON []byte, opts domain.StartFlowOptions) (uuid.UUID, error) {
 	if len(alertJSON) == 0 {
 		alertJSON = json.RawMessage(`{}`)
 	}
@@ -68,7 +69,25 @@ func (u *executionUsecase) StartFlow(ctx context.Context, relPath string, alertJ
 	if sf == nil {
 		return uuid.Nil, domain.ErrFlowNotFound
 	}
-	if !manual && !sf.Active() {
+	if opts.ResponseField != "" {
+		if !opts.Manual || opts.Agent == "" || sf.ResponseField() != opts.ResponseField {
+			return uuid.Nil, domain.ErrResponseBinding
+		}
+	}
+	if opts.ResponseField == "adversary.ip" {
+		adversary, aErr := netip.ParseAddr(gjson.GetBytes(alertJSON, "adversary.ip").String())
+		target, tErr := netip.ParseAddr(gjson.GetBytes(alertJSON, "target.ip").String())
+		if aErr == nil && tErr == nil && adversary.Unmap() == target.Unmap() {
+			return uuid.Nil, domain.ErrResponseBinding
+		}
+	}
+	if field := sf.ResponseField(); field != "" {
+		value := gjson.GetBytes(alertJSON, field)
+		if value.Type != gjson.String || !domain.ValidResponseValue(field, value.String()) {
+			return uuid.Nil, domain.ErrResponseBinding
+		}
+	}
+	if !opts.Manual && !sf.Active() {
 		return uuid.Nil, domain.ErrFlowNotStarted
 	}
 	flow := sf.Flow
@@ -81,7 +100,7 @@ func (u *executionUsecase) StartFlow(ctx context.Context, relPath string, alertJ
 		return uuid.Nil, catcher.Error("soar: invalid tenant id in context", tenantErr, map[string]any{"tenant": tenant})
 	}
 
-	run, err := u.runs.Create(ctx, &domain.SoarFlowRun{
+	run := &domain.SoarFlowRun{
 		TenantID:  tenantUUID,
 		RulePath:  relPath,
 		AlertID:   alertID,
@@ -89,40 +108,33 @@ func (u *executionUsecase) StartFlow(ctx context.Context, relPath string, alertJ
 		MaxDepth:  flow.ResolvedMaxDepth(),
 		Status:    domain.ExecutionStatusPending,
 		StartedAt: time.Now().UTC(),
-	})
-	if err != nil {
-		return uuid.Nil, catcher.Error("soar: failed to create flow run", err, map[string]any{"rule": relPath})
 	}
+	roots := make([]domain.SoarExecution, 0, len(flow.Roots))
 
 	bag := NewRootContext(alertJSON)
 
 	for _, rootID := range flow.Roots {
 		node, ok := flow.Nodes[rootID]
 		if !ok {
-			_ = catcher.Error("soar: root references missing node", nil, map[string]any{"rule": relPath, "root": rootID})
-			continue
+			return uuid.Nil, catcher.Error("soar: root references missing node", nil, map[string]any{"rule": relPath, "root": rootID})
 		}
-		agent, resErr := u.resolveAgentForNode(ctx, flow, node, bag, alertJSON, agentOverride)
+		agent, resErr := u.resolveAgentForNode(ctx, flow, node, bag, alertJSON, opts.Agent)
 		if resErr != nil {
-			_ = catcher.Error("soar: agent resolution failed", resErr, map[string]any{"rule": relPath, "root": rootID})
-			continue
+			return uuid.Nil, catcher.Error("soar: agent resolution failed", resErr, map[string]any{"rule": relPath, "root": rootID})
 		}
 		params, ierr := InterpolateJSON(ctx, nil, bag, node.Params)
 		if ierr != nil {
-			_ = catcher.Error("soar: params interpolation failed", ierr, map[string]any{"rule": relPath, "root": rootID})
-			continue
+			return uuid.Nil, catcher.Error("soar: params interpolation failed", ierr, map[string]any{"rule": relPath, "root": rootID})
 		}
 		command, ierr := Interpolate(ctx, nil, bag, node.Command, node.Shell)
 		if ierr != nil {
-			_ = catcher.Error("soar: command interpolation failed", ierr, map[string]any{"rule": relPath, "root": rootID})
-			continue
+			return uuid.Nil, catcher.Error("soar: command interpolation failed", ierr, map[string]any{"rule": relPath, "root": rootID})
 		}
 
-		exec := &domain.SoarExecution{
+		roots = append(roots, domain.SoarExecution{
 			TenantID:    tenantUUID,
 			Origin:      domain.ExecutionOriginFlow,
-			TriggeredBy: triggeredBy,
-			FlowRunID:   &run.ID,
+			TriggeredBy: opts.TriggeredBy,
 			RulePath:    relPath,
 			AlertID:     alertID,
 			NodeID:      rootID,
@@ -136,11 +148,10 @@ func (u *executionUsecase) StartFlow(ctx context.Context, relPath string, alertJ
 			Agent:       agent,
 			Status:      domain.ExecutionStatusPending,
 			StartedAt:   time.Now().UTC(),
-		}
-		if _, err := u.repo.Create(ctx, exec); err != nil {
-			return uuid.Nil, catcher.Error("soar: failed to enqueue root execution", err,
-				map[string]any{"rule": relPath, "root": rootID})
-		}
+		})
+	}
+	if err := u.runs.CreateWithRoots(ctx, run, roots); err != nil {
+		return uuid.Nil, catcher.Error("soar: failed to enqueue flow run", err, map[string]any{"rule": relPath})
 	}
 	if u.notify != nil {
 		u.notify()

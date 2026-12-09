@@ -64,6 +64,7 @@ type RuleResponse struct {
 	Nodes            map[string]FlowNodeVM `json:"nodes"`
 	MaxDepth         int                   `json:"maxDepth,omitempty"`
 	Active           bool                  `json:"active"`
+	ResponseField    string                `json:"responseField,omitempty"`
 	SystemOwner      bool                  `json:"systemOwner"`
 	LastModifiedDate *time.Time            `json:"lastModifiedDate,omitempty"`
 }

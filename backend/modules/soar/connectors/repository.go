@@ -111,7 +111,7 @@ type ReadyUpdate struct {
 
 // FlowRunRepository holds the top-level state of one root-invocation.
 type FlowRunRepository interface {
-	Create(ctx context.Context, r *domain.SoarFlowRun) (*domain.SoarFlowRun, error)
+	CreateWithRoots(ctx context.Context, run *domain.SoarFlowRun, roots []domain.SoarExecution) error
 	Get(ctx context.Context, id uuid.UUID) (*domain.SoarFlowRun, error)
 	// MaybeComplete transitions the run to COMPLETED/FAILED when no non-terminal
 	// executions remain. Returns true when a transition happened.

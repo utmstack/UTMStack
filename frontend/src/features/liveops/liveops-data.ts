@@ -20,10 +20,12 @@ export interface LiveOpsData {
   win: WindowKey
   /** Switch window; resets to the first batch. */
   setWin: (w: WindowKey) => void
-  /** Cumulative list: every batch from 0 to `page`. */
+  /** End of the search that produced the displayed page, in epoch milliseconds. */
+  rangeEnd: number
+  /** Alerts in the current page, newest first. */
   alerts: Alert[] | null
   total: number
-  /** Farthest batch loaded (0-based). */
+  /** Current page (0-based). */
   page: number
   pages: number
   /** Batch size, exposed so consumers compute hasMore. */
@@ -31,7 +33,7 @@ export interface LiveOpsData {
   /** True while a batch (re)fetch is in flight. */
   loading: boolean
   error: string
-  /** Jump to batch p; re-fetches 0..p. */
+  /** Fetch page p. */
   goPage: (p: number,forceRefresh?:boolean) => void
   /** Load the next batch (infinite scroll). */
   loadMore: () => void

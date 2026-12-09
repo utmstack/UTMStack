@@ -1,13 +1,6 @@
 # UTMStack system SOAR flow
-#
-# Standard response for the 'iocMatch' liveops template. The relpath
-# 'iocMatch-macos-host-block-ip' is the resolver key (frontend common-response.ts matches
-# template + platform, linux preferred when the host is unknown).
-# The trigger is a placeholder on purpose: a broad condition would
-# auto-fire this on every alert, and these are destructive actions.
-#
 - name: 'Block threat IP'
-  description: 'Threat feed indicator matched. Block the bad IP in both directions in the pf firewall.'
+  description: Add the adversary IP to the existing utmstack_block PF table. Requires enabled PF and active inbound and outbound quick block rules using this table.
   conditions:
   - operator: IS
     field: name
@@ -18,6 +11,12 @@
     step_0:
         kind: executor
         executor: shell
-        command: 'echo ''block drop in from $(alert.adversary.ip) to any'' >> /etc/pf.utmstack.conf ; echo ''block drop out to $(alert.adversary.ip)'' >> /etc/pf.utmstack.conf ; pfctl -f /etc/pf.utmstack.conf'
+        command: >-
+          set -e;
+          pfctl -s info | grep -q 'Status: Enabled';
+          rules=$(pfctl -sr);
+          printf '%s\n' "$rules" | grep -Eq '^block (drop )?in quick from <utmstack_block> to any$';
+          printf '%s\n' "$rules" | grep -Eq '^block (drop )?out quick from any to <utmstack_block>$';
+          pfctl -t utmstack_block -T add $(alert.adversary.ip)
         shell: sh
         platform: macos

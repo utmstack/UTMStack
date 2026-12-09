@@ -12,9 +12,11 @@ type fakeAgentManagerClient struct {
 	result     *agent.CommandResult
 	processErr error
 	agents     []*agent.Agent
+	dispatched bool
 }
 
 func (f *fakeAgentManagerClient) ProcessCommand(context.Context, *agent.UtmCommand) (*agent.CommandResult, error) {
+	f.dispatched = true
 	return f.result, f.processErr
 }
 
@@ -33,7 +35,7 @@ func testExec() *domain.SoarExecution {
 // and follows the success branch for a command that actually failed.
 func TestShellExecuteFailsOnNonzeroExitCode(t *testing.T) {
 	client := &fakeAgentManagerClient{
-		agents: []*agent.Agent{{Id: 1}},
+		agents: []*agent.Agent{{Id: 1, Hostname: "DC01"}},
 		result: &agent.CommandResult{Result: "permission denied", ExitCode: 1},
 	}
 	s := newTestShell(client)
@@ -53,7 +55,7 @@ func TestShellExecuteFailsOnNonzeroExitCode(t *testing.T) {
 // built before this field existed.
 func TestShellExecuteSucceedsOnZeroExitCode(t *testing.T) {
 	client := &fakeAgentManagerClient{
-		agents: []*agent.Agent{{Id: 1}},
+		agents: []*agent.Agent{{Id: 1, Hostname: "DC01"}},
 		result: &agent.CommandResult{Result: "root\n", ExitCode: 0},
 	}
 	s := newTestShell(client)
@@ -70,7 +72,7 @@ func TestShellExecuteSucceedsOnZeroExitCode(t *testing.T) {
 // Enrichment nodes still get their JSON output surfaced on success.
 func TestShellExecuteEnrichmentStillParsesJSONOnSuccess(t *testing.T) {
 	client := &fakeAgentManagerClient{
-		agents: []*agent.Agent{{Id: 1}},
+		agents: []*agent.Agent{{Id: 1, Hostname: "DC01"}},
 		result: &agent.CommandResult{Result: `{"ok":true}`, ExitCode: 0},
 	}
 	s := newTestShell(client)
@@ -83,5 +85,21 @@ func TestShellExecuteEnrichmentStillParsesJSONOnSuccess(t *testing.T) {
 	}
 	if string(output) != `{"ok":true}` {
 		t.Errorf("output = %q, want the parsed JSON passed through", string(output))
+	}
+}
+
+func TestShellOnlyDispatchesToOneExactEnrolledHostname(t *testing.T) {
+	for name, rows := range map[string][]*agent.Agent{
+		"missing":            nil,
+		"wrong host":         {{Id: 9, Hostname: "other"}},
+		"ambiguous hostname": {{Id: 1, Hostname: "DC01"}, {Id: 2, Hostname: "DC01"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := &fakeAgentManagerClient{agents: rows}
+			_, err := newTestShell(client).Execute(context.Background(), testExec())
+			if err == nil || client.dispatched {
+				t.Fatal("dispatched without one exact agent")
+			}
+		})
 	}
 }

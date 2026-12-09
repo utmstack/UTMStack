@@ -157,14 +157,15 @@ func storedFlowToResponse(sf *domain.StoredFlow) *dto.RuleResponse {
 		return nil
 	}
 	resp := &dto.RuleResponse{
-		RelPath:     sf.RelPath,
-		Name:        sf.Name,
-		Description: sf.Description,
-		Roots:       sf.Roots,
-		Nodes:       flowNodesToVMs(sf.Nodes),
-		MaxDepth:    sf.MaxDepth,
-		Active:      sf.Active(),
-		SystemOwner: sf.SystemOwned(),
+		RelPath:       sf.RelPath,
+		Name:          sf.Name,
+		Description:   sf.Description,
+		Roots:         sf.Roots,
+		Nodes:         flowNodesToVMs(sf.Nodes),
+		MaxDepth:      sf.MaxDepth,
+		Active:        sf.Active(),
+		SystemOwner:   sf.SystemOwned(),
+		ResponseField: sf.ResponseField(),
 	}
 	for _, c := range sf.Conditions {
 		resp.Conditions = append(resp.Conditions, dto.FilterVM{Operator: domain.OperatorType(c.Operator), Field: c.Field, Value: c.Value})
