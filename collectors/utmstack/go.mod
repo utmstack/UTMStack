@@ -9,7 +9,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/kardianos/service v1.3.0
 	github.com/threatwinds/logger v1.2.3
-	github.com/utmstack/go-sdk/v2 v2.1.3
+	github.com/utmstack/go-sdk/v2 v2.1.4
 	google.golang.org/grpc v1.85.1
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v2 v2.4.0

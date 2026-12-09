@@ -6,8 +6,8 @@ require (
 	cloud.google.com/go/pubsub v1.52.0
 	github.com/google/uuid v1.6.0
 	github.com/threatwinds/go-sdk v1.2.2
-	github.com/utmstack/go-sdk/v2 v2.1.3
-	golang.org/x/crypto v0.60.0
+	github.com/utmstack/go-sdk/v2 v2.1.4
+	golang.org/x/crypto v0.61.0
 	google.golang.org/api v0.317.0
 	gopkg.in/yaml.v3 v3.0.1
 )
@@ -77,11 +77,11 @@ require (
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/arch v0.27.0 // indirect
 	golang.org/x/exp v0.0.0-20260603202125-055de637280b // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	google.golang.org/genproto v0.0.0-20261012220534-4341edf3f941 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261012220534-4341edf3f941 // indirect
