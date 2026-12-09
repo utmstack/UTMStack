@@ -23,6 +23,8 @@ func writeARRError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, domain.ErrFlowNotFound):
 		c.JSON(http.StatusNotFound, gin.H{"error": "flow not found"})
+	case errors.Is(err, domain.ErrResponseBinding):
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 	case errors.Is(err, domain.ErrFlowNotStarted):
 		c.JSON(http.StatusConflict, gin.H{"error": "flow is not started"})
 	case errors.Is(err, domain.ErrSystemFlowContent):

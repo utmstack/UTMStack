@@ -1,70 +1,49 @@
-/**
- * Resolve which system SOAR flow answers an alert.
- *
- * System flows are named `template-platform-party-action[-token]` (see
- * `definitions/soar/`), so the relpath IS the key: no hardcoded path list.
- * `templateFor` comes from liveops (the alert's narrative template); the
- * platform is derived from the target host, same way the flow's `platform:`
- * node is chosen at execution.
- */
-import { templateFor, type TemplateId } from '@/features/liveops/model'
 import type { Alert } from '@/features/alerts/types/alert.types'
+import type { Datasource } from '@/features/datasources/types/datasource.types'
+import { templateFor } from '@/features/liveops/topics'
+import type { Flow } from '../types/soar.types'
 
-export type Platform = 'windows' | 'linux' | 'macos' | undefined
-
-export function osOf(host?: string): Platform {
-  const n = (host ?? '').toLowerCase()
-  if (n.includes('windows') || /\b(wks|mbp)\b/.test(n)) return 'windows'
-  if (n.includes('mac')) return 'macos'
-  if (n) return 'linux' // any named host without a windows/macos marker → linux
-  return undefined
+// Automatic trigger conditions are intentionally bypassed by the manual endpoint.
+// A title match or the system flow convention only ranks the operator's choices.
+export function responseRank(alert: Alert, flow: Flow) {
+  if ((flow.conditions ?? []).some((c) => c.field === 'name' && c.operator === 'IS' && c.value === alert.name)) return 0
+  if (flow.systemOwner && flow.relPath.startsWith(templateFor(alert) + '-')) return 1
+  return 2
 }
 
-/** First `-` segment of a relpath: the template token. */
-export function flowTemplate(name: string): TemplateId | undefined {
-  const i = name.indexOf('-')
-  return (i > 0 ? name.slice(0, i) : undefined) as TemplateId | undefined
+function platforms(agent: Datasource): string[] {
+  const values = [agent.metadata?.os, agent.metadata?.osPlatform]
+    .filter((v): v is string => typeof v === 'string')
+    .map((v) => v.toLowerCase())
+  const text = values.join(' ')
+  if (/windows/.test(text)) values.push('windows')
+  if (/darwin|macos|mac os/.test(text)) values.push('darwin', 'macos')
+  if (/linux|ubuntu|debian|rhel|redhat|centos|fedora|suse|rocky|alma/.test(text)) values.push('linux')
+  return values
 }
 
-/** Second `-` segment of a relpath: the platform token (windows/linux/macos). */
-export function flowPlatform(name: string): string | undefined {
-  const parts = name.split('-')
-  return parts.length > 1 ? parts[1] : undefined
+export function eligibleAgents(flow: Flow, agents: Datasource[]) {
+  const shells = Object.values(flow.nodes).filter((n) => n.executor === 'shell' && !n.agent)
+  return agents.filter((agent) =>
+    shells.every((n) => {
+      const platform = n.platform?.toLowerCase()
+      return !n.excludedAgents?.includes(agent.name) && (!platform || platforms(agent).includes(platform))
+    }),
+  )
 }
 
-function platformMatches(platform: string | undefined, os: Platform): boolean {
-  if (os === 'windows') return platform?.startsWith('win') ?? false
-  if (os === 'macos') return platform === 'darwin' || platform === 'macos'
-  if (os === 'linux') return platform === 'linux'
-  return true // OS unknown: accept any platform, run on the agent's host
+export function missingInputs(flow: Flow, alert: Alert) {
+  const fields = new Set<string>()
+  for (const node of Object.values(flow.nodes)) {
+    const body = [node.command, node.agent, JSON.stringify(node.params)].join(' ')
+    for (const m of body.matchAll(/\$\(alert\.([\w.-]+)\)/g)) {
+      let v: unknown = alert
+      for (const key of m[1].split('.'))
+        v = v && typeof v === 'object' && Object.hasOwn(v, key) ? (v as Record<string, unknown>)[key] : undefined
+      if (v == null || v === '') fields.add(m[1])
+    }
+  }
+  return [...fields]
 }
 
-/**
- * Server-side `name.contains` query so the flow list comes back pre-narrowed:
- * `${template}-${platform}` matches only relpaths of this alert's template on
- * this OS — e.g. a linux alert fetches no windows flows.
- */
-export function flowNameFilter(alert: Alert): { relPath: string; systemOwner: true } {
-  const template = templateFor(alert)
-  const platform = alert.dataType
-  return { relPath: `${template}-${platform}`, systemOwner: true }
-}
-
-/**
- * @param alert  the alert to answer
- * @param flows  flows returned for `flowNameFilter(alert)`; `flow.name` is the
- *               relpath without the .yaml suffix
- * @returns the flow relpath to trigger, or null when no system flow covers
- *          the alert's template+platform
- */
-export function resolveCommonResponse(
-  alert: Alert,
-  flows: { relPath: string }[],
-): string | null {
-  const template = templateFor(alert)
-  const os = osOf(alert.target?.host ?? alert.adversary?.host)
-  const candidates = flows
-    .filter((f) => flowTemplate(f.relPath) === template && platformMatches(flowPlatform(f.relPath), os))
-    .sort((a, b) => Number(b.relPath.includes('linux')) - Number(a.relPath.includes('linux')))
-  return candidates.length ? candidates[0].relPath : null
-}
+export type ResponseField = 'adversary.ip' | 'adversary.user' | 'target.user'

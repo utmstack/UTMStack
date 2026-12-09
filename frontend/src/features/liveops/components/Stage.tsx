@@ -5,6 +5,7 @@
 // group centred in it, so no screen size leaves a gap between the scene and its caption.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useDateFormat } from '@/shared/lib/datetime'
 import { cn } from '@/shared/lib/utils'
 import { SEV_META } from '@/features/alerts/lib/alert-meta'
 import type { Alert } from '@/features/alerts/types/alert.types'
@@ -55,18 +56,26 @@ function useBox<T extends HTMLElement>() {
 }
 
 /** Scene time in ms since the alert came on stage. */
-function useSceneClock() {
+function useSceneClock(duration: number) {
   const [t, setT] = useState(0)
   useEffect(() => {
     let raf = 0
+    const end = duration + 1500
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduced) {
+      setT(duration)
+      const timer = window.setTimeout(() => setT(end), end)
+      return () => window.clearTimeout(timer)
+    }
     const start = performance.now()
     const tick = (now: number) => {
-      setT(now - start)
-      raf = requestAnimationFrame(tick)
+      const elapsed = Math.min(end, now - start)
+      setT(elapsed)
+      if (elapsed < end) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [])
+  }, [duration])
   return t
 }
 
@@ -81,34 +90,25 @@ export interface StageArea {
 export function Stage({
   alert,
   scene,
-  templateLabel,
   area,
   selectedParty,
   onSelectParty,
   onEnded,
-  blocked,
 }: {
   alert: Alert
   scene: Scene
-  /** The template's translated label (Live Operations chrome, i18n in the page). */
-  templateLabel: string
   /** Space (px from each edge) the floating panels leave free for the scene. */
   area: StageArea
   selectedParty?: string
   onSelectParty: (p: Party) => void
   /** Called once when the story has finished (the replay of a time window moves on). */
   onEnded?: () => void
-  /** The visitor blocked an address on a firewall: from that moment the scene shows the block. */
-  blocked?: { ip: string; on: string }
+
 }) {
-  const t = useSceneClock()
+  const t = useSceneClock(scene.duration)
+  const { formatDateTime } = useDateFormat()
   const { t: tr } = useTranslation()
   const ended = useRef(false)
-  const [blockedAt, setBlockedAt] = useState<number | undefined>(undefined)
-  useEffect(() => {
-    if (blocked && blockedAt === undefined) setBlockedAt(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blocked])
   useEffect(() => {
     if (!ended.current && t >= scene.duration + 1500) {
       ended.current = true
@@ -117,14 +117,13 @@ export function Stage({
   }, [t, scene.duration, onEnded])
 
   const Scene = SCENES[scene.template]
-  const blockCaption = blocked && blockedAt !== undefined && t >= blockedAt ? { at: blockedAt, text: tr('liveOps.capBlocked', { ip: blocked.ip, on: blocked.on }) } : null
-  const caption = blockCaption ?? [...scene.captions].reverse().find((c) => t >= c.at) ?? scene.captions[0]
-  const capIndex = blockCaption ? scene.captions.length - 1 : scene.captions.indexOf(caption)
-  // How far the story is into the current caption, for the progress bar.
-  const capEnd = blockCaption ? blockCaption.at + 1 : scene.captions[capIndex + 1]?.at ?? scene.duration
-  const capStart = blockCaption ? blockCaption.at : caption.at
-  const capFill = blockCaption ? 1 : Math.min(1, Math.max(0, (t - capStart) / Math.max(1, capEnd - capStart)))
-  const time = alert['@timestamp'] ? new Date(tsMs(alert['@timestamp'])) : new Date()
+  const caption = [...scene.captions].reverse().find(c => t >= c.at) ?? scene.captions[0]
+  const capIndex = scene.captions.indexOf(caption)
+  const capEnd = scene.captions[capIndex + 1]?.at ?? scene.duration
+  const capStart = caption.at
+  const capFill = Math.min(1, Math.max(0, (t - capStart) / Math.max(1, capEnd - capStart)))
+  const stamp = tsMs(alert['@timestamp'])
+  const time = Number.isFinite(stamp) ? formatDateTime(stamp) : ''
 
   // Place the title, the scene and the caption as one group inside the free space.
   const [stageRef, box] = useBox<HTMLDivElement>()
@@ -139,21 +138,20 @@ export function Stage({
   const top = area.top + Math.max(0, (freeH - groupH) * 0.42)
   const sceneTop = top + titleH + GAP
   const capTop = sceneTop + sceneH + GAP
+  const inset = area.left + (freeW - sceneW) / 2 + sceneW * 0.02
   const slide = 'left 0.35s ease, right 0.35s ease, top 0.35s ease, width 0.35s ease, height 0.35s ease'
 
   return (
     <div ref={stageRef} className="lo-stage absolute inset-0">
       {/* The alert on stage */}
-      <div ref={titleRef} className="pointer-events-none absolute flex justify-center px-4" style={{ left: area.left, right: area.right, top, transition: slide }}>
-        <div key={alert.id} className="lo-caption lo-panel flex min-w-0 max-w-full items-center gap-3 rounded-xl px-3.5 py-2">
-          <span className={cn('shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide ring-1 ring-inset', sevPill(String(alert.severity)))}>{alert.severity}</span>
-          <div className="min-w-0">
-            <div className="truncate text-[14px] font-semibold text-foreground" title={alert.name}>
-              {alert.name}
-            </div>
-            <div className="truncate text-[11.5px] text-muted-foreground">
-              {templateLabel} · {alert.technique} · {time.toLocaleString(undefined, { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })} · {alert.dataSource}
-            </div>
+      <div ref={titleRef} className="pointer-events-none absolute" style={{ left: inset, width: Math.max(0, sceneW * 0.96), top, transition: slide }}>
+        <div className="lo-caption">
+          <div className="flex items-center gap-2.5">
+            {alert.severity && <span className={cn('shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ring-inset', sevPill(alert.severity))}>{alert.severity}</span>}
+            <h2 className="min-w-0 text-balance text-[clamp(17px,1.55vw,26px)] font-semibold leading-tight tracking-tight text-foreground">{scene.title}</h2>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            {[alert.technique, time, alert.dataSource && tr('alerts.fields.dataSource') + ' · ' + alert.dataSource].filter(Boolean).map((v,i) => <span key={i}>{v}</span>)}
           </div>
         </div>
       </div>
@@ -164,16 +162,16 @@ export function Stage({
         className="lo-scene absolute"
         style={{ left: area.left + (freeW - sceneW) / 2, top: sceneTop, width: sceneW, height: sceneH, transition: slide }}
         preserveAspectRatio="xMidYMid meet"
-        role="img"
+        role="group"
         aria-label={scene.title}
       >
         <SceneDefs />
-        <Scene scene={scene} t={t} tr={tr} selectedId={selectedParty} onSelect={onSelectParty} blockedAt={blockedAt} />
+        <Scene scene={scene} t={t} tr={tr} selectedId={selectedParty} onSelect={onSelectParty} />
       </svg>
 
       {/* The story */}
-      <div ref={capRef} className="pointer-events-none absolute flex justify-center px-4" style={{ left: area.left, right: area.right, top: capTop, transition: slide }}>
-        <div className="lo-panel flex max-w-[760px] items-center gap-3 rounded-xl px-4 py-2.5">
+      <div ref={capRef} className="absolute" style={{ left: inset, width: Math.max(0, sceneW * 0.96), top: capTop, transition: slide }}>
+        <div className="flex items-center gap-3">
           {/* One bar per step of the story; the current one fills as it plays. */}
           <div className="flex shrink-0 gap-1">
             {scene.captions.map((_, i) => (
@@ -182,10 +180,16 @@ export function Stage({
               </span>
             ))}
           </div>
-          <p key={capIndex + (blockCaption ? '-blocked' : '')} className="lo-caption min-w-0 text-[13.5px] leading-snug text-foreground">
+          <p key={capIndex} title={caption.text} className="lo-caption min-w-0 line-clamp-2 break-all text-[13.5px] leading-snug text-foreground">
             {caption.text}
           </p>
         </div>
+        {freeW < 540 && <div className="lo-compact-identities">
+          {[scene.adversary, scene.target].map(p => p && <button type="button" key={p.id} onClick={() => onSelectParty(p)}>
+            <span>{p.id === 'target' ? tr('liveOps.targetRole') : p.role === 'attacker' ? tr('liveOps.actorRole') : tr('liveOps.involved')}</span>
+            <strong title={p.name}>{p.name}</strong>
+          </button>)}
+        </div>}
       </div>
     </div>
   )

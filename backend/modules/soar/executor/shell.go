@@ -114,11 +114,17 @@ func (s *Shell) Execute(ctx context.Context, exec *domain.SoarExecution) (json.R
 }
 
 func (s *Shell) resolveAgent(ctx context.Context, hostname string) (string, bool, error) {
-	rows, _, err := s.agent.ListAgents(ctx, "hostname.Is="+hostname)
+	if strings.ContainsAny(hostname, "&=") {
+		return "", false, nil
+	}
+	rows, total, err := s.agent.ListAgents(ctx, "hostname.Is="+hostname)
 	if err != nil {
 		return "", false, err
 	}
-	if len(rows) == 0 {
+	if len(rows) > 1 || total > 1 {
+		return "", false, errors.New("soar shell: more than one agent matches the selected hostname")
+	}
+	if len(rows) == 0 || rows[0].GetHostname() != hostname || rows[0].GetId() == 0 {
 		return "", false, nil
 	}
 	return strconv.FormatUint(uint64(rows[0].GetId()), 10), true, nil

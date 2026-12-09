@@ -19,10 +19,14 @@ export interface Geolocation {
 /** "Side" object — adversary / target. Only the fields the UI uses. */
 export interface Side {
   ip?: string
+  process?: string
+  command?: string
+  file?: string
   host?: string
   user?: string
   domain?: string
   url?: string
+  bytesSent?: number | string
   port?: number
   geolocation?: Geolocation
 }
@@ -91,6 +95,7 @@ export interface AlertEventItem {
   severity?: string
   protocol?: string
   action?: string
+  actionResult?: string
   raw?: string
   log?: Record<string, unknown>
   origin?: Side

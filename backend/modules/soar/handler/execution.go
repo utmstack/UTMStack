@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/utmstack/utmstack/backend/modules/soar/domain"
 
 	"github.com/utmstack/utmstack/backend/modules/audit"
 	audit_connectors "github.com/utmstack/utmstack/backend/modules/audit/connectors"
@@ -95,7 +96,7 @@ func (h *ExecutionHandler) Trigger(c *gin.Context) {
 	if len(req.Alert) == 0 {
 		req.Alert = json.RawMessage(`{}`)
 	}
-	flowRunID, err := h.usecase.StartFlow(c.Request.Context(), c.Param("relPath"), req.Alert, req.Agent, loginFromCtx(c),true)
+	flowRunID, err := h.usecase.StartFlow(c.Request.Context(), c.Param("relPath"), req.Alert, domain.StartFlowOptions{Manual: true, Agent: req.Agent, TriggeredBy: loginFromCtx(c), ResponseField: req.ResponseField})
 	ev := audit_connectors.Event{Action: "soar.flow.trigger", ResourceType: "soar_rule", ResourceID: c.Param("relPath")}
 	if flowRunID != uuid.Nil {
 		ev.ResourceID = flowRunID.String()

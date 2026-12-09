@@ -67,3 +67,46 @@
 @media (prefers-reduced-motion: reduce) {
   .lo-live-dot, .lo-new-dot, .lo-arrive, .lo-caption, .lo-scene, .lo-pop { animation: none; }
 }
+
+.lo-actions {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  flex-wrap: wrap;
+  padding: .45rem .65rem;
+  margin-bottom: .45rem;
+  border-radius: .75rem;
+}
+.lo-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 2rem;
+  padding: .3rem .65rem;
+  border: 1px solid var(--border);
+  border-radius: .4rem;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: .78rem;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.lo-action > svg { flex-shrink: 0; color: var(--primary); }
+.lo-action:focus-visible, .lo-action:hover { border-color: var(--primary); }
+.lo-actions > :last-child { margin-inline-start: auto; }
+.lo-endpoint { cursor: pointer; }
+.lo-endpoint:hover > rect:first-of-type, .lo-endpoint:focus-visible > rect:first-of-type { stroke: var(--primary); }
+.lo-compact-identities { display: flex; gap: .5rem; margin-top: .6rem; }
+.lo-compact-identities button { min-width: 0; flex: 1; text-align: start; padding: .4rem .6rem; border: 1px solid var(--border); border-radius: .4rem; background: var(--card); }
+.lo-compact-identities span, .lo-compact-identities strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lo-compact-identities span { font-size: .7rem; color: var(--muted-foreground); }
+.lo-compact-identities strong { font: 600 .85rem/1.5 monospace; }
+@container (max-width: 640px) {
+  .lo-actions { flex-wrap: nowrap; overflow-x: auto; }
+  .lo-actions > * { flex-shrink: 0; white-space: nowrap; }
+}
+
+@container (max-width: 640px) {
+  .lo-time-tick:not(:nth-of-type(3n)) span { display: none; }
+}
