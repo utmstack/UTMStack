@@ -169,6 +169,22 @@
             "finish": {
                 "title": "Merci",
                 "body": "Merci d'avoir fait le tour. La console est à vous — explorez-la à votre rythme, et posez à SOC-AI toutes les questions sur vos données."
+            },
+            "firstIntegration": {
+                "title": "Connectez votre première intégration",
+                "body": "Choisissez un hôte Windows ou Linux et ouvrez son guide d’installation. Exécutez le programme d’installation sur cet hôte, puis ouvrez l’explorateur de journaux pour vérifier qu’un de ses journaux y apparaît. Vous pouvez aussi choisir une autre source dans le catalogue des intégrations."
+            },
+            "firstDashboard": {
+                "title": "Créez un tableau de bord",
+                "body": "Transformez les champs des journaux en graphiques, tableaux et compteurs. Créez un tableau de bord, puis ajoutez les indicateurs que votre équipe souhaite suivre."
+            },
+            "firstLogs": {
+                "title": "Examinez les journaux",
+                "body": "Recherchez des événements par période, source ou champ. Une fois l’agent connecté, recherchez son hôte et ouvrez un événement pour consulter le journal d’origine et les champs extraits."
+            },
+            "liveOps": {
+                "title": "Suivez une alerte en direct",
+                "body": "Suivez les alertes entrantes ou rejouez une alerte pour voir les systèmes touchés, la chronologie des événements et les actions de réponse disponibles."
             }
         },
         "ui": {
@@ -205,7 +221,8 @@
         "close": "Fermer et voir la démo",
         "badge": "Démo en ligne",
         "title": "Explorez la console UTMStack",
-        "subtitle": "La véritable console, qui tourne sur vos données réelles. Le tour ne fait que montrer et expliquer — il ne modifie rien :",        "smallScreen": "Cette console est faite pour les écrans d'ordinateur. Elle fonctionne ici, mais un portable ou un poste de travail l'affiche le mieux.",
+        "subtitle": "La véritable console, qui tourne sur vos données réelles. Le tour ne fait que montrer et expliquer — il ne modifie rien :",
+        "smallScreen": "Cette console est faite pour les écrans d'ordinateur. Elle fonctionne ici, mais un portable ou un poste de travail l'affiche le mieux.",
         "how": "Comment voulez-vous commencer ?",
         "ignore": "Ne plus afficher cela",
         "mode": {
@@ -221,5 +238,24 @@
             "auto": "Lire la démo",
             "explore": "Aller à la console"
         }
+    },
+    "firstVisit": {
+        "accountReady": "Votre compte administrateur est prêt.",
+        "intro": "Découvrez comment examiner une alerte, automatiser une réponse, rechercher des journaux et créer un tableau de bord. Vous pourrez ensuite connecter votre première source de données.",
+        "close": "Accéder aux intégrations",
+        "connect": "Connecter votre première intégration",
+        "windows": "Configurer un agent Windows",
+        "linux": "Configurer un agent Linux",
+        "setupNow": "Connecter une source",
+        "skipTour": "Passer la visite",
+        "askAdmin": "Demandez à votre administrateur d’installer l’agent Windows ou Linux sur un hôte. Une fois l’agent connecté, ouvrez l’explorateur de journaux et recherchez un événement de cet hôte."
+    },
+    "examples": {
+        "title": "Exemples d’alertes",
+        "notice": "Cette alerte est un exemple. Elle disparaîtra dès la réception de votre premier journal.",
+        "chart": "Exemples d’alertes par gravité",
+        "adminGroup": "Compte ajouté au groupe Administrateurs",
+        "failedLogins": "Échecs répétés de connexion SSH",
+        "auditChange": "Stratégie d’audit modifiée"
     }
 }

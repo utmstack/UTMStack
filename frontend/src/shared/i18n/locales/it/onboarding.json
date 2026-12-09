@@ -169,6 +169,22 @@
             "finish": {
                 "title": "Grazie",
                 "body": "Grazie per aver fatto il tour. La console è tutta tua — esplorala al tuo ritmo e chiedi a SOC-AI qualsiasi cosa sui tuoi dati."
+            },
+            "firstIntegration": {
+                "title": "Collega la tua prima integrazione",
+                "body": "Scegli un host Windows o Linux e apri la guida di installazione. Esegui il programma di installazione su quell’host, poi apri Log Explorer e verifica che sia presente un log dell’host. Puoi anche scegliere un’altra fonte dal catalogo delle integrazioni."
+            },
+            "firstDashboard": {
+                "title": "Crea una dashboard",
+                "body": "Usa l’editor per trasformare i campi dei log in grafici, tabelle e contatori. Crea una dashboard e aggiungi le metriche che il tuo team vuole monitorare."
+            },
+            "firstLogs": {
+                "title": "Analizza gli eventi in Log Explorer",
+                "body": "Cerca gli eventi per orario, fonte o campo. Dopo aver collegato l’agente, cerca il suo host e apri un evento per esaminare il log originale e i campi estratti."
+            },
+            "liveOps": {
+                "title": "Segui un avviso in tempo reale",
+                "body": "Osserva gli avvisi in arrivo o riproducine uno per vedere i sistemi interessati, la sequenza degli eventi e le azioni di risposta disponibili."
             }
         },
         "ui": {
@@ -222,5 +238,24 @@
             "auto": "Riproduci la demo",
             "explore": "Vai alla console"
         }
+    },
+    "firstVisit": {
+        "accountReady": "L’account amministratore è pronto.",
+        "intro": "Scopri come analizzare un avviso, automatizzare una risposta, cercare nei log e creare una dashboard. Alla fine del tour potrai collegare la tua prima fonte di dati.",
+        "close": "Vai alle integrazioni",
+        "connect": "Collega la prima integrazione",
+        "windows": "Configura un agente Windows",
+        "linux": "Configura un agente Linux",
+        "setupNow": "Collega una fonte",
+        "skipTour": "Salta il tour",
+        "askAdmin": "Chiedi all’amministratore di installare l’agente Windows o Linux su un host. Quando l’agente è connesso, apri Log Explorer e cerca un evento proveniente da quell’host."
+    },
+    "examples": {
+        "title": "Avvisi di esempio",
+        "notice": "Ricorda che questo avviso è solo un esempio. Scomparirà all’arrivo del primo log.",
+        "chart": "Avvisi di esempio per gravità",
+        "adminGroup": "Account aggiunto al gruppo Amministratori",
+        "failedLogins": "Ripetuti tentativi di accesso SSH non riusciti",
+        "auditChange": "Criteri di controllo modificati"
     }
 }

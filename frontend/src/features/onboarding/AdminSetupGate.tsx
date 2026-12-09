@@ -8,13 +8,12 @@ import { Input } from '@/shared/components/ui/input'
 import { PasswordInput } from '@/shared/components/ui/password-input'
 import { IS_FEDERATION } from '@/shared/config/mode'
 import { useAuth } from '@/features/auth'
-import { enableOnboarding } from './services/onboarding-state'
 import { AuthHttpError } from '@/features/auth/services/auth-http.service'
 import { isPasswordValid } from '@/features/team/lib/team-utils'
 
 const DEFAULT_ADMIN_EMAIL = 'admin'
 
-function needsAdminEmail(email: string | undefined): boolean {
+export function needsAdminEmail(email: string | undefined): boolean {
   const e = (email ?? '').trim().toLowerCase()
   return e === '' || e === DEFAULT_ADMIN_EMAIL
 }
@@ -44,9 +43,9 @@ export function AdminSetupGate() {
   const emailValid = EMAIL_RE.test(email.trim())
   const passwordValid = currentPassword.length > 0 && isPasswordValid(newPassword)
   const repeatValid = repeatPassword.length > 0 && repeatPassword === newPassword
-  const valid = emailValid && passwordValid && repeatValid
-  const newPwdInvalid = idle && newPassword.length > 0 && !isPasswordValid(newPassword)
   const passwordChange = !user.federated
+  const valid = emailValid && (!passwordChange || (passwordValid && repeatValid))
+  const newPwdInvalid = idle && newPassword.length > 0 && !isPasswordValid(newPassword)
 
   const pwdChecks: { ok: boolean; label: string }[] = [
     { ok: newPassword.length >= 8, label: t('onboarding.adminEmail.passwordRules.length') },
@@ -75,9 +74,8 @@ export function AdminSetupGate() {
         lang_key: user.lang_key,
       })
       setSaving(false)
-      toast.success(t('onboarding.adminEmail.success'))
-      enableOnboarding(0)
-      navigate('/settings/email')
+      toast.success(t('onboarding.firstVisit.accountReady'))
+      navigate('/home')
     } catch (err) {
       setError(
         err instanceof AuthHttpError && err.status === 401

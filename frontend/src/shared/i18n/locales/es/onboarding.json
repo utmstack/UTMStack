@@ -169,6 +169,22 @@
             "finish": {
                 "title": "Gracias",
                 "body": "Gracias por hacer el recorrido. La consola es toda tuya — explórala a tu ritmo y pregúntale a SOC-AI lo que quieras sobre tus datos."
+            },
+            "firstIntegration": {
+                "title": "Conecta tu primera integración",
+                "body": "Elige un equipo Windows o Linux y abre su guía de instalación. Ejecuta el instalador en ese equipo. Después, abre Log Explorer y comprueba que aparece un registro del equipo. También puedes elegir otra fuente en el catálogo de integraciones."
+            },
+            "firstDashboard": {
+                "title": "Crea un panel",
+                "body": "Usa el editor para convertir campos de registros en gráficos, tablas y contadores. Crea un panel y añade las métricas que tu equipo quiere seguir."
+            },
+            "firstLogs": {
+                "title": "Investiga en Log Explorer",
+                "body": "Busca eventos por hora, fuente de datos o campo. Cuando conectes el agente, busca su equipo y abre un evento para ver el registro original y los campos extraídos."
+            },
+            "liveOps": {
+                "title": "Sigue una alerta en Operaciones en vivo",
+                "body": "Observa las alertas entrantes o reproduce una para ver los sistemas afectados, la secuencia de eventos y las acciones de respuesta disponibles."
             }
         },
         "ui": {
@@ -222,5 +238,24 @@
             "auto": "Reproducir la demo",
             "explore": "Ir a la consola"
         }
+    },
+    "firstVisit": {
+        "accountReady": "Tu cuenta de administrador está lista.",
+        "intro": "Descubre cómo investigar una alerta, automatizar una respuesta, buscar registros y crear un panel. Al final del recorrido conectarás tu primera fuente de datos.",
+        "close": "Ir a integraciones",
+        "connect": "Conecta tu primera integración",
+        "windows": "Configurar un agente de Windows",
+        "linux": "Configurar un agente de Linux",
+        "setupNow": "Conectar una fuente",
+        "skipTour": "Saltar el recorrido",
+        "askAdmin": "Pide a tu administrador que instale el agente de Windows o Linux en un equipo. Cuando esté conectado, abre Log Explorer y busca un evento de ese equipo."
+    },
+    "examples": {
+        "title": "Alertas de ejemplo",
+        "notice": "Recuerda que esta alerta es solo un ejemplo. Desaparecerá cuando llegue tu primer registro.",
+        "chart": "Alertas de ejemplo por gravedad",
+        "adminGroup": "Cuenta añadida al grupo Administradores",
+        "failedLogins": "Intentos fallidos repetidos de acceso por SSH",
+        "auditChange": "Cambio en la directiva de auditoría"
     }
 }

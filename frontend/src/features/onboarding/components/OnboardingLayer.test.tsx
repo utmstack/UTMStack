@@ -1,75 +1,82 @@
-import { render } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-// The auth gate is what this test pins down, so mock the whole auth feature.
-const auth = {
-  user: { email: 'admin' },
-  isAuthenticated: true,
-  isAdmin: true,
-  isPlatformAdmin: false,
-}
-vi.mock('@/features/auth', () => ({
-  useAuth: () => auth,
-}))
-
-// The tenant step reads the license through this; the gate under test is auth, so the license is constant.
-vi.mock('@/features/billing/services/billing.context', () => ({
-  useBilling: () => ({ license: { mssp: true } }),
-}))
-
-// No i18next instance in the test env: identity t() so the keys render as-is.
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (k: string) => k, i18n: { resolvedLanguage: 'en', language: 'en' } }),
-}))
-vi.mock('@/shared/i18n', () => ({
-  default: { t: (k: string) => k },
-}))
-
+import { fireEvent, render, screen, cleanup } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OnboardingLayer } from './OnboardingLayer'
-import { setDemo, enableOnboarding, disableOnboarding } from '../services/onboarding-state'
 
-// The demo bar, rendered when the layer shows (the welcome card is not open).
-const dock = () => document.querySelector('[data-demo-ui].demo-dock')
+const auth = { user: { id: 'one', email: 'one@example.test' }, isAuthenticated: true, isAdmin: false, tenantId: 'first' }
+vi.mock('@/features/auth', () => ({ useAuth: () => auth }))
+vi.mock('@/shared/i18n', () => ({ default: { t: (key: string) => key } }))
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+vi.mock('@/features/billing/services/billing.context', () => ({ useBilling: () => ({ license: null }) }))
+
+function Location() {
+  const location = useLocation()
+  return <output>{location.pathname}{location.search}</output>
+}
+
+function mount() {
+  return render(<MemoryRouter initialEntries={['/home']}><Location /><OnboardingLayer /></MemoryRouter>)
+}
 
 beforeEach(() => {
-  // The onboarding entry is what makes the layer show; it only exists after the admin email setup.
-  disableOnboarding()
-  enableOnboarding(0)
-  Object.assign(auth, { user: { email: 'ana@northwind.com' }, isAuthenticated: true, isAdmin: true, isPlatformAdmin: false })
-  setDemo({ welcome: false, tour: null, paused: false, step: 0, askOpen: false, askDraft: null, dockMinimized: false, tourMinimized: false, resumeSet: false, entryMode: 'guided' })
+  localStorage.clear()
+  Object.assign(auth, { user: { id: 'one', email: 'one@example.test' }, isAuthenticated: true, isAdmin: false })
 })
+afterEach(cleanup)
 
-describe('OnboardingLayer', () => {
-  it('renders the layer for a signed-in admin with a real email', () => {
-    const { unmount } = render(
-      <MemoryRouter>
-        <OnboardingLayer />
-      </MemoryRouter>,
-    )
-    expect(dock()).not.toBeNull()
-    unmount()
+describe('first sign-in', () => {
+  it('waits for authentication and the required admin account setup', () => {
+    auth.isAuthenticated = false
+    const view = mount()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    view.unmount()
+    Object.assign(auth, { isAuthenticated: true, isAdmin: true, user: { id: 'admin', email: 'admin' } })
+    mount()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('renders nothing without an onboarding entry', () => {
-    disableOnboarding()
-    const { unmount } = render(
-      <MemoryRouter>
-        <OnboardingLayer />
-      </MemoryRouter>,
-    )
-    expect(dock()).toBeNull()
-    unmount()
+  it.each(['windows', 'linux'])('walks an administrator through the feature pages and opens the %s guide', (os) => {
+    auth.isAdmin = true
+    mount()
+    fireEvent.click(screen.getByRole('button', { name: 'onboarding.welcome.button.guided' }))
+    const visited = []
+    while (!screen.queryByRole('button', { name: `onboarding.firstVisit.${os}` })) {
+      visited.push(screen.getByRole('status').textContent)
+      expect(visited.length).toBeLessThan(20)
+      fireEvent.click(screen.getByRole('button', { name: 'onboarding.tour.ui.next' }))
+    }
+    expect(visited).toEqual(expect.arrayContaining(['/threat-management/alerts', '/threat-management/incidents', '/soar/flows', '/log-explorer', '/dashboards/list']))
+    expect(screen.getByRole('status')).toHaveTextContent('/integrations')
+    fireEvent.click(screen.getByRole('button', { name: `onboarding.firstVisit.${os}` }))
+    expect(screen.getByRole('status')).toHaveTextContent(`/integrations?agent=${os}`)
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('renders null when not authenticated', () => {
-    Object.assign(auth, { isAuthenticated: false, user: null })
-    const { unmount } = render(
-      <MemoryRouter>
-        <OnboardingLayer />
-      </MemoryRouter>,
-    )
-    expect(dock()).toBeNull()
-    unmount()
+  it('hands analysts off to log verification when they skip directly to setup', () => {
+    mount()
+    fireEvent.click(screen.getByRole('button', { name: 'onboarding.firstVisit.close' }))
+    expect(screen.getByRole('status')).toHaveTextContent('/log-explorer')
+    expect(screen.getByRole('heading', { name: 'onboarding.tour.steps.firstIntegration.title' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'onboarding.firstVisit.windows' })).toBeNull()
+  })
+
+  it('remembers dismissal for this user only', () => {
+    const first = mount()
+    fireEvent.click(screen.getByRole('button', { name: 'onboarding.welcome.ignore' }))
+    expect(screen.getByRole('status')).toHaveTextContent('/log-explorer')
+    first.unmount()
+    const returning = mount()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    returning.unmount()
+    auth.user = { id: 'two', email: 'two@example.test' }
+    mount()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('preserves a previous administrator opt-out', () => {
+    auth.isAdmin = true
+    localStorage.setItem('utm-demo-welcome', 'done')
+    mount()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

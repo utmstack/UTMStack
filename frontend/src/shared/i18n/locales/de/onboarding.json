@@ -169,6 +169,22 @@
             "finish": {
                 "title": "Vielen Dank",
                 "body": "Danke, dass Sie den Rundgang mitgemacht haben. Die Konsole gehört jetzt ganz Ihnen – entdecken Sie sie in Ihrem eigenen Tempo und fragen Sie SOC-AI alles über Ihre Daten."
+            },
+            "firstIntegration": {
+                "title": "Verbinden Sie Ihre erste Integration",
+                "body": "Wählen Sie einen Windows- oder Linux-Host und öffnen Sie die Installationsanleitung. Führen Sie das Installationsprogramm auf diesem Host aus. Prüfen Sie anschließend im Log Explorer, ob ein Protokolleintrag des Hosts erscheint. Im Integrationskatalog können Sie auch eine andere Quelle wählen."
+            },
+            "firstDashboard": {
+                "title": "Erstellen Sie ein Dashboard",
+                "body": "Stellen Sie Protokollfelder im Dashboard-Editor als Diagramme, Tabellen und Zähler dar. Erstellen Sie ein Dashboard und fügen Sie die Kennzahlen hinzu, die Ihr Team verfolgen möchte."
+            },
+            "firstLogs": {
+                "title": "Ereignisse im Log Explorer untersuchen",
+                "body": "Suchen Sie nach Zeitraum, Datenquelle oder Feld. Sobald der Agent verbunden ist, suchen Sie seinen Host und öffnen ein Ereignis, um den ursprünglichen Protokolleintrag und die erkannten Felder zu sehen."
+            },
+            "liveOps": {
+                "title": "Alarme im Livebetrieb verfolgen",
+                "body": "Verfolgen Sie eingehende Alarme oder spielen Sie einen Alarm erneut ab, um betroffene Systeme, den Ereignisablauf und mögliche Reaktionen zu sehen."
             }
         },
         "ui": {
@@ -222,5 +238,24 @@
             "auto": "Demo abspielen",
             "explore": "Zur Konsole"
         }
+    },
+    "firstVisit": {
+        "accountReady": "Ihr Administratorkonto ist bereit.",
+        "intro": "Erfahren Sie, wie Sie einen Alarm untersuchen, eine Reaktion automatisieren, Protokolle durchsuchen und ein Dashboard erstellen. Zum Abschluss verbinden Sie Ihre erste Datenquelle.",
+        "close": "Zu den Integrationen",
+        "connect": "Erste Integration verbinden",
+        "windows": "Windows-Agent einrichten",
+        "linux": "Linux-Agent einrichten",
+        "setupNow": "Quelle einrichten",
+        "skipTour": "Tour überspringen",
+        "askAdmin": "Bitten Sie Ihren Administrator, den Windows- oder Linux-Agenten auf einem Host zu installieren. Prüfen Sie anschließend im Log Explorer, ob ein Ereignis dieses Hosts erscheint."
+    },
+    "examples": {
+        "title": "Beispielalarme",
+        "notice": "Dies ist ein Beispielalarm. Er verschwindet, sobald der erste Protokolleintrag eintrifft.",
+        "chart": "Beispielalarme nach Schweregrad",
+        "adminGroup": "Konto zur Administratorengruppe hinzugefügt",
+        "failedLogins": "Wiederholte fehlgeschlagene SSH-Anmeldungen",
+        "auditChange": "Überwachungsrichtlinie geändert"
     }
 }

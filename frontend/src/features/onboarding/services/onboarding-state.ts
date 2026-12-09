@@ -1,163 +1,66 @@
-// State of the demo layer (welcome, tour), shared by its components.
-// The visitor's place in the tour survives a page reload (browser storage, when allowed).
-import { useSyncExternalStore } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 
 export type TourMode = 'guided' | 'auto'
+export type EntryMode = TourMode | 'explore'
 
-export interface DemoState {
-  /** The welcome screen is showing. */
+interface DemoState {
   welcome: boolean
-  /** The tour is running (guided: the visitor presses Next; auto: it plays by itself). */
+  dismissed: boolean
   tour: TourMode | null
-  /** Paused autoplay (the visitor clicked on the console). */
   paused: boolean
   step: number
-  /** The Ask AI panel is open. */
-  askOpen: boolean
-  /** A question to send as soon as the Ask AI panel opens. */
-  askDraft: string | null
-  /** The floating demo bar is folded into a small button. */
-  dockMinimized: boolean
-  /** The tour card is folded into a small pill. */
   tourMinimized: boolean
-  /** The resume was already applied for this load (so re-renders don't restart it). */
-  resumeSet: boolean
-  /** How the welcome card starts the demo (a website link can pick it: ?tour=guided, ?tour=auto, ?explore). */
   entryMode: EntryMode
 }
 
-export type EntryMode = TourMode | 'explore'
-
-const KEY = 'utm-demo-state'
-const WELCOME_KEY = 'utm-demo-welcome'
-
-function load(): DemoState {
-  const fresh: DemoState = { welcome: true, tour: null, paused: false, step: 0, askOpen: false, askDraft: null, dockMinimized: false, tourMinimized: false, resumeSet: false, entryMode: 'guided' }
+function initialState(key: string, search: string, migrateAdmin: boolean): DemoState {
+  const q = new URLSearchParams(search)
+  const requested = q.get('tour')
+  const entryMode = requested === 'auto' || requested === 'guided' ? requested : q.has('explore') ? 'explore' : null
+  const fresh: DemoState = { welcome: true, dismissed: false, tour: null, paused: false, step: 0, tourMinimized: false, entryMode: entryMode ?? 'guided' }
   try {
-    if (localStorage.getItem('utm-demo-tour') === 'off') return { ...fresh, tour: null }
-    if (localStorage.getItem(WELCOME_KEY) === 'done') fresh.welcome = false
-    const saved = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Partial<DemoState> | null
-    if (saved) return { ...fresh, tour: saved.tour ?? null, step: saved.step ?? 0, paused: saved.tour === 'auto' ? true : false, dockMinimized: !!saved.dockMinimized, tourMinimized: !!saved.tourMinimized }
-  } catch {
-    /* storage blocked: start fresh */
-  }
+    const saved = JSON.parse(localStorage.getItem(key) ?? 'null')
+    if (saved) {
+      const tour = saved.tour === 'guided' || saved.tour === 'auto' ? saved.tour : null
+      return {
+        ...fresh,
+        welcome: saved.welcome === true,
+        dismissed: saved.dismissed === true,
+        step: Number.isSafeInteger(saved.step) && saved.step >= 0 ? saved.step : 0,
+        tour: entryMode ? (entryMode === 'explore' ? null : entryMode) : tour,
+        paused: !entryMode && tour === 'auto',
+      }
+    }
+    // The old admin-only tour stored one preference for the entire browser.
+    // Carry its opt-out forward once, without applying it to subsequent users.
+    if (migrateAdmin && [null, key].includes(localStorage.getItem('utm-onboarding-migrated')) &&
+        localStorage.getItem('utm-demo-welcome') === 'done') {
+      localStorage.setItem('utm-onboarding-migrated', key)
+      fresh.dismissed = localStorage.getItem('utm-demo-onboarding') === null
+    }
+  } catch { /* Storage may be unavailable. The tour still works in memory. */ }
   return fresh
 }
 
-let state: DemoState = load()
-const listeners = new Set<() => void>()
+export function useOnboardingState(key: string, search: string, migrateAdmin: boolean) {
+  const [demo, setState] = useState(() => initialState(key, search, migrateAdmin))
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(demo))
+    } catch { /* Keep using the current session. */ }
+  }, [demo, key])
 
-function persist() {
-  try {
-    sessionStorage.setItem(KEY, JSON.stringify({ tour: state.tour, step: state.step, dockMinimized: state.dockMinimized, tourMinimized: state.tourMinimized }))
-    if (!state.welcome) localStorage.setItem(WELCOME_KEY, 'done')
-  } catch {
-    /* storage blocked: the demo still works, it just forgets on reload */
-  }
+  const setDemo = (patch: Partial<DemoState>) => setState((current) => ({ ...current, ...patch }))
+  const startTour = (tour: TourMode, step = 0) => setDemo({ welcome: false, tour, step, paused: false, tourMinimized: false })
+  const exitTour = () => setDemo({ welcome: false, tour: null, paused: false })
+  const dismissOnboarding = () => setDemo({ dismissed: true, welcome: false, tour: null })
+  return { ...demo, setDemo, startTour, exitTour, dismissOnboarding }
 }
 
-export function setDemo(patch: Partial<DemoState> | ((s: DemoState) => Partial<DemoState>)) {
-  const next = typeof patch === 'function' ? patch(state) : patch
-  state = { ...state, ...next }
-  persist()
-  listeners.forEach((l) => l())
-}
+export const OnboardingContext = createContext<ReturnType<typeof useOnboardingState> | null>(null)
 
-export function getDemo(): DemoState {
-  return state
-}
-
-export function useDemo(): DemoState {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l)
-      return () => listeners.delete(l)
-    },
-    () => state,
-  )
-}
-
-/* Onboarding entry: the only thing that decides whether the demo ever shows. Created once by
- * enableOnboarding (the admin email setup, after its request succeeds), removed by the ignore
- * button in the header. No entry = no onboarding, ever. */
-
-const ONBOARDING_KEY = 'utm-demo-onboarding'
-
-/** In-memory mirror: the admin email setup must show the onboarding even when
- * localStorage is blocked, so the entry lives here too. */
-let memoryStep: number | null = null
-
-/** The step the visitor last left the onboarding on, or null when it is not enabled. */
-export function onboardingStep(): number | null {
-  if (memoryStep !== null) return memoryStep
-  try {
-    const v = localStorage.getItem(ONBOARDING_KEY)
-    if (v === null) return null
-    const n = Number(v)
-    return Number.isInteger(n) && n >= 0 ? n : 0
-  } catch {
-    return null
-  }
-}
-
-/** Enables the onboarding from the given step. Called only by the admin email setup: the request
- * returned without error, so this is the moment the welcome card shows. */
-export function enableOnboarding(step = 0) {
-  writeEntry(step)
-  // The activation itself re-opens the welcome card, whatever the previous state was.
-  setDemo({ welcome: true, tour: null, paused: false, step, resumeSet: true })
-}
-
-function writeEntry(step: number) {
-  memoryStep = step
-  try {
-    localStorage.setItem(ONBOARDING_KEY, String(step))
-  } catch {
-    /* storage blocked: the in-memory entry still shows the onboarding in this session */
-  }
-}
-
-/** Dismisses the onboarding for good (the ignore button). */
-export function disableOnboarding() {
-  memoryStep = null
-  try {
-    localStorage.removeItem(ONBOARDING_KEY)
-  } catch {
-    /* storage blocked */
-  }
-}
-
-/** Remembers the step the visitor is leaving (resume starts here on next load). */
-export function setOnboardingStep(step: number) {
-  writeEntry(step)
-}
-
-/** Dismisses the onboarding for good (the ignore button) and re-renders the layer. */
-export function dismissOnboarding() {
-  disableOnboarding()
-  setDemo({})
-}
-
-/* Actions used across the demo layer */
-
-export function startTour(mode: TourMode, step = 0) {
-  setDemo({ welcome: false, tour: mode, paused: false, step })
-}
-
-/** Starts the demo the way the visitor chose on the welcome card. */
-export function startDemo(mode: EntryMode) {
-  if (mode === 'explore') setDemo({ welcome: false, tour: null })
-  else startTour(mode, 0)
-}
-
-export function exitTour() {
-  setDemo({ tour: null, paused: false })
-}
-
-export function openAsk(question?: string) {
-  setDemo((s) => ({ askOpen: true, askDraft: question ?? null, paused: s.tour === 'auto' ? true : s.paused }))
-}
-
-export function closeAsk() {
-  setDemo({ askOpen: false, askDraft: null })
+export function useDemo() {
+  const context = useContext(OnboardingContext)
+  if (!context) throw new Error('Onboarding context is required')
+  return context
 }

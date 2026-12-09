@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Loader2, Pencil, Search, Trash2 } from 'lucide-react'
@@ -168,6 +169,7 @@ export function IntegrationsPage() {
   const [customOnly, setCustomOnly] = useState(false)
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState<Integration | null>(null)
+  const [params, setParams] = useSearchParams()
   const [createDrawerOpen, setCreateDrawerOpen] = useState(false)
   const [editing, setEditing] = useState<Integration | null>(null)
 
@@ -228,7 +230,19 @@ export function IntegrationsPage() {
 
   // The drawer reads the live mapped integration (by id) so its status reflects
   // enable/disable toggles immediately after the modules query refetches.
-  const openLive = open ? displayList.find((d) => d.id === open.id) ?? open : null
+  const agent = params.get('agent')
+  const requestedAgent = agent === 'windows' || agent === 'linux'
+    ? displayList.find((i) => i.systemOwner && i.moduleName === `${agent.toUpperCase()}_AGENT`)
+    : null
+  const openLive = open ? displayList.find((d) => d.id === open.id) ?? open : requestedAgent
+  const closeDrawer = () => {
+    setOpen(null)
+    if (agent) setParams((prev) => {
+      const next = new URLSearchParams(prev)
+      next.delete('agent')
+      return next
+    }, { replace: true })
+  }
 
   return (
     <div className="w-full px-6 py-6">
@@ -311,7 +325,7 @@ export function IntegrationsPage() {
         <IntegrationDrawer
           dataTypes={dataTypes}
           integration={openLive}
-          onClose={() => setOpen(null)}
+          onClose={closeDrawer}
         />
       )}
 

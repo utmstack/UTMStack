@@ -169,6 +169,22 @@
             "finish": {
                 "title": "Thank you",
                 "body": "Thanks for taking the tour. The console is all yours — explore it at your own pace, and ask SOC-AI anything about your data."
+            },
+            "firstIntegration": {
+                "title": "Connect your first integration",
+                "body": "Choose a Windows or Linux host and open its installation guide. Run the installer on that host, then open Log Explorer and confirm that a log from the host appears. You can also choose another source from the integration catalog."
+            },
+            "firstDashboard": {
+                "title": "Build a dashboard",
+                "body": "Use the dashboard builder to turn log fields into charts, tables and counters. Choose Create dashboard to start a layout, then add the measurements your team wants to track."
+            },
+            "firstLogs": {
+                "title": "Find the evidence in Log Explorer",
+                "body": "Search events by time, data source or field. Once your agent is connected, find its host here and open an event to inspect the original log and its parsed fields."
+            },
+            "liveOps": {
+                "title": "Follow an alert in Live Operations",
+                "body": "Watch incoming alerts or replay one to see the affected systems, the sequence of events and the available response actions."
             }
         },
         "ui": {
@@ -222,5 +238,24 @@
             "auto": "Play the demo",
             "explore": "Go to the console"
         }
+    },
+    "firstVisit": {
+        "accountReady": "Your administrator account is ready.",
+        "intro": "See how to investigate an alert, automate a response, search logs and build a dashboard. The tour ends with connecting your first data source.",
+        "close": "Skip to integrations",
+        "connect": "Connect your first integration",
+        "windows": "Set up a Windows agent",
+        "linux": "Set up a Linux agent",
+        "setupNow": "Set up a source",
+        "skipTour": "Skip the tour",
+        "askAdmin": "Ask your administrator to install the Windows or Linux agent on one host. When it is connected, open Log Explorer and check for an event from that host."
+    },
+    "examples": {
+        "title": "Example alerts",
+        "notice": "Hey, remember, this is just an example alert. It will disappear after your first log arrives.",
+        "chart": "Example alerts by severity",
+        "adminGroup": "Account added to the Administrators group",
+        "failedLogins": "Repeated SSH sign-in failures",
+        "auditChange": "Audit policy changed"
     }
 }
