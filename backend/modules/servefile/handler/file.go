@@ -100,7 +100,7 @@ func (h *FileHandler) Upload(c *gin.Context) {
 //	@Description	Retrieves and decrypts a stored file for the acting tenant.
 //	@Tags			ServedFiles
 //	@Security		BearerAuth
-//	@Produce		binary
+//	@Produce		octet-stream
 //	@Param			filename	path		string	true	"<fileID>-<tenant>.enc"
 //	@Success		200
 //	@Failure		403

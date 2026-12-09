@@ -16,7 +16,6 @@ type Module struct {
 	tfaHandler        *handler.TfaHandler
 	apiKeyHandler     *handler.APIKeyHandler
 	idpHandler        *handler.IdentityProviderHandler
-	bulkIDPHandler    *handler.BulkIDPHandler
 	federationHandler *handler.FederationHandler
 
 	authUsecase   connectors.AuthUsecase
@@ -46,7 +45,6 @@ func NewModule(
 		tfaHandler:        handler.NewTfaHandler(tfaUsecase),
 		apiKeyHandler:     handler.NewAPIKeyHandler(apiKeyUsecase),
 		idpHandler:        handler.NewIdentityProviderHandler(idpUsecase),
-		bulkIDPHandler:    handler.NewBulkIDPHandler(idpUsecase, tenantLister),
 		federationHandler: handler.NewFederationHandler(federationUC),
 		authUsecase:       authUsecase,
 		userUsecase:       userUsecase,
@@ -64,7 +62,6 @@ func (m *Module) GetRoleHandler() *handler.RoleHandler             { return m.ro
 func (m *Module) GetTfaHandler() *handler.TfaHandler               { return m.tfaHandler }
 func (m *Module) GetAPIKeyHandler() *handler.APIKeyHandler         { return m.apiKeyHandler }
 func (m *Module) GetIDPHandler() *handler.IdentityProviderHandler     { return m.idpHandler }
-func (m *Module) GetBulkIDPHandler() *handler.BulkIDPHandler          { return m.bulkIDPHandler }
 func (m *Module) GetFederationHandler() *handler.FederationHandler { return m.federationHandler }
 func (m *Module) GetAuthUsecase() connectors.AuthUsecase           { return m.authUsecase }
 func (m *Module) GetTfaUsecase() connectors.TfaUsecase             { return m.tfaUsecase }
@@ -75,6 +72,8 @@ func (m *Module) GetIdentityProviderUsecase() connectors.IdentityProviderUsecase
 	return m.idpUsecase
 }
 func (m *Module) GetFederationUsecase() connectors.FederationUsecase { return m.federationUC }
+
+func (m *Module) SetTenantDirectory(d connectors.TenantDirectory) { m.authUsecase.SetTenantDirectory(d) }
 
 func (m *Module) SetSessionPurger(p *usecase.SessionPurger) { m.sessionPurger = p }
 

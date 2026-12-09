@@ -52,6 +52,14 @@ func NewIdentityProviderUsecase(
 	return &identityProviderUsecase{repo: repo, rbac: rbac, cipher: cipher}
 }
 
+// instanceCtx pins a call to the platform tenant. Identity providers are an
+// instance setting: one set serves every tenant's people, and only the platform
+// administrators edit it, so whichever tenant the caller is acting in they are
+// read from and written to the default tenant.
+func instanceCtx(ctx context.Context) context.Context {
+	return authz.WithTenantID(ctx, authz.DefaultTenantID)
+}
+
 func settingsOf[T any](p *domain.IdentityProviderConfig) (T, error) {
 	var out T
 	if len(p.Settings) == 0 {
@@ -194,6 +202,7 @@ func readSettings(p domain.IdentityProviderConfig) datatypes.JSON {
 }
 
 func (u *identityProviderUsecase) Create(ctx context.Context, req dto.IdentityProviderRequest) (*domain.IdentityProviderConfig, error) {
+	ctx = instanceCtx(ctx)
 	if req.ID != uuid.Nil {
 		return nil, domain.ErrIDPIDForbidden
 	}
@@ -211,6 +220,7 @@ func (u *identityProviderUsecase) Create(ctx context.Context, req dto.IdentityPr
 }
 
 func (u *identityProviderUsecase) Update(ctx context.Context, req dto.IdentityProviderRequest) (*domain.IdentityProviderConfig, error) {
+	ctx = instanceCtx(ctx)
 	if req.ID == uuid.Nil {
 		return nil, domain.ErrIDPIDRequired
 	}
@@ -310,6 +320,7 @@ func (u *identityProviderUsecase) saveMappings(
 }
 
 func (u *identityProviderUsecase) GetByID(ctx context.Context, id uuid.UUID) (*domain.IdentityProviderConfig, error) {
+	ctx = instanceCtx(ctx)
 	cfg, err := u.repo.FindByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -322,6 +333,7 @@ func (u *identityProviderUsecase) GetByID(ctx context.Context, id uuid.UUID) (*d
 }
 
 func (u *identityProviderUsecase) List(ctx context.Context, f dto.IdentityProviderFilter) ([]domain.IdentityProviderConfig, int64, error) {
+	ctx = instanceCtx(ctx)
 	items, total, err := u.repo.List(ctx, f)
 	if err != nil {
 		return nil, 0, err
@@ -333,6 +345,7 @@ func (u *identityProviderUsecase) List(ctx context.Context, f dto.IdentityProvid
 }
 
 func (u *identityProviderUsecase) ListActive(ctx context.Context) ([]dto.IdentityProviderPublic, error) {
+	ctx = instanceCtx(ctx)
 	items, err := u.repo.ListActive(ctx)
 	if err != nil {
 		return nil, err
@@ -353,6 +366,7 @@ func (u *identityProviderUsecase) ListActive(ctx context.Context) ([]dto.Identit
 }
 
 func (u *identityProviderUsecase) Delete(ctx context.Context, id uuid.UUID) error {
+	ctx = instanceCtx(ctx)
 	cfg, err := u.repo.FindByID(ctx, id)
 	if err != nil {
 		return err
@@ -364,6 +378,7 @@ func (u *identityProviderUsecase) Delete(ctx context.Context, id uuid.UUID) erro
 }
 
 func (u *identityProviderUsecase) ListMappings(ctx context.Context, id uuid.UUID) ([]domain.IdentityProviderGroupMapping, error) {
+	ctx = instanceCtx(ctx)
 	return u.repo.ListMappings(ctx, id)
 }
 
@@ -413,6 +428,7 @@ func NewFederationUsecase(
 }
 
 func (u *federationUsecase) provider(ctx context.Context, name string) (*domain.IdentityProviderConfig, error) {
+	ctx = instanceCtx(ctx)
 	cfg, err := u.idpRepo.FindByName(ctx, name)
 	if err != nil {
 		return nil, err
@@ -434,9 +450,13 @@ func (u *federationUsecase) complete(
 		return nil, domain.ErrFederatedUnknownUser
 	}
 
-	user, err := u.userRepo.FindByEmail(ctx, email)
+	accounts, _, err := u.userRepo.FindAccountsByEmail(ctx, email)
 	if err != nil {
 		return nil, err
+	}
+	user := directoryAccount(accounts, p.TenantID)
+	if user != nil {
+		ctx = authz.WithTenantID(ctx, user.TenantID.String())
 	}
 
 	roles, err := u.rolesFor(ctx, p, id.Groups)
@@ -449,6 +469,7 @@ func (u *federationUsecase) complete(
 		if !p.JITProvisioning {
 			return nil, domain.ErrFederatedUnknownUser
 		}
+		ctx = authz.WithTenantID(ctx, p.TenantID.String())
 		user = &domain.User{
 			Email:              email,
 			Name:               strings.TrimSpace(id.Name),
@@ -467,7 +488,9 @@ func (u *federationUsecase) complete(
 		if err := statusError(user.Status); err != nil {
 			return nil, err
 		}
-		if p.SyncRolesOnLogin {
+		// The provider's roles are the platform tenant's: they mean nothing in
+		// another tenant, where the person's roles are managed on their account.
+		if p.SyncRolesOnLogin && user.TenantID == p.TenantID {
 			if err := u.rbacRepo.ReplaceUserRoles(ctx, user.ID, roles); err != nil {
 				return nil, err
 			}
@@ -475,6 +498,29 @@ func (u *federationUsecase) complete(
 	}
 
 	return IssueTokenPair(ctx, u.userRepo, u.refreshRepo, u.signer, u.refreshTTL, user, lc)
+}
+
+// directoryAccount picks which of a person's accounts a directory sign-in lands
+// in: the one in the provider's own tenant when there is one, otherwise the
+// oldest that can sign in, otherwise the oldest.
+func directoryAccount(accounts []domain.User, home uuid.UUID) *domain.User {
+	var first, firstActive *domain.User
+	for i := range accounts {
+		a := &accounts[i]
+		if a.TenantID == home {
+			return a
+		}
+		if first == nil || a.CreatedAt.Before(first.CreatedAt) {
+			first = a
+		}
+		if a.Status == domain.UserStatusActive && (firstActive == nil || a.CreatedAt.Before(firstActive.CreatedAt)) {
+			firstActive = a
+		}
+	}
+	if firstActive != nil {
+		return firstActive
+	}
+	return first
 }
 
 func (u *federationUsecase) rolesFor(
@@ -850,7 +896,7 @@ func (u *federationUsecase) AuthenticateLDAP(
 	if strings.TrimSpace(email) == "" || password == "" {
 		return nil, nil
 	}
-	providers, err := u.idpRepo.ListActive(ctx)
+	providers, err := u.idpRepo.ListActive(instanceCtx(ctx))
 	if err != nil {
 		return nil, err
 	}

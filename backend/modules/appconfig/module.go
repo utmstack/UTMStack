@@ -22,7 +22,6 @@ type Module struct {
 	handler             *handler.Handler
 	branding            connectors.BrandingUsecase
 	brandingHandler     *handler.BrandingHandler
-	bulkBrandingHandler *handler.BulkBrandingHandler
 	bulkSMTPHandler     *handler.BulkSMTPHandler
 }
 
@@ -36,7 +35,6 @@ func NewModule(db *gorm.DB, cipher *secret.Cipher, uploadDir string, tenantListe
 		handler:             handler.NewHandler(svc),
 		branding:            brandingSvc,
 		brandingHandler:     handler.NewBrandingHandler(brandingSvc, uploadDir),
-		bulkBrandingHandler: handler.NewBulkBrandingHandler(brandingSvc, uploadDir, tenantLister),
 		bulkSMTPHandler:     handler.NewBulkSMTPHandler(svc, svc, tenantLister),
 	}
 }
@@ -53,7 +51,6 @@ func (m *Module) SetWhiteLabelEntitlement(fn func() bool) {
 
 func (m *Module) Handler() *handler.Handler                         { return m.handler }
 func (m *Module) BrandingHandler() *handler.BrandingHandler         { return m.brandingHandler }
-func (m *Module) BulkBrandingHandler() *handler.BulkBrandingHandler { return m.bulkBrandingHandler }
 func (m *Module) BulkSMTPHandler() *handler.BulkSMTPHandler         { return m.bulkSMTPHandler }
 func (m *Module) Branding() connectors.BrandingUsecase              { return m.branding }
 func (m *Module) Store() connectors.Store                           { return m.store }

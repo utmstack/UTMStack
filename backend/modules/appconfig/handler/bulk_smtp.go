@@ -80,3 +80,24 @@ func (h *BulkSMTPHandler) loadMailConfig(ctx context.Context) domain.MailConfig 
 	}
 	return cfg
 }
+
+// resolveTenants returns the target tenant IDs, enumerating active ones when AllTenants is set.
+// ponytail: DefaultTenantID filtered out of AllTenants — bulk ops must not
+// overwrite the platform-plane config; callers can still target it explicitly
+// via TenantIDs.
+func resolveTenants(ctx context.Context, sel common_models.BulkTenantSelector, lister func(context.Context) ([]string, error)) ([]string, error) {
+	if !sel.AllTenants {
+		return sel.TenantIDs, nil
+	}
+	all, err := lister(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(all))
+	for _, id := range all {
+		if id != authz.DefaultTenantID {
+			out = append(out, id)
+		}
+	}
+	return out, nil
+}

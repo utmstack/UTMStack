@@ -28,6 +28,25 @@ type AuthUsecase interface {
 	UpdateAvatar(ctx context.Context, userID uuid.UUID, imageURL string) (*dto.UserResponse, error)
 	RequestPasswordReset(ctx context.Context, input dto.ResetPasswordInitRequest) error
 	SetPasswordFromChallenge(ctx context.Context, input dto.ResetPasswordFinishRequest) error
+	// ListTenants is where the signed-in person can work: their accounts in other tenants and, for the
+	// platform, every tenant.
+	ListTenants(ctx context.Context, userID uuid.UUID) ([]dto.TenantMembership, error)
+	// SwitchTenant signs the person into their account in another tenant, with a session of its own.
+	SwitchTenant(ctx context.Context, userID uuid.UUID, tenantID uuid.UUID, lc LoginContext) (*dto.TokenPair, error)
+	SetTenantDirectory(d TenantDirectory)
+}
+
+// TenantInfo is what the sign-in needs to know about a tenant; the tenant module owns the rest.
+type TenantInfo struct {
+	ID     uuid.UUID
+	Name   string
+	Active bool
+}
+
+// TenantDirectory is the tenant module as seen from IAM.
+type TenantDirectory interface {
+	Get(ctx context.Context, id uuid.UUID) (*TenantInfo, error)
+	All(ctx context.Context) ([]TenantInfo, error)
 }
 
 type ChallengeMailer interface {

@@ -46,7 +46,6 @@ func initDatabase(cfg *config) *gorm.DB {
 	up := upgrade.Config{
 		AgentmanagerDSN: agentmanagerDSN,
 		IntegrationsDir: cfg.integrationsDir,
-		TenantDomain:    cfg.tenantDomain,
 		RulesDir:        cfg.rulesDir,
 		EngineDir:       cfg.engineDir,
 		FiltersDir:      cfg.filtersDir,

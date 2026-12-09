@@ -21,9 +21,4 @@ func RegisterRoutes(api *gin.RouterGroup, m *Module, userAuth, mssp, platform gi
 	g.DELETE("/:id", write, h.Terminate)
 	g.POST("/:id/reactivate", write, h.Reactivate)
 	g.DELETE("/:id/permanent", write, h.PermanentlyDelete)
-
-	own := api.Group("/tenants", userAuth, mssp)
-	ownTenant := []gin.HandlerFunc{middleware.RequireAdmin(), middleware.RequireOwnTenant("id")}
-	own.GET("/:id/support-access", append(ownTenant, h.GetSupportAccess)...)
-	own.PUT("/:id/support-access", append(ownTenant, h.SetSupportAccess)...)
 }

@@ -24,7 +24,8 @@ const TenantHeader = "X-Tenant-Id"
 // New code should depend on pkg/authz directly.
 type Actor = authz.Actor
 
-type SupportOfFunc func(ctx context.Context, tenantID string) (string, error)
+// TenantExistsFunc answers nil when the tenant exists. The platform may enter any tenant that does.
+type TenantExistsFunc func(ctx context.Context, tenantID string) error
 
 // TenantStatusFunc reports whether a tenant is still usable (ACTIVE), as
 // opposed to SUSPENDED or TERMINATED. It is consulted on every authenticated
@@ -38,8 +39,8 @@ func EstablishActor(c *gin.Context, a Actor, tenantActive TenantStatusFunc) bool
 	return setActor(c, a, nil, tenantActive)
 }
 
-func setActor(c *gin.Context, a Actor, supportOf SupportOfFunc, tenantActive TenantStatusFunc) bool {
-	if !a.Internal && !resolveTenancy(c, &a, supportOf) {
+func setActor(c *gin.Context, a Actor, tenantExists TenantExistsFunc, tenantActive TenantStatusFunc) bool {
+	if !a.Internal && !resolveTenancy(c, &a, tenantExists) {
 		return false
 	}
 
@@ -82,55 +83,29 @@ func setActor(c *gin.Context, a Actor, supportOf SupportOfFunc, tenantActive Ten
 	return true
 }
 
-func resolveTenancy(c *gin.Context, a *Actor, supportOf SupportOfFunc) bool {
-	if host, ok := c.Get(HostTenantKey); ok {
-		if h, _ := host.(string); h != "" && a.TenantID != h {
-			if !enterAsSupport(c, a, h, c.GetString(HostSupportKey)) {
-				AbortUnauthorized(c, "credential does not belong to this tenant")
-				return false
-			}
-			return true
-		}
-	}
-
+func resolveTenancy(c *gin.Context, a *Actor, tenantExists TenantExistsFunc) bool {
 	target := c.GetHeader(TenantHeader)
-	if supportOf == nil || target == "" || target == a.TenantID {
+	if tenantExists == nil || target == "" || target == a.TenantID {
 		return true
 	}
 
-	level, err := supportOf(c.Request.Context(), target)
-	if err != nil || !enterAsSupport(c, a, target, level) {
+	if err := tenantExists(c.Request.Context(), target); err != nil || !enterAsPlatform(c, a, target) {
 		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
-			"error": "this tenant has not granted the platform access",
+			"error": "no access to that tenant",
 		})
 		return false
 	}
 	return true
 }
 
-func enterAsSupport(c *gin.Context, a *Actor, tenant, level string) bool {
-	if !authz.IsPlatform(a) {
+// enterAsPlatform lets the instance operator work inside any tenant. It is a person, not a key: a credential
+// with no session cannot, since a key outlives the reason it was issued for.
+func enterAsPlatform(c *gin.Context, a *Actor, tenant string) bool {
+	if !authz.IsPlatform(a) || a.SessionID == uuid.Nil {
 		return false
 	}
-
-	if a.SessionID == uuid.Nil {
-		return false
-	}
-
-	switch level {
-	case authz.SupportRead:
-		if c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead &&
-			c.Request.Method != http.MethodOptions {
-			return false
-		}
-		a.Permissions = authz.ReadOnlyPermissions(a.Permissions)
-	case authz.SupportFull:
-	default:
-		return false
-	}
-
 	a.TenantID = tenant
-	a.Support = level
+	a.Support = authz.SupportFull
 	return true
 }
 
@@ -185,7 +160,7 @@ func WithInternalPolicy(p InternalPolicy) AuthOption {
 	return func(a *authConfig) { a.internal = &p }
 }
 
-func Authenticate(signer *jwtpkg.Signer, apiKeyAuth APIKeyAuthFunc, internalKey string, supportOf SupportOfFunc, tenantActive TenantStatusFunc, opts ...AuthOption) gin.HandlerFunc {
+func Authenticate(signer *jwtpkg.Signer, apiKeyAuth APIKeyAuthFunc, internalKey string, tenantExists TenantExistsFunc, tenantActive TenantStatusFunc, opts ...AuthOption) gin.HandlerFunc {
 	var cfg authConfig
 	for _, o := range opts {
 		o(&cfg)
@@ -215,7 +190,7 @@ func Authenticate(signer *jwtpkg.Signer, apiKeyAuth APIKeyAuthFunc, internalKey 
 				Permissions: claims.Permissions,
 				SessionID:   claims.SessionID,
 				TenantID:    claims.TenantID,
-			}, supportOf, tenantActive) {
+			}, tenantExists, tenantActive) {
 				return
 			}
 			c.Next()
@@ -226,7 +201,7 @@ func Authenticate(signer *jwtpkg.Signer, apiKeyAuth APIKeyAuthFunc, internalKey 
 			if !setActor(c, Actor{
 				Internal: true,
 				TenantID: c.GetHeader(TenantHeader),
-			}, supportOf, tenantActive) {
+			}, tenantExists, tenantActive) {
 				return
 			}
 			c.Next()
@@ -239,7 +214,7 @@ func Authenticate(signer *jwtpkg.Signer, apiKeyAuth APIKeyAuthFunc, internalKey 
 					AbortUnauthorized(c, "invalid api key")
 					return
 				}
-				if !setActor(c, *actor, supportOf, tenantActive) {
+				if !setActor(c, *actor, tenantExists, tenantActive) {
 					return
 				}
 				c.Next()

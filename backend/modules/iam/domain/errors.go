@@ -5,6 +5,7 @@ import "errors"
 // Authentication & session errors.
 var (
 	ErrInvalidCredentials       = errors.New("invalid credentials")
+	ErrTenantNotAccessible      = errors.New("no access to that tenant")
 	ErrUserPending              = errors.New("account has not been activated")
 	ErrUserInactive             = errors.New("account is inactive")
 	ErrUserSuspended            = errors.New("account is suspended")

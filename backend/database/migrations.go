@@ -34,6 +34,7 @@ import (
 
 func Models() []any {
 	return []any{
+		iam_domain.Identity{},
 		iam_domain.User{},
 		tenant_domain.Tenant{},
 		iam_domain.Role{},
@@ -127,7 +128,12 @@ func MigrateDatabase(db *gorm.DB, preMigrationsURL, postMigrationsURL string, op
 
 	// run the v11 -> v12 converter, which needs the database connection and some extra inputs.
 	// The orphan cleanup lives inside Run so it can only fire after a complete conversion.
-	return upgrade.Run(db, opts)
+	if err := upgrade.Run(db, opts); err != nil {
+		return err
+	}
+
+	// After the converter, which is the other thing that creates users.
+	return BackfillIdentities(db)
 }
 
 func runSQLMigrations(db *gorm.DB, migrationsURL, table, stage string) error {

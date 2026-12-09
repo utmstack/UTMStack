@@ -27,7 +27,6 @@ func parseID(s string) (uuid.UUID, error) {
 
 type tenantListInput struct {
 	Name   string `json:"name,omitempty"`
-	Domain string `json:"domain,omitempty"`
 	Status string `json:"status,omitempty" jsonschema:"ACTIVE | SUSPENDED | TERMINATED"`
 	Page   int    `json:"page,omitempty"`
 	Size   int    `json:"size,omitempty"`
@@ -39,21 +38,14 @@ type tenantIDInput struct {
 
 type tenantCreateInput struct {
 	Name       string `json:"name"`
-	Domain     string `json:"domain"`
 	AdminEmail string `json:"admin_email"`
 }
 
 type tenantUpdateInput struct {
-	ID     string `json:"id" jsonschema:"tenant uuid"`
-	Name   string `json:"name,omitempty"`
-	Domain string `json:"domain,omitempty"`
-	Status string `json:"status,omitempty" jsonschema:"ACTIVE | SUSPENDED | TERMINATED"`
-	MaxAIRequests *int `json:"max_ai_requests,omitempty"`
-}
-
-type tenantSupportInput struct {
 	ID            string `json:"id" jsonschema:"tenant uuid"`
-	SupportAccess string `json:"support_access" jsonschema:"NONE | READ | FULL"`
+	Name          string `json:"name,omitempty"`
+	Status        string `json:"status,omitempty" jsonschema:"ACTIVE | SUSPENDED | TERMINATED"`
+	MaxAIRequests *int   `json:"max_ai_requests,omitempty"`
 }
 
 func registerTenants(m *Module) {
@@ -69,7 +61,6 @@ func registerTenants(m *Module) {
 		func(ctx context.Context, _ *authz.Actor, in tenantListInput) (any, error) {
 			f := tenantdto.Filter{
 				Name:   in.Name,
-				Domain: in.Domain,
 				Status: tenantdom.TenantStatus(in.Status),
 				Page:   in.Page,
 				Size:   clampPageSize(in.Size),
@@ -99,7 +90,6 @@ func registerTenants(m *Module) {
 		func(ctx context.Context, _ *authz.Actor, in tenantCreateInput) (any, error) {
 			return uc.Create(ctx, tenantdto.CreateRequest{
 				Name:       in.Name,
-				Domain:     in.Domain,
 				AdminEmail: in.AdminEmail,
 			})
 		})
@@ -115,7 +105,6 @@ func registerTenants(m *Module) {
 			}
 			req := tenantdto.UpdateRequest{
 				Name:   in.Name,
-				Domain: in.Domain,
 				Status: tenantdom.TenantStatus(in.Status),
 			}
 			if in.MaxAIRequests != nil {
@@ -138,18 +127,5 @@ func registerTenants(m *Module) {
 				return nil, err
 			}
 			return map[string]any{"id": id, "terminated": true}, nil
-		})
-
-	Add(m, &mcp.Tool{
-		Name:        "tenants.set_support_access",
-		Title:       "Set support-access grant for a tenant (super admin)",
-		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
-	}, Gate{Permission: "tenant.write", Platform: true},
-		func(ctx context.Context, _ *authz.Actor, in tenantSupportInput) (any, error) {
-			id, err := parseID(in.ID)
-			if err != nil {
-				return nil, err
-			}
-			return uc.SetSupportAccess(ctx, id, tenantdom.SupportAccess(in.SupportAccess))
 		})
 }

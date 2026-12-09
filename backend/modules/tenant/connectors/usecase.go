@@ -25,8 +25,7 @@ type UserProvisioner interface {
 }
 
 type BootstrapUsecase interface {
-	EnsureDefaultTenant(ctx context.Context, adminEmail, adminPassword, domain string) (created bool, err error)
-	TryHealDefaultDomain(ctx context.Context, host string) error
+	EnsureDefaultTenant(ctx context.Context, adminEmail, adminPassword string) (created bool, err error)
 }
 
 type TenantUsecase interface {
@@ -34,9 +33,7 @@ type TenantUsecase interface {
 	Update(ctx context.Context, id uuid.UUID, req dto.UpdateRequest) (*domain.Tenant, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*domain.Tenant, error)
 	List(ctx context.Context, f dto.Filter) ([]domain.Tenant, int64, error)
-	SetSupportAccess(ctx context.Context, id uuid.UUID, level domain.SupportAccess) (*domain.Tenant, error)
 	Terminate(ctx context.Context, id uuid.UUID) error
 	Reactivate(ctx context.Context, id uuid.UUID) (*domain.Tenant, error)
 	PermanentlyDelete(ctx context.Context, id uuid.UUID) error
-	ResolveDomain(ctx context.Context, host string) (*domain.Tenant, error)
 }

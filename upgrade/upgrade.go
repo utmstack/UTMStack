@@ -10,7 +10,6 @@ import (
 type Config struct {
 	AgentmanagerDSN string
 	IntegrationsDir string
-	TenantDomain    string
 	RulesDir        string
 	EngineDir       string
 	FiltersDir      string
@@ -40,7 +39,7 @@ func Run(db *gorm.DB, cnf Config) error {
 
 	catcher.Info("v11 upgrade: converting existing data", nil)
 
-	if err := ensureDefaultTenant(db, cnf.TenantDomain); err != nil {
+	if err := ensureDefaultTenant(db); err != nil {
 		return err
 	}
 	if err := convertUsers(db); err != nil {

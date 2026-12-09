@@ -15,6 +15,288 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/ad-audit/identities": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AD Audit"
+                ],
+                "summary": "List identity aliases",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Case-insensitive substring on name",
+                        "name": "search",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.IdentityListItem"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AD Audit"
+                ],
+                "summary": "Create an identity alias",
+                "parameters": [
+                    {
+                        "description": "Alias name",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateIdentityRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.IdentityResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/ad-audit/identities/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AD Audit"
+                ],
+                "summary": "Show an identity alias and its users",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Identity id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.IdentityDetail"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AD Audit"
+                ],
+                "summary": "Rename an identity alias",
+                "parameters": [
+                    {
+                        "description": "Alias name",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.RenameIdentityRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.IdentityResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AD Audit"
+                ],
+                "summary": "Delete an identity alias",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Identity id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "integer"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/ad-audit/stats": {
             "get": {
                 "security": [
@@ -90,6 +372,12 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "description": "Filter by identity alias uuid, or the literal 'none' for users without one",
+                        "name": "identity",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "description": "Sort: recent (last seen) or name (default)",
                         "name": "sort",
                         "in": "query"
@@ -113,7 +401,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/domain.ADUser"
+                                "$ref": "#/definitions/dto.UserRow"
                             }
                         },
                         "headers": {
@@ -199,7 +487,7 @@ const docTemplate = `{
         },
         "/ad-audit/users/resolve": {
             "post": {
-                "description": "Internal endpoint the ad-audit plugin calls once it learns the\nmachine-id for a host that already has provisional Linux user rows\n(machine_id IS NULL).",
+                "description": "Internal endpoint the ad-audit plugin calls once it learns the\nmachine-id for a host that already has provisional Linux user rows\n(machine_id IS NULL), so those rows fold into the real account identity.",
                 "consumes": [
                     "application/json"
                 ],
@@ -227,7 +515,8 @@ const docTemplate = `{
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
-                                "type": "integer"
+                                "type": "integer",
+                                "format": "int64"
                             }
                         }
                     },
@@ -254,7 +543,7 @@ const docTemplate = `{
         },
         "/ad-audit/users/sync": {
             "get": {
-                "description": "Internal endpoint the ad-audit plugin calls at startup to seed its in-memory cache.\nAccepts an optional ` + "`" + `source` + "`" + ` filter so the plugin can seed its Windows and Linux",
+                "description": "Internal endpoint the ad-audit plugin calls at startup to seed its in-memory cache,\nemitting users as ndjson. Accepts an optional ` + "`" + `source` + "`" + ` filter so the plugin can\nseed its Windows and Linux fleets separately.",
                 "produces": [
                     "application/json"
                 ],
@@ -282,6 +571,143 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/ad-audit/users/{id}/identity": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "An empty or null identityId unassigns the user.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AD Audit"
+                ],
+                "summary": "Assign a user to an identity alias",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Identity to assign",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.AssignIdentityRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AD Audit"
+                ],
+                "summary": "Remove a user from its identity alias",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -1311,6 +1737,49 @@ const docTemplate = `{
                 }
             }
         },
+        "/auth/empty_login": {
+            "post": {
+                "description": "Verifies credentials and issues a claimless password token.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Empty login",
+                "parameters": [
+                    {
+                        "description": "Credentials",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.LoginRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.EmptyLoginResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/auth/login": {
             "post": {
                 "description": "The ` + "`" + `login` + "`" + ` field is matched against ` + "`" + `users.login` + "`" + ` OR ` + "`" + `users.email` + "`" + `.",
@@ -1604,6 +2073,28 @@ const docTemplate = `{
                 }
             }
         },
+        "/auth/me/tenants": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Tenants the caller can work in",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.TenantMembership"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/auth/refresh": {
             "post": {
                 "consumes": [
@@ -1824,6 +2315,48 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/switch-tenant": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Sign into the caller's account in another tenant",
+                "parameters": [
+                    {
+                        "description": "Tenant",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwitchTenantRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.TokenPair"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -3577,6 +4110,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "integer",
+                        "format": "int64",
                         "description": "Correlation rule ID",
                         "name": "id",
                         "in": "query",
@@ -4058,7 +4592,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Lists dashboards, optionally filtered by name (substring), paginated.",
+                "description": "Lists dashboards, optionally filtered by name (substring), paginated. Dismissed (user-removed system) dashboards are excluded unless dismissed=true.",
                 "produces": [
                     "application/json"
                 ],
@@ -4071,6 +4605,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Filter by name (substring)",
                         "name": "name",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "true to list only dismissed system dashboards",
+                        "name": "dismissed",
                         "in": "query"
                     },
                     {
@@ -4407,6 +4947,51 @@ const docTemplate = `{
                     },
                     "500": {
                         "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/datasources/usage-report": {
+            "get": {
+                "security": [
+                    {
+                        "InternalKey": []
+                    }
+                ],
+                "description": "Internal-only: the installer's daily usage-report job reads this and forwards it to Customer Manager. Defaults to today (UTC) when day is omitted.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Datasources"
+                ],
+                "summary": "Per-tenant ingest volume for one day",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "YYYY-MM-DD, UTC",
+                        "name": "day",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.TenantUsageDTO"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -5168,6 +5753,342 @@ const docTemplate = `{
                             "type": "object",
                             "additionalProperties": {
                                 "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/file": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Stores an encrypted file for the acting tenant. Sniffs the",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "ServedFiles"
+                ],
+                "summary": "Upload a file",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "File (pdf/png/jpeg/gif/webp, ≤10MB)",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "415": {
+                        "description": "Unsupported Media Type",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/file/{filename}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieves and decrypts a stored file for the acting tenant.",
+                "produces": [
+                    "application/octet-stream"
+                ],
+                "tags": [
+                    "ServedFiles"
+                ],
+                "summary": "Download a file",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "\u003cfileID\u003e-\u003ctenant\u003e.enc",
+                        "name": "filename",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "description": "Not Found"
+                    },
+                    "500": {
+                        "description": "Internal Server Error"
+                    }
+                }
+            }
+        },
+        "/filter": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Updates an existing dashboard filter",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DashboardFilters"
+                ],
+                "summary": "Update a dashbaord filter",
+                "parameters": [
+                    {
+                        "description": "DashboardFilter to update",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/domain.DashboardFilter"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/domain.DashboardFilter"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Creates a custom dashboard filter.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DashboardFilters"
+                ],
+                "summary": "Create a dashbaord filter",
+                "parameters": [
+                    {
+                        "description": "DashboardFilter to create",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/domain.DashboardFilter"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/domain.DashboardFilter"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/filter/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "DashboardFilters"
+                ],
+                "summary": "Delete a dashbaord filter by id",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "DashboardFilter id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted"
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/filters": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Lists dashboard filter.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "DashboardFilters"
+                ],
+                "summary": "List dashbaord filters",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Filter by dashboard id",
+                        "name": "dashboardId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page (0-based)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/domain.DashboardFilter"
+                            }
+                        },
+                        "headers": {
+                            "X-Total-Count": {
+                                "type": "string",
+                                "description": "Total records"
                             }
                         }
                     },
@@ -6071,6 +6992,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Filter by assigned user",
                         "name": "incidentAssignedTo",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by severity (low, medium, high)",
+                        "name": "incidentSeverity",
                         "in": "query"
                     },
                     {
@@ -8607,6 +9534,988 @@ const docTemplate = `{
                 }
             }
         },
+        "/platform/compliance/controls/bulk/create": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform Compliance"
+                ],
+                "summary": "Bulk create control across tenants",
+                "parameters": [
+                    {
+                        "description": "Bulk create control",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkCreateControlRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/compliance/controls/bulk/delete": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform Compliance"
+                ],
+                "summary": "Bulk delete control across tenants",
+                "parameters": [
+                    {
+                        "description": "Bulk delete control",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkDeleteControlRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/compliance/controls/bulk/update": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform Compliance"
+                ],
+                "summary": "Bulk update control across tenants",
+                "parameters": [
+                    {
+                        "description": "Bulk update control",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkUpdateControlRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/compliance/frameworks/bulk/create": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform Compliance"
+                ],
+                "summary": "Bulk create framework across tenants",
+                "parameters": [
+                    {
+                        "description": "Bulk create framework",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkCreateFrameworkRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/compliance/frameworks/bulk/delete": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform Compliance"
+                ],
+                "summary": "Bulk delete framework across tenants",
+                "parameters": [
+                    {
+                        "description": "Bulk delete framework",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkDeleteFrameworkRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/compliance/frameworks/bulk/update": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform Compliance"
+                ],
+                "summary": "Bulk update framework across tenants",
+                "parameters": [
+                    {
+                        "description": "Bulk update framework",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkUpdateFrameworkRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/config/smtp/bulk/update": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform Config"
+                ],
+                "summary": "Bulk update SMTP config across tenants",
+                "parameters": [
+                    {
+                        "description": "Fields + selector",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkSMTPUpdateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/eventprocessing/correlation-rule/bulk/activate": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Enables or disables the correlation rule per tenant.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform / Correlation Rules"
+                ],
+                "summary": "Bulk activate/deactivate correlation rule",
+                "parameters": [
+                    {
+                        "description": "selector + relPath + active",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkActivateCorrelationRuleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/eventprocessing/correlation-rule/bulk/create": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Installs the same correlation rule in N tenants (each gets its own copy in its user overlay).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform / Correlation Rules"
+                ],
+                "summary": "Bulk create correlation rule",
+                "parameters": [
+                    {
+                        "description": "selector + rule",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkCreateCorrelationRuleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/eventprocessing/correlation-rule/bulk/delete": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Deletes the correlation rule with matching relPath across N tenants. System-owned rules refuse per tenant.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform / Correlation Rules"
+                ],
+                "summary": "Bulk delete correlation rule",
+                "parameters": [
+                    {
+                        "description": "selector + relPath",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkDeleteCorrelationRuleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/eventprocessing/correlation-rule/bulk/update": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Updates the correlation rule with matching relPath across N tenants. System-owned rules refuse per tenant.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform / Correlation Rules"
+                ],
+                "summary": "Bulk update correlation rule",
+                "parameters": [
+                    {
+                        "description": "selector + rule (includes relPath)",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkUpdateCorrelationRuleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/eventprocessing/pipelines/bulk/activate": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Enables or disables a pipeline per tenant.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform / Pipelines"
+                ],
+                "summary": "Bulk activate/deactivate pipeline",
+                "parameters": [
+                    {
+                        "description": "selector + relPath + active",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkActivatePipelineRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/eventprocessing/pipelines/bulk/create": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Installs the same pipeline in N tenants (each gets a copy in its user overlay).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform / Pipelines"
+                ],
+                "summary": "Bulk create pipeline",
+                "parameters": [
+                    {
+                        "description": "selector + relPath + content",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkCreatePipelineRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/eventprocessing/pipelines/bulk/delete": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Deletes the pipeline with matching relPath across N tenants. System-pipeline guard preserved.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform / Pipelines"
+                ],
+                "summary": "Bulk delete pipeline",
+                "parameters": [
+                    {
+                        "description": "selector + relPath",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkDeletePipelineRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/eventprocessing/pipelines/bulk/update": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Updates the pipeline with matching relPath across N tenants.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform / Pipelines"
+                ],
+                "summary": "Bulk update pipeline",
+                "parameters": [
+                    {
+                        "description": "selector + relPath + content",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkUpdatePipelineRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/soar/rules/bulk/create": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform SOAR"
+                ],
+                "summary": "Bulk create SOAR rule across tenants",
+                "parameters": [
+                    {
+                        "description": "Request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkCreateRuleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/soar/rules/bulk/delete": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform SOAR"
+                ],
+                "summary": "Bulk delete SOAR rule across tenants",
+                "parameters": [
+                    {
+                        "description": "Request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkDeleteRuleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/soar/rules/bulk/enable": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform SOAR"
+                ],
+                "summary": "Bulk enable/disable SOAR rule across tenants",
+                "parameters": [
+                    {
+                        "description": "Request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkEnableRuleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/platform/soar/rules/bulk/update": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Platform SOAR"
+                ],
+                "summary": "Bulk update SOAR rule across tenants",
+                "parameters": [
+                    {
+                        "description": "Request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BulkUpdateRuleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/common_models.BulkResult"
+                        }
+                    }
+                }
+            }
+        },
         "/roles": {
             "get": {
                 "security": [
@@ -9001,39 +10910,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/soar/rules/resolve-filter-values": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SOAR Rules"
-                ],
-                "summary": "Resolve filter values for alert response rules",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/dto.ResolveFilterValuesResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/soar/rules/{relPath}": {
             "get": {
                 "security": [
@@ -9286,6 +11162,88 @@ const docTemplate = `{
                 }
             }
         },
+        "/soar/rules/{relPath}/trigger": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Runs the flow now from a supplied alert JSON, without waiting for an alert match. Flow-level conditions are not evaluated; the run is recorded like any flow execution.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "SOAR Executions"
+                ],
+                "summary": "Manually trigger a flow",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Flow relPath",
+                        "name": "relPath",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Alert payload (+ optional agent override)",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.TriggerFlowRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/dto.FlowTriggerResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/soar/variables": {
             "get": {
                 "security": [
@@ -9486,6 +11444,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "integer",
+                        "format": "int64",
                         "description": "Variable ID",
                         "name": "id",
                         "in": "path",
@@ -9536,6 +11495,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "integer",
+                        "format": "int64",
                         "description": "Variable ID",
                         "name": "id",
                         "in": "path",
@@ -9946,6 +11906,34 @@ const docTemplate = `{
                 }
             }
         },
+        "/storage/enabled": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Whether retention nodule is active or not",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Storage"
+                ],
+                "summary": "Whether retention module is active or not",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.RetentionResponse"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/storage/health": {
             "get": {
                 "security": [
@@ -10083,7 +12071,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Writes the bucket into the event store's configuration and makes it read it again. The bucket cannot be changed once records live in it, because the parts already moved carry it; the credentials can.",
+                "description": "Writes the bucket into the event store's configuration and makes it read it again. The destination can be changed at any time, but records already moved to the previous one are not migrated and stop being readable.",
                 "consumes": [
                     "application/json"
                 ],
@@ -10093,15 +12081,15 @@ const docTemplate = `{
                 "tags": [
                     "Storage"
                 ],
-                "summary": "Point cold storage at an object store",
+                "summary": "Point cold storage at an object store or a local folder",
                 "parameters": [
                     {
-                        "description": "Bucket URL and credentials",
+                        "description": "Cold storage kind, and for s3 the bucket URL and credentials",
                         "name": "input",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.ObjectStoreRequest"
+                            "$ref": "#/definitions/dto.ColdTargetRequest"
                         }
                     }
                 ],
@@ -10408,21 +12396,18 @@ const docTemplate = `{
                 }
             }
         },
-        "/tenants/{id}/support-access": {
-            "get": {
+        "/tenants/{id}/permanent": {
+            "delete": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Answers for the caller's own tenant only. The platform reads this from the tenant list instead.",
-                "produces": [
-                    "application/json"
-                ],
+                "description": "Hard-deletes the tenant row and all rows scoped by tenant_id across the schema. Only allowed when the tenant is TERMINATED.",
                 "tags": [
                     "Tenants"
                 ],
-                "summary": "Read the support access this tenant has granted",
+                "summary": "Permanently delete a terminated tenant",
                 "parameters": [
                     {
                         "type": "string",
@@ -10433,10 +12418,16 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "200": {
-                        "description": "OK",
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/dto.SupportAccessResponse"
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
                         }
                     },
                     "403": {
@@ -10447,25 +12438,34 @@ const docTemplate = `{
                                 "type": "string"
                             }
                         }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
                     }
                 }
-            },
-            "put": {
+            }
+        },
+        "/tenants/{id}/reactivate": {
+            "post": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "consumes": [
-                    "application/json"
-                ],
+                "description": "Flips a TERMINATED tenant back to ACTIVE. Fails if the tenant is not terminated.",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "Tenants"
                 ],
-                "summary": "Grant or revoke platform support access to this tenant",
+                "summary": "Reactivate a terminated tenant",
                 "parameters": [
                     {
                         "type": "string",
@@ -10473,15 +12473,6 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
-                    },
-                    {
-                        "description": "Access level",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.SupportAccessRequest"
-                        }
                     }
                 ],
                 "responses": {
@@ -10491,8 +12482,26 @@ const docTemplate = `{
                             "$ref": "#/definitions/domain.Tenant"
                         }
                     },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
                     "403": {
                         "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -10531,6 +12540,74 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/dto.TfaEnrollmentResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/threat-intel/feeds/allowlist": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns the allowlist the feed matcher skips, normalized as it is stored.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threat Intel"
+                ],
+                "summary": "IPs, CIDRs and domains excluded from the ThreatWinds feed matcher",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.FeedsAllowlistResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Every entry must be an IPv4/IPv6 address, an IPv4/IPv6 CIDR, or an exact or wildcard domain. Entries are validated and normalized; an empty value clears the list.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threat Intel"
+                ],
+                "summary": "Replace the allowlist excluded from the ThreatWinds feed matcher",
+                "parameters": [
+                    {
+                        "description": "Comma-separated entries",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.FeedsAllowlistRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.FeedsAllowlistResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "An entry failed validation",
+                        "schema": {
+                            "$ref": "#/definitions/gin.H"
                         }
                     }
                 }
@@ -10594,37 +12671,6 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/dto.FeedsStatus"
                         }
-                    }
-                }
-            }
-        },
-        "/threat-intel/feeds/credentials": {
-            "put": {
-                "description": "Internal only. The plugin registers itself with ThreatWinds and hands the result here; it is stored encrypted in the file the plugin reads, so the secret never has to be served back.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Threat Intel"
-                ],
-                "summary": "Store the credentials the feeds plugin registered with",
-                "parameters": [
-                    {
-                        "description": "What the registration returned",
-                        "name": "input",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.FeedsCredentialsRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
                     }
                 }
             }
@@ -10815,6 +12861,33 @@ const docTemplate = `{
                 "responses": {
                     "204": {
                         "description": "Deactivated"
+                    }
+                }
+            }
+        },
+        "/users/{id}/remove": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Remove user",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "User ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Removed"
                     }
                 }
             }
@@ -11865,6 +13938,48 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "common_models.BulkFailure": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string"
+                },
+                "tenantId": {
+                    "type": "string"
+                }
+            }
+        },
+        "common_models.BulkResult": {
+            "type": "object",
+            "properties": {
+                "failed": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/common_models.BulkFailure"
+                    }
+                },
+                "succeeded": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "common_models.BulkTenantSelector": {
+            "type": "object",
+            "properties": {
+                "allTenants": {
+                    "type": "boolean"
+                },
+                "tenantIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "common_models.FilterOperator": {
             "type": "string",
             "enum": [
@@ -12010,17 +14125,6 @@ const docTemplate = `{
                 "AggCount"
             ]
         },
-        "domain.AlertEvent": {
-            "type": "object",
-            "properties": {
-                "id": {
-                    "type": "string"
-                },
-                "timestamp": {
-                    "type": "string"
-                }
-            }
-        },
         "domain.AlertHistory": {
             "type": "object",
             "properties": {
@@ -12131,6 +14235,12 @@ const docTemplate = `{
                 "CheckError": "the check could not run, which is not the same as failing it",
                 "CheckNotApplicable": "the tenant receives no data of this type"
             },
+            "x-enum-descriptions": [
+                "",
+                "",
+                "the tenant receives no data of this type",
+                "the check could not run, which is not the same as failing it"
+            ],
             "x-enum-varnames": [
                 "CheckPassed",
                 "CheckFailed",
@@ -12148,6 +14258,10 @@ const docTemplate = `{
                 "RuleMinHitsRequired": "pass if count \u003e= ruleValue",
                 "RuleThresholdMax": "pass if count \u003c= ruleValue; 0 means \"none allowed\""
             },
+            "x-enum-descriptions": [
+                "pass if count \u003e= ruleValue",
+                "pass if count \u003c= ruleValue; 0 means \"none allowed\""
+            ],
             "x-enum-varnames": [
                 "RuleMinHitsRequired",
                 "RuleThresholdMax"
@@ -12184,6 +14298,15 @@ const docTemplate = `{
                 "StatusOutOfScope": "governance control — not provable from logs",
                 "StatusPending": "check declared but not yet written"
             },
+            "x-enum-descriptions": [
+                "evaluated and passing",
+                "evaluated and failing",
+                "passing analysis but weak coverage (or vice-versa)",
+                "nothing is watching this: no checks and no covering rules",
+                "checks exist but the tenant receives no such data",
+                "check declared but not yet written",
+                "governance control — not provable from logs"
+            ],
             "x-enum-varnames": [
                 "StatusCompliant",
                 "StatusNonCompliant",
@@ -12192,24 +14315,6 @@ const docTemplate = `{
                 "StatusNotEvaluated",
                 "StatusPending",
                 "StatusOutOfScope"
-            ]
-        },
-        "domain.Condition": {
-            "type": "string",
-            "enum": [
-                "OnSuccess",
-                "OnFailure",
-                "Always"
-            ],
-            "x-enum-comments": {
-                "ConditionAlways": ";",
-                "ConditionOnFailure": "||",
-                "ConditionOnSuccess": "\u0026\u0026"
-            },
-            "x-enum-varnames": [
-                "ConditionOnSuccess",
-                "ConditionOnFailure",
-                "ConditionAlways"
             ]
         },
         "domain.Control": {
@@ -12260,6 +14365,10 @@ const docTemplate = `{
                 "ScopeData": "technical — evaluated via checks and/or rule coverage",
                 "ScopeGovernance": "policy/process — not provable from logs; out of scope, excluded from score"
             },
+            "x-enum-descriptions": [
+                "technical — evaluated via checks and/or rule coverage",
+                "policy/process — not provable from logs; out of scope, excluded from score"
+            ],
             "x-enum-varnames": [
                 "ScopeData",
                 "ScopeGovernance"
@@ -12277,6 +14386,9 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "dismissedAt": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -12290,6 +14402,49 @@ const docTemplate = `{
                     "type": "boolean"
                 }
             }
+        },
+        "domain.DashboardFilter": {
+            "type": "object",
+            "properties": {
+                "createdDate": {
+                    "type": "string"
+                },
+                "dashboardId": {
+                    "type": "string"
+                },
+                "data_set": {
+                    "type": "string"
+                },
+                "field": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "modifiedDate": {
+                    "type": "string"
+                },
+                "place_holder": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/domain.DashboardFilterType"
+                }
+            }
+        },
+        "domain.DashboardFilterType": {
+            "type": "string",
+            "enum": [
+                "multiple",
+                "searchable"
+            ],
+            "x-enum-varnames": [
+                "DashboardFilterMultiple",
+                "DashboardFilterSearchable"
+            ]
         },
         "domain.DiskInfo": {
             "type": "object",
@@ -12330,14 +14485,20 @@ const docTemplate = `{
         "domain.ExecutionStatus": {
             "type": "string",
             "enum": [
-                "EXECUTED",
+                "WAITING",
                 "PENDING",
-                "FAILED"
+                "EXECUTING",
+                "EXECUTED",
+                "FAILED",
+                "DEAD"
             ],
             "x-enum-varnames": [
-                "ExecutionStatusExecuted",
+                "ExecutionStatusWaiting",
                 "ExecutionStatusPending",
-                "ExecutionStatusFailed"
+                "ExecutionStatusExecuting",
+                "ExecutionStatusExecuted",
+                "ExecutionStatusFailed",
+                "ExecutionStatusDead"
             ]
         },
         "domain.Filter": {
@@ -12664,17 +14825,32 @@ const docTemplate = `{
                 }
             }
         },
+        "domain.NodeKind": {
+            "type": "string",
+            "enum": [
+                "executor",
+                "enrichment"
+            ],
+            "x-enum-varnames": [
+                "NodeKindExecutor",
+                "NodeKindEnrichment"
+            ]
+        },
         "domain.NonExecutionCause": {
             "type": "string",
             "enum": [
                 "AGENT_OFFLINE",
                 "AGENT_NOT_FOUND",
-                "UNKNOWN"
+                "MAX_DEPTH_EXCEEDED",
+                "UNKNOWN",
+                "DISPATCHER_LOST"
             ],
             "x-enum-varnames": [
                 "NonExecutionCauseAgentOffline",
                 "NonExecutionCauseAgentNotFound",
-                "NonExecutionCauseUnknown"
+                "NonExecutionCauseMaxDepth",
+                "NonExecutionCauseUnknown",
+                "NonExecutionCauseDispatchLost"
             ]
         },
         "domain.NotificationGroup": {
@@ -13143,26 +15319,10 @@ const docTemplate = `{
                 }
             }
         },
-        "domain.SupportAccess": {
-            "type": "string",
-            "enum": [
-                "NONE",
-                "READ",
-                "FULL"
-            ],
-            "x-enum-varnames": [
-                "SupportNone",
-                "SupportRead",
-                "SupportFull"
-            ]
-        },
         "domain.Tenant": {
             "type": "object",
             "properties": {
                 "createdAt": {
-                    "type": "string"
-                },
-                "domain": {
                     "type": "string"
                 },
                 "id": {
@@ -13176,9 +15336,6 @@ const docTemplate = `{
                 },
                 "status": {
                     "$ref": "#/definitions/domain.TenantStatus"
-                },
-                "supportAccess": {
-                    "$ref": "#/definitions/domain.SupportAccess"
                 },
                 "updatedAt": {
                     "type": "string"
@@ -13256,6 +15413,9 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "echoes": {
+                    "type": "integer"
+                },
                 "errors": {
                     "type": "array",
                     "items": {
@@ -13265,7 +15425,10 @@ const docTemplate = `{
                 "events": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/domain.AlertEvent"
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
                     }
                 },
                 "groupBy": {
@@ -13407,6 +15570,9 @@ const docTemplate = `{
                 "disabled": {
                     "type": "integer"
                 },
+                "identities": {
+                    "type": "integer"
+                },
                 "seen_24h": {
                     "type": "integer"
                 },
@@ -13417,6 +15583,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "total": {
+                    "type": "integer"
+                },
+                "unassigned": {
                     "type": "integer"
                 }
             }
@@ -13643,6 +15812,14 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.AssignIdentityRequest": {
+            "type": "object",
+            "properties": {
+                "identityId": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.AssignRequest": {
             "type": "object",
             "required": [
@@ -13760,6 +15937,298 @@ const docTemplate = `{
                 },
                 "updatedBy": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.BulkActivateCorrelationRuleRequest": {
+            "type": "object",
+            "required": [
+                "relPath"
+            ],
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "relPath": {
+                    "type": "string"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkActivatePipelineRequest": {
+            "type": "object",
+            "required": [
+                "relPath"
+            ],
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "relPath": {
+                    "type": "string"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkCreateControlRequest": {
+            "type": "object",
+            "required": [
+                "control",
+                "selector"
+            ],
+            "properties": {
+                "control": {
+                    "$ref": "#/definitions/domain.Control"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkCreateCorrelationRuleRequest": {
+            "type": "object",
+            "properties": {
+                "rule": {
+                    "$ref": "#/definitions/dto.CreateCorrelationRuleRequest"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkCreateFrameworkRequest": {
+            "type": "object",
+            "required": [
+                "framework",
+                "selector"
+            ],
+            "properties": {
+                "framework": {
+                    "$ref": "#/definitions/domain.Framework"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkCreatePipelineRequest": {
+            "type": "object",
+            "required": [
+                "content",
+                "relPath"
+            ],
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "relPath": {
+                    "type": "string"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkCreateRuleRequest": {
+            "type": "object",
+            "properties": {
+                "rule": {
+                    "$ref": "#/definitions/dto.CreateRuleRequest"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkDeleteControlRequest": {
+            "type": "object",
+            "required": [
+                "controlId",
+                "selector"
+            ],
+            "properties": {
+                "controlId": {
+                    "type": "string"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkDeleteCorrelationRuleRequest": {
+            "type": "object",
+            "required": [
+                "relPath"
+            ],
+            "properties": {
+                "relPath": {
+                    "type": "string"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkDeleteFrameworkRequest": {
+            "type": "object",
+            "required": [
+                "frameworkKey",
+                "selector"
+            ],
+            "properties": {
+                "frameworkKey": {
+                    "type": "string"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkDeletePipelineRequest": {
+            "type": "object",
+            "required": [
+                "relPath"
+            ],
+            "properties": {
+                "relPath": {
+                    "type": "string"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkDeleteRuleRequest": {
+            "type": "object",
+            "properties": {
+                "relPath": {
+                    "type": "string"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkEnableRuleRequest": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "relPath": {
+                    "type": "string"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkSMTPField": {
+            "type": "object",
+            "required": [
+                "key"
+            ],
+            "properties": {
+                "key": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.BulkSMTPUpdateRequest": {
+            "type": "object",
+            "required": [
+                "fields"
+            ],
+            "properties": {
+                "fields": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/dto.BulkSMTPField"
+                    }
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkUpdateControlRequest": {
+            "type": "object",
+            "required": [
+                "control",
+                "selector"
+            ],
+            "properties": {
+                "control": {
+                    "$ref": "#/definitions/domain.Control"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkUpdateCorrelationRuleRequest": {
+            "type": "object",
+            "properties": {
+                "rule": {
+                    "$ref": "#/definitions/dto.UpdateCorrelationRuleRequest"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkUpdateFrameworkRequest": {
+            "type": "object",
+            "required": [
+                "framework",
+                "selector"
+            ],
+            "properties": {
+                "framework": {
+                    "$ref": "#/definitions/domain.Framework"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkUpdatePipelineRequest": {
+            "type": "object",
+            "required": [
+                "content",
+                "relPath"
+            ],
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "relPath": {
+                    "type": "string"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
+                }
+            }
+        },
+        "dto.BulkUpdateRuleRequest": {
+            "type": "object",
+            "properties": {
+                "relPath": {
+                    "type": "string"
+                },
+                "rule": {
+                    "$ref": "#/definitions/dto.UpdateRuleRequest"
+                },
+                "selector": {
+                    "$ref": "#/definitions/common_models.BulkTenantSelector"
                 }
             }
         },
@@ -13898,6 +16367,32 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ColdTargetRequest": {
+            "type": "object",
+            "properties": {
+                "accessKey": {
+                    "type": "string"
+                },
+                "cacheBytes": {
+                    "type": "integer"
+                },
+                "container": {
+                    "type": "string"
+                },
+                "endpoint": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "secretKey": {
+                    "type": "string"
+                },
+                "useRole": {
+                    "type": "boolean"
+                }
+            }
+        },
         "dto.CollectorResponse": {
             "type": "object",
             "properties": {
@@ -13912,6 +16407,9 @@ const docTemplate = `{
                 },
                 "lastSeen": {
                     "type": "string"
+                },
+                "noRemoteControl": {
+                    "type": "boolean"
                 },
                 "status": {
                     "type": "string"
@@ -13982,6 +16480,10 @@ const docTemplate = `{
                 "provider"
             ],
             "properties": {
+                "allowIncidents": {
+                    "description": "AllowIncidents: the triage agent may create/update incidents when it\ndecides an alert warrants one. Everything else the agent can do\n(dashboards, compliance, correlation, datasources, SOAR) only matters\nto the interactive chat, where a person is already driving each\nconversation, so it needs no separate switch — configuring SOC-AI at\nall is the signal that it's meant to be used.",
+                    "type": "boolean"
+                },
                 "apiKey": {
                     "type": "string"
                 },
@@ -13992,13 +16494,8 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "autoAnalyze": {
+                    "description": "AutoAnalyze: triage every new alert automatically.",
                     "type": "boolean"
-                },
-                "capabilities": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
                 },
                 "customHeaders": {
                     "type": "object",
@@ -14055,6 +16552,12 @@ const docTemplate = `{
                 "evidence": {
                     "description": "one-line reason for the table; the detail is in Checks",
                     "type": "string"
+                },
+                "evidences": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "name": {
                     "type": "string"
@@ -14291,6 +16794,14 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.CreateIdentityRequest": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.CreateIncidentRequest": {
             "type": "object",
             "required": [
@@ -14426,14 +16937,10 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "adminEmail",
-                "domain",
                 "name"
             ],
             "properties": {
                 "adminEmail": {
-                    "type": "string"
-                },
-                "domain": {
                     "type": "string"
                 },
                 "name": {
@@ -14445,24 +16952,14 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "active",
-                "agentPlatform",
-                "commands",
                 "conditions",
-                "name"
+                "name",
+                "nodes",
+                "roots"
             ],
             "properties": {
                 "active": {
                     "type": "boolean"
-                },
-                "agentPlatform": {
-                    "type": "string"
-                },
-                "commands": {
-                    "type": "array",
-                    "minItems": 1,
-                    "items": {
-                        "$ref": "#/definitions/dto.FlowCommandVM"
-                    }
                 },
                 "conditions": {
                     "type": "array",
@@ -14471,30 +16968,34 @@ const docTemplate = `{
                         "$ref": "#/definitions/dto.FilterVM"
                     }
                 },
-                "defaultAgent": {
-                    "type": "string",
-                    "maxLength": 500
-                },
                 "description": {
                     "type": "string",
                     "maxLength": 512
                 },
-                "excludedAgents": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
                 "id": {
                     "type": "integer"
+                },
+                "maxDepth": {
+                    "type": "integer",
+                    "maximum": 1000,
+                    "minimum": 1
                 },
                 "name": {
                     "type": "string",
                     "maxLength": 150
                 },
-                "shell": {
-                    "type": "string",
-                    "maxLength": 20
+                "nodes": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/dto.FlowNodeVM"
+                    }
+                },
+                "roots": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -14541,6 +17042,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "name": {
+                    "type": "string"
+                },
+                "password": {
                     "type": "string"
                 },
                 "role_names": {
@@ -14634,12 +17138,26 @@ const docTemplate = `{
                 "note"
             ],
             "properties": {
+                "evidences": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "note": {
                     "type": "string",
                     "maxLength": 4000
                 },
                 "status": {
                     "$ref": "#/definitions/domain.ComplianceStatus"
+                }
+            }
+        },
+        "dto.EmptyLoginResponse": {
+            "type": "object",
+            "properties": {
+                "token": {
+                    "type": "string"
                 }
             }
         },
@@ -14655,10 +17173,26 @@ const docTemplate = `{
                 "command": {
                     "type": "string"
                 },
+                "depth": {
+                    "type": "integer"
+                },
+                "executor": {
+                    "type": "string"
+                },
                 "finishedAt": {
                     "type": "string"
                 },
+                "flowRunId": {
+                    "type": "string"
+                },
                 "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "$ref": "#/definitions/domain.NodeKind"
+                },
+                "nodeId": {
+                    "description": "DAG node tracking — populated for flow executions, empty for manual.",
                     "type": "string"
                 },
                 "nonExecutionCause": {
@@ -14698,28 +17232,38 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.FeedsCredentialsRequest": {
+        "dto.FeedsAllowlistRequest": {
             "type": "object",
-            "required": [
-                "apiKey",
-                "apiSecret"
-            ],
             "properties": {
-                "apiKey": {
+                "value": {
                     "type": "string"
-                },
-                "apiSecret": {
-                    "type": "string"
+                }
+            }
+        },
+        "dto.FeedsAllowlistResponse": {
+            "type": "object",
+            "properties": {
+                "allowlist": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
         "dto.FeedsStatus": {
             "type": "object",
             "properties": {
-                "configured": {
+                "allowlist": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "feeds_contribution_enabled": {
                     "type": "boolean"
                 },
-                "enabled": {
+                "feeds_enabled": {
                     "type": "boolean"
                 }
             }
@@ -14727,7 +17271,10 @@ const docTemplate = `{
         "dto.FeedsToggleRequest": {
             "type": "object",
             "properties": {
-                "enabled": {
+                "feeds_contribution_enabled": {
+                    "type": "boolean"
+                },
+                "feeds_enabled": {
                     "type": "boolean"
                 }
             }
@@ -14761,26 +17308,74 @@ const docTemplate = `{
                 "value": {}
             }
         },
-        "dto.FlowCommandVM": {
+        "dto.FlowNodeVM": {
             "type": "object",
             "required": [
-                "command"
+                "executor",
+                "kind"
             ],
             "properties": {
+                "agent": {
+                    "type": "string",
+                    "maxLength": 150
+                },
                 "command": {
                     "type": "string"
                 },
-                "condition": {
+                "excludedAgents": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "executor": {
+                    "type": "string",
+                    "maxLength": 60
+                },
+                "kind": {
                     "enum": [
-                        "OnSuccess",
-                        "OnFailure",
-                        "Always"
+                        "executor",
+                        "enrichment"
                     ],
                     "allOf": [
                         {
-                            "$ref": "#/definitions/domain.Condition"
+                            "$ref": "#/definitions/domain.NodeKind"
                         }
                     ]
+                },
+                "onError": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "onSuccess": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "params": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "platform": {
+                    "type": "string",
+                    "maxLength": 60
+                },
+                "shell": {
+                    "type": "string",
+                    "maxLength": 20
+                }
+            }
+        },
+        "dto.FlowTriggerResponse": {
+            "type": "object",
+            "properties": {
+                "flowRunId": {
+                    "type": "string"
                 }
             }
         },
@@ -14844,6 +17439,43 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.IdentityDetail": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "users": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.UserRow"
+                    }
+                }
+            }
+        },
+        "dto.IdentityListItem": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.IdentityProviderPublic": {
             "type": "object",
             "properties": {
@@ -14899,6 +17531,20 @@ const docTemplate = `{
                 },
                 "syncRolesOnLogin": {
                     "type": "boolean"
+                }
+            }
+        },
+        "dto.IdentityResponse": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
                 }
             }
         },
@@ -15044,7 +17690,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "source": {
-                    "description": "\"windows\"|\"linux\"; defaults to \"windows\" if absent",
+                    "description": "\"windows\"|\"linux\"|\"o365\"|\"azure\"|\"gcp\"|\"aws\"; defaults to \"windows\" if absent",
                     "type": "string"
                 },
                 "tenantId": {
@@ -15275,6 +17921,12 @@ const docTemplate = `{
                 "refresh_token": {
                     "type": "string"
                 },
+                "tenants": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.TenantMembership"
+                    }
+                },
                 "tfa_required": {
                     "type": "boolean"
                 },
@@ -15365,28 +18017,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.ObjectStoreRequest": {
-            "type": "object",
-            "required": [
-                "accessKey",
-                "endpoint",
-                "secretKey"
-            ],
-            "properties": {
-                "accessKey": {
-                    "type": "string"
-                },
-                "cacheBytes": {
-                    "type": "integer"
-                },
-                "endpoint": {
-                    "type": "string"
-                },
-                "secretKey": {
-                    "type": "string"
-                }
-            }
-        },
         "dto.PageInfo": {
             "type": "object",
             "properties": {
@@ -15437,6 +18067,9 @@ const docTemplate = `{
                     }
                 },
                 "order": {
+                    "type": "integer"
+                },
+                "position": {
                     "type": "integer"
                 },
                 "relPath": {
@@ -15495,6 +18128,14 @@ const docTemplate = `{
                 },
                 "truncated": {
                     "type": "boolean"
+                }
+            }
+        },
+        "dto.RenameIdentityRequest": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
                 }
             }
         },
@@ -15661,23 +18302,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.ResolveFilterValuesResponse": {
-            "type": "object",
-            "properties": {
-                "agentPlatform": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "users": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                }
-            }
-        },
         "dto.ResolveLinuxIdentityRequest": {
             "type": "object",
             "required": [
@@ -15820,44 +18444,38 @@ const docTemplate = `{
                 "active": {
                     "type": "boolean"
                 },
-                "agentPlatform": {
-                    "type": "string"
-                },
-                "commands": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/dto.FlowCommandVM"
-                    }
-                },
                 "conditions": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/dto.FilterVM"
                     }
                 },
-                "defaultAgent": {
-                    "type": "string"
-                },
                 "description": {
                     "type": "string"
-                },
-                "excludedAgents": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
                 },
                 "lastModifiedDate": {
                     "type": "string"
                 },
+                "maxDepth": {
+                    "type": "integer"
+                },
                 "name": {
                     "type": "string"
+                },
+                "nodes": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/dto.FlowNodeVM"
+                    }
                 },
                 "relPath": {
                     "type": "string"
                 },
-                "shell": {
-                    "type": "string"
+                "roots": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "systemOwner": {
                     "type": "boolean"
@@ -16045,7 +18663,19 @@ const docTemplate = `{
         "dto.SourceCount": {
             "type": "object",
             "properties": {
+                "aws": {
+                    "type": "integer"
+                },
+                "azure": {
+                    "type": "integer"
+                },
+                "gcp": {
+                    "type": "integer"
+                },
                 "linux": {
+                    "type": "integer"
+                },
+                "o365": {
                     "type": "integer"
                 },
                 "windows": {
@@ -16053,22 +18683,14 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.SupportAccessRequest": {
+        "dto.SwitchTenantRequest": {
             "type": "object",
             "required": [
-                "supportAccess"
+                "tenant_id"
             ],
             "properties": {
-                "supportAccess": {
-                    "$ref": "#/definitions/domain.SupportAccess"
-                }
-            }
-        },
-        "dto.SupportAccessResponse": {
-            "type": "object",
-            "properties": {
-                "supportAccess": {
-                    "$ref": "#/definitions/domain.SupportAccess"
+                "tenant_id": {
+                    "type": "string"
                 }
             }
         },
@@ -16092,6 +18714,45 @@ const docTemplate = `{
                 },
                 "valid": {
                     "type": "boolean"
+                }
+            }
+        },
+        "dto.TenantMembership": {
+            "type": "object",
+            "properties": {
+                "access": {
+                    "description": "Access is \"member\" when the person has an account in the tenant (switch to it with a token of its\nown), or \"platform\" when they reach it as the instance operator (send X-Tenant-Id instead).",
+                    "type": "string"
+                },
+                "current": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "roles": {
+                    "description": "Roles the person holds in that tenant; empty for a tenant they only reach as the platform.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "tenant_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.TenantUsageDTO": {
+            "type": "object",
+            "properties": {
+                "bytes": {
+                    "type": "integer"
+                },
+                "event_count": {
+                    "type": "integer"
+                },
+                "tenant_id": {
+                    "type": "string"
                 }
             }
         },
@@ -16173,6 +18834,9 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "endpoint": {
+                    "type": "string"
+                },
+                "kind": {
                     "type": "string"
                 },
                 "policy": {
@@ -16265,6 +18929,21 @@ const docTemplate = `{
                 },
                 "total": {
                     "type": "integer"
+                }
+            }
+        },
+        "dto.TriggerFlowRequest": {
+            "type": "object",
+            "properties": {
+                "agent": {
+                    "type": "string",
+                    "maxLength": 150
+                },
+                "alert": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
                 }
             }
         },
@@ -16498,9 +19177,6 @@ const docTemplate = `{
         "dto.UpdateRequest": {
             "type": "object",
             "properties": {
-                "domain": {
-                    "type": "string"
-                },
                 "maxAIRequests": {
                     "description": "Raw, because the cap is a tri-state and a *int only carries two: a JSON\nnull and an absent field both decode to nil. Read it with AILimit.",
                     "type": "array",
@@ -16520,24 +19196,14 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "active",
-                "agentPlatform",
-                "commands",
                 "conditions",
-                "name"
+                "name",
+                "nodes",
+                "roots"
             ],
             "properties": {
                 "active": {
                     "type": "boolean"
-                },
-                "agentPlatform": {
-                    "type": "string"
-                },
-                "commands": {
-                    "type": "array",
-                    "minItems": 1,
-                    "items": {
-                        "$ref": "#/definitions/dto.FlowCommandVM"
-                    }
                 },
                 "conditions": {
                     "type": "array",
@@ -16546,30 +19212,34 @@ const docTemplate = `{
                         "$ref": "#/definitions/dto.FilterVM"
                     }
                 },
-                "defaultAgent": {
-                    "type": "string",
-                    "maxLength": 500
-                },
                 "description": {
                     "type": "string",
                     "maxLength": 512
                 },
-                "excludedAgents": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
                 "id": {
                     "type": "integer"
+                },
+                "maxDepth": {
+                    "type": "integer",
+                    "maximum": 1000,
+                    "minimum": 1
                 },
                 "name": {
                     "type": "string",
                     "maxLength": 150
                 },
-                "shell": {
-                    "type": "string",
-                    "maxLength": 20
+                "nodes": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/dto.FlowNodeVM"
+                    }
+                },
+                "roots": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -16618,9 +19288,6 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
-                },
-                "status": {
-                    "$ref": "#/definitions/domain.UserStatus"
                 }
             }
         },
@@ -16803,6 +19470,59 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.UserRow": {
+            "type": "object",
+            "properties": {
+                "accountCreatedAt": {
+                    "type": "string"
+                },
+                "accountDeletedAt": {
+                    "type": "string"
+                },
+                "active": {
+                    "type": "boolean"
+                },
+                "domain": {
+                    "type": "string"
+                },
+                "hostname": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "identity": {
+                    "type": "string"
+                },
+                "lastLogon": {
+                    "type": "string"
+                },
+                "lastSeen": {
+                    "type": "string"
+                },
+                "machineId": {
+                    "type": "string"
+                },
+                "samAccountName": {
+                    "type": "string"
+                },
+                "sid": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "tenantId": {
+                    "type": "string"
+                },
+                "uidNumber": {
+                    "type": "integer"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.VariableResponse": {
             "type": "object",
             "properties": {
@@ -16854,6 +19574,10 @@ const docTemplate = `{
                     "type": "string"
                 }
             }
+        },
+        "gin.H": {
+            "type": "object",
+            "additionalProperties": {}
         },
         "github_com_utmstack_utmstack_backend_modules_alerts_domain.Impact": {
             "type": "object",
@@ -16959,6 +19683,9 @@ const docTemplate = `{
         "github_com_utmstack_utmstack_backend_modules_socai_dto.ConfigResponse": {
             "type": "object",
             "properties": {
+                "allowIncidents": {
+                    "type": "boolean"
+                },
                 "apiKeySet": {
                     "type": "boolean"
                 },
@@ -16970,12 +19697,6 @@ const docTemplate = `{
                 },
                 "autoAnalyze": {
                     "type": "boolean"
-                },
-                "capabilities": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
                 },
                 "configured": {
                     "type": "boolean"
@@ -17013,6 +19734,12 @@ const docTemplate = `{
                 "task"
             ],
             "properties": {
+                "history": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handler.chatTurn"
+                    }
+                },
                 "lang": {
                     "type": "string"
                 },
@@ -17020,6 +19747,17 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "task": {
+                    "type": "string"
+                }
+            }
+        },
+        "handler.chatTurn": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "role": {
                     "type": "string"
                 }
             }

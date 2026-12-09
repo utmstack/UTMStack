@@ -16,8 +16,10 @@ const (
 )
 
 type User struct {
-	ID                 uuid.UUID  `gorm:"type:uuid;primaryKey;default:gen_random_uuid()"`
-	TenantID           uuid.UUID  `gorm:"column:tenant_id;type:uuid;not null;index;uniqueIndex:ux_user_tenant_email,priority:1"`
+	ID       uuid.UUID `gorm:"type:uuid;primaryKey;default:gen_random_uuid()"`
+	TenantID uuid.UUID `gorm:"column:tenant_id;type:uuid;not null;index;uniqueIndex:ux_user_tenant_email,priority:1"`
+	// IdentityID links this account to the person it belongs to; the same person has one User per tenant.
+	IdentityID         *uuid.UUID `gorm:"column:identity_id;type:uuid;index"`
 	Email              string     `gorm:"size:254;not null;uniqueIndex:ux_user_tenant_email,priority:2"`
 	Name               string     `gorm:"size:100"`
 	PasswordHash       *string    `gorm:"size:60"`

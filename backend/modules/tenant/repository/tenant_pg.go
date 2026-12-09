@@ -35,10 +35,6 @@ func (r *pgTenantRepository) FindByID(ctx context.Context, id uuid.UUID) (*domai
 	return r.findOne(ctx, "id = ?", id)
 }
 
-func (r *pgTenantRepository) FindByDomain(ctx context.Context, host string) (*domain.Tenant, error) {
-	return r.findOne(ctx, "domain = ?", host)
-}
-
 func (r *pgTenantRepository) findOne(ctx context.Context, query string, arg any) (*domain.Tenant, error) {
 	var t domain.Tenant
 	err := r.db.WithContext(ctx).Where(query, arg).First(&t).Error
@@ -78,9 +74,6 @@ func (r *pgTenantRepository) List(ctx context.Context, f dto.Filter) ([]domain.T
 
 	if f.Name != "" {
 		q = q.Where("name ILIKE ?", "%"+f.Name+"%")
-	}
-	if f.Domain != "" {
-		q = q.Where("domain ILIKE ?", "%"+f.Domain+"%")
 	}
 	if f.Status != "" {
 		q = q.Where("status = ?", f.Status)

@@ -27,7 +27,6 @@ type config struct {
 
 	// v11 -> v12 upgrade
 	integrationsDir string
-	tenantDomain    string
 	rulesDir        string
 	engineDir       string
 	filtersDir      string
@@ -93,7 +92,6 @@ func loadConfig() *config {
 		dbAgent:    env.String("DB_NAME_AGENT", "agentmanager", false),
 
 		integrationsDir: env.String("INTEGRATIONS_CONFIG_DIR", "/workdir/pipeline", false),
-		tenantDomain:    env.String("UTMSTACK_DEFAULT_DOMAIN", "", false),
 		rulesDir:        env.String("EVENT_PROCESSING_RULES_DIR", "/workdir/rules", false),
 		engineDir:       env.String("EVENT_PROCESSING_PIPELINE_DIR", "/workdir/pipeline", false),
 		filtersDir:      env.String("EVENT_PROCESSING_PIPELINES_DIR", "/workdir/pipeline/filters", false),

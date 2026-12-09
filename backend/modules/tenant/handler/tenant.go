@@ -47,7 +47,7 @@ func (h *TenantHandler) Create(c *gin.Context) {
 		Action:       "tenant.create",
 		ResourceType: "tenant",
 		ResourceID:   tenantID(t),
-		Metadata:     map[string]any{"name": req.Name, "domain": req.Domain},
+		Metadata:     map[string]any{"name": req.Name},
 	}, audit_domain.TENANT_CREATE_ATTEMPT, audit_domain.TENANT_CREATE_SUCCESS, err)
 	if err != nil {
 		writeError(c, err)
@@ -246,81 +246,16 @@ func writeError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, domain.ErrNotFound):
 		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrDomainTaken):
-		c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
 	case errors.Is(err, domain.ErrNotOwnTenant), errors.Is(err, domain.ErrDefaultTenant):
 		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrNameRequired), errors.Is(err, domain.ErrDomainRequired),
-		errors.Is(err, domain.ErrDomainInvalid), errors.Is(err, domain.ErrStatusInvalid),
-		errors.Is(err, domain.ErrAlreadyTerminated), errors.Is(err, domain.ErrSupportInvalid),
+	case errors.Is(err, domain.ErrNameRequired), errors.Is(err, domain.ErrStatusInvalid),
+		errors.Is(err, domain.ErrAlreadyTerminated),
 		errors.Is(err, domain.ErrLimitNegative), errors.Is(err, domain.ErrLimitInvalid),
 		errors.Is(err, domain.ErrNotTerminated):
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 	default:
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 	}
-}
-
-// GetSupportAccess godoc
-//
-//	@Summary		Read the support access this tenant has granted
-//	@Description	Answers for the caller's own tenant only. The platform reads this from the tenant list instead.
-//	@Tags			Tenants
-//	@Security		BearerAuth
-//	@Produce		json
-//	@Param			id	path		string	true	"Tenant id"
-//	@Success		200	{object}	dto.SupportAccessResponse
-//	@Failure		403	{object}	map[string]string
-//	@Router			/tenants/{id}/support-access [get]
-func (h *TenantHandler) GetSupportAccess(c *gin.Context) {
-	tid, ok := pathTenantID(c)
-	if !ok {
-		return
-	}
-	t, err := h.uc.GetByID(c.Request.Context(), tid)
-	if err != nil {
-		writeError(c, err)
-		return
-	}
-	c.JSON(http.StatusOK, dto.SupportAccessResponse{SupportAccess: t.SupportAccess})
-}
-
-// SetSupportAccess godoc
-//
-//	@Summary		Grant or revoke platform support access to this tenant
-//	@Tags			Tenants
-//	@Security		BearerAuth
-//	@Accept			json
-//	@Produce		json
-//	@Param			id		path		string							true	"Tenant id"
-//	@Param			request	body		dto.SupportAccessRequest		true	"Access level"
-//	@Success		200		{object}	domain.Tenant
-//	@Failure		403		{object}	map[string]string
-//	@Router			/tenants/{id}/support-access [put]
-func (h *TenantHandler) SetSupportAccess(c *gin.Context) {
-	var req dto.SupportAccessRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	tid, ok := pathTenantID(c)
-	if !ok {
-		return
-	}
-	t, err := h.uc.SetSupportAccess(c.Request.Context(), tid, req.SupportAccess)
-	audit.Record(c, audit_connectors.Event{
-		Action:       "tenant.support_access.set",
-		ResourceType: "tenant",
-		ResourceID:   c.Param("id"),
-		Metadata:     map[string]any{"level": string(req.SupportAccess)},
-	}, audit_domain.TENANT_SUPPORT_ACCESS_ATTEMPT, audit_domain.TENANT_SUPPORT_ACCESS_SUCCESS, err)
-	if err != nil {
-		writeError(c, err)
-		return
-	}
-
-	c.JSON(http.StatusOK, t)
 }
 
 func tenantID(t *domain.Tenant) string {
@@ -347,9 +282,6 @@ func updateMetadata(req dto.UpdateRequest) map[string]any {
 	m := map[string]any{}
 	if req.Name != "" {
 		m["name"] = req.Name
-	}
-	if req.Domain != "" {
-		m["domain"] = req.Domain
 	}
 	if req.Status != "" {
 		m["status"] = string(req.Status)

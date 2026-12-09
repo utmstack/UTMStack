@@ -10,6 +10,7 @@ import (
 
 	"github.com/utmstack/utmstack/backend/modules/appconfig/connectors"
 	"github.com/utmstack/utmstack/backend/modules/appconfig/dto"
+	"github.com/utmstack/utmstack/backend/pkg/authz"
 )
 
 var ErrWhiteLabelNotEntitled = errors.New("white-labeling requires an enterprise license")
@@ -53,7 +54,15 @@ func (s *brandingService) isWhiteLabelEntitled(_ context.Context) bool {
 // read loads the stored branding (JSON in the `branding` config row), falling
 // back to defaults when unset or unparseable. Uses GetOwn so a tenant without
 // its own row gets defaults instead of inheriting the master tenant's brand.
+// Branding is an instance setting: one look for the whole platform, edited only
+// by its administrators, so it is always read from and written to the default
+// tenant whichever tenant the caller is acting in.
+func instanceCtx(ctx context.Context) context.Context {
+	return authz.WithTenantID(ctx, authz.DefaultTenantID)
+}
+
 func (s *brandingService) read(ctx context.Context) (dto.BrandingResponse, error) {
+	ctx = instanceCtx(ctx)
 	resp := dto.BrandingResponse{ProductName: defaultProductName}
 	row, err := s.repo.GetOwn(ctx, brandingConfigKey)
 	if err != nil {
@@ -73,6 +82,7 @@ func (s *brandingService) read(ctx context.Context) (dto.BrandingResponse, error
 }
 
 func (s *brandingService) save(ctx context.Context, actor string, resp *dto.BrandingResponse) error {
+	ctx = instanceCtx(ctx)
 	now := time.Now()
 	resp.UpdatedAt = &now
 	resp.UpdatedBy = actor

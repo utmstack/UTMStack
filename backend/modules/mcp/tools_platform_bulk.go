@@ -79,7 +79,6 @@ func registerPlatformBulk(m *Module) {
 	registerBulkComplianceFrameworks(m)
 	registerBulkComplianceControls(m)
 	registerBulkSMTP(m)
-	registerBulkBranding(m)
 }
 
 // ---- platform.pipeline.bulk.* ----------------------------------------------
@@ -461,30 +460,4 @@ type bulkBrandingUpdateInput struct {
 	ReportLogoURL  string       `json:"report_logo_url,omitempty"`
 	ReportCoverURL string       `json:"report_cover_url,omitempty"`
 	AccentColor    string       `json:"accent_color,omitempty"`
-}
-
-func registerBulkBranding(m *Module) {
-	branding := m.deps.AppConfig.Branding()
-
-	// ponytail: strips DefaultTenantID from AllTenants — same reason as SMTP.
-	Add(m, &mcp.Tool{
-		Name:        "platform.branding.bulk_update",
-		Title:       "Bulk update branding across tenants (super admin only)",
-		Description: "SUPER ADMIN ONLY. Applies the same branding (product name, colors, logo URLs, enabled flag) across selected tenants. Requires an Enterprise license per tenant. When all_tenants=true the platform default tenant is skipped.",
-	}, Gate{Permission: "config.write", Platform: true},
-		func(ctx context.Context, actor *authz.Actor, in bulkBrandingUpdateInput) (any, error) {
-			tids, err := resolveBulkTenants(ctx, m, in.Selector, true)
-			if err != nil {
-				return nil, err
-			}
-			return bulkLoop(ctx, tids, func(ctx context.Context) error {
-				_, err := branding.Update(ctx, actor.Email, appconfigdto.BrandingRequest{
-					Enabled: in.Enabled, ProductName: in.ProductName,
-					LogoURL: in.LogoURL, LogoDarkURL: in.LogoDarkURL, FaviconURL: in.FaviconURL,
-					ReportLogoURL: in.ReportLogoURL, ReportCoverURL: in.ReportCoverURL,
-					AccentColor: in.AccentColor,
-				})
-				return err
-			}), nil
-		})
 }

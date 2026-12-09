@@ -1,38 +1,21 @@
 package middleware
 
 import (
-	"context"
-	"net/http"
-
 	"github.com/gin-gonic/gin"
 	"github.com/utmstack/utmstack/backend/pkg/authz"
 )
 
-const HostTenantKey = "host_tenant_id"
-
-const HostSupportKey = "host_support_access"
-
-func ResolveTenant(isMSSP func() bool, internalKey string, resolve func(ctx context.Context, host string) (tenantID, support string, err error)) gin.HandlerFunc {
+// PlatformTenantForAnonymous gives a request that has not signed in the platform's own tenant. There is one
+// address for every tenant and nothing in it says which one a visitor belongs to, so what is shown before
+// sign-in (the login page, its branding, its identity providers) is the platform's. A signed-in request gets
+// its tenant from its credential instead, which replaces this one.
+func PlatformTenantForAnonymous(isMSSP func() bool, internalKey string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if isMSSP == nil || !isMSSP() || resolve == nil {
+		if isMSSP == nil || !isMSSP() || HasInternalKey(c, internalKey) {
 			c.Next()
 			return
 		}
-
-		if HasInternalKey(c, internalKey) {
-			c.Next()
-			return
-		}
-
-		tenantID, support, err := resolve(c.Request.Context(), c.Request.Host)
-		if err != nil || tenantID == "" {
-			c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "unknown tenant"})
-			return
-		}
-
-		c.Set(HostTenantKey, tenantID)
-		c.Set(HostSupportKey, support)
-		c.Request = c.Request.WithContext(authz.WithTenantID(c.Request.Context(), tenantID))
+		c.Request = c.Request.WithContext(authz.WithTenantID(c.Request.Context(), authz.DefaultTenantID))
 		c.Next()
 	}
 }

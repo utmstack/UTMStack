@@ -521,6 +521,64 @@ func (h *AuthHandler) ChangePassword(c *gin.Context) {
 	}
 }
 
+// ListTenants godoc
+// @Summary     Tenants the caller can work in
+// @Tags        Auth
+// @Produce     json
+// @Success     200 {array} dto.TenantMembership
+// @Router      /auth/me/tenants [get]
+func (h *AuthHandler) ListTenants(c *gin.Context) {
+	id, ok := userIDFromCtx(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+	tenants, err := h.authUsecase.ListTenants(c.Request.Context(), id)
+	if err != nil {
+		_ = catcher.Error("list tenants failed", err, nil)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not list tenants"})
+		return
+	}
+	if tenants == nil {
+		tenants = []dto.TenantMembership{}
+	}
+	c.JSON(http.StatusOK, tenants)
+}
+
+// SwitchTenant godoc
+// @Summary     Sign into the caller's account in another tenant
+// @Tags        Auth
+// @Accept      json
+// @Produce     json
+// @Param       input body dto.SwitchTenantRequest true "Tenant"
+// @Success     200 {object} dto.TokenPair
+// @Failure     403 {object} map[string]string
+// @Router      /auth/switch-tenant [post]
+func (h *AuthHandler) SwitchTenant(c *gin.Context) {
+	id, ok := userIDFromCtx(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+	var input dto.SwitchTenantRequest
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "tenant_id is required"})
+		return
+	}
+	pair, err := h.authUsecase.SwitchTenant(c.Request.Context(), id, input.TenantID, loginContext(c))
+	audit.Record(c, audit_connectors.Event{Action: "auth.switch_tenant", Metadata: map[string]any{"tenant": input.TenantID.String()}},
+		audit_domain.AUTH_ATTEMPT, audit_domain.AUTH_SUCCESS, err)
+	switch {
+	case err == nil:
+		c.JSON(http.StatusOK, pair)
+	case errors.Is(err, domain.ErrTenantNotAccessible):
+		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
+	default:
+		_ = catcher.Error("switch tenant failed", err, nil)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not switch tenant"})
+	}
+}
+
 func userIDFromCtx(c *gin.Context) (uuid.UUID, bool) {
 	id := actorID(c)
 	return id, id != uuid.Nil

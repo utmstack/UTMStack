@@ -68,9 +68,26 @@ type TokenPair struct {
 	RefreshExpiresAt time.Time `json:"refresh_expires_at"`
 }
 
+// TenantMembership is one tenant the signed-in person can work in.
+type TenantMembership struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	Name     string    `json:"name"`
+	// Roles the person holds in that tenant; empty for a tenant they only reach as the platform.
+	Roles   []string `json:"roles,omitempty"`
+	Current bool     `json:"current"`
+	// Access is "member" when the person has an account in the tenant (switch to it with a token of its
+	// own), or "platform" when they reach it as the instance operator (send X-Tenant-Id instead).
+	Access string `json:"access"`
+}
+
+type SwitchTenantRequest struct {
+	TenantID uuid.UUID `json:"tenant_id" binding:"required"`
+}
+
 type LoginResponse struct {
 	TokenPair
-	User        UserResponse `json:"user"`
+	User        UserResponse       `json:"user"`
+	Tenants     []TenantMembership `json:"tenants,omitempty"`
 	TfaRequired bool         `json:"tfa_required,omitempty"`
 	// Which factor the user must produce, so the screen can say "check your
 	// mail" or "open your authenticator" instead of guessing.

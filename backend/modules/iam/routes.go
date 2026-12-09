@@ -24,6 +24,8 @@ func RegisterRoutes(api *gin.RouterGroup, module *Module, userAuth gin.HandlerFu
 	authGroup.GET("/me", userAuth, auth.Me)
 	authGroup.PUT("/me", userAuth, auth.UpdateMe)
 	authGroup.GET("/authenticate", userAuth, auth.Authenticate)
+	authGroup.GET("/me/tenants", userAuth, auth.ListTenants)
+	authGroup.POST("/switch-tenant", userAuth, auth.SwitchTenant)
 	authGroup.POST("/me/avatar", userAuth, auth.UploadAvatar)
 	authGroup.DELETE("/me/avatar", userAuth, auth.RemoveAvatar)
 
@@ -65,7 +67,7 @@ func RegisterRoutes(api *gin.RouterGroup, module *Module, userAuth gin.HandlerFu
 	keyGroup.POST("/authenticate", middleware.RequireInternal(), apiKeys.Authenticate)
 
 	idp := module.GetIDPHandler()
-	idpGroup := api.Group("/identity-providers", userAuth)
+	idpGroup := api.Group("/identity-providers", userAuth, platform)
 	idpGroup.POST("", enterprise, middleware.RequirePermission("idp.write"), idp.Create)
 	idpGroup.PUT("", enterprise, middleware.RequirePermission("idp.write"), idp.Update)
 	idpGroup.GET("", middleware.RequirePermission("idp.read"), idp.List)
@@ -74,12 +76,6 @@ func RegisterRoutes(api *gin.RouterGroup, module *Module, userAuth gin.HandlerFu
 	idpGroup.GET("/:id/group-mappings", middleware.RequirePermission("idp.read"), idp.ListMappings)
 
 	api.GET("/idp-providers", idp.PublicList)
-
-	bulkIDP := module.GetBulkIDPHandler()
-	bulkIDPGroup := api.Group("/platform/identity-providers/bulk", userAuth, platform, enterprise, middleware.RequirePermission("idp.write"))
-	bulkIDPGroup.POST("/create", bulkIDP.Create)
-	bulkIDPGroup.POST("/update", bulkIDP.Update)
-	bulkIDPGroup.POST("/delete", bulkIDP.Delete)
 
 	sso := module.GetFederationHandler()
 	ssoGroup := api.Group("/sso/:name", enterpriseLicense)
