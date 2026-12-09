@@ -65,7 +65,12 @@ func (r *pgTenantRepository) PurgeAllTenantData(ctx context.Context, id uuid.UUI
 				return err
 			}
 		}
-		return nil
+		// A person's identity belongs to no tenant, so the loop above never reaches it. Once the last account
+		// that used it is gone it would stay behind holding an email and a password nobody can sign in with.
+		return tx.Exec(`
+			DELETE FROM identity i
+			WHERE NOT EXISTS (SELECT 1 FROM "user" u WHERE u.identity_id = i.id)
+		`).Error
 	})
 }
 
