@@ -43,7 +43,14 @@ export const complianceService = {
     return api.post<{ url: string }>('/file', fd)
   },
   /** Fetches an uploaded file by the URL returned from uploadFile. */
-  fetchFile: (url: string) => api.get<Blob>(url.replace(/^\/api\/v1/, ''), { responseType: 'blob' }),
+  fetchFile: async (url: string) => {
+    const location = new URL(url, window.location.origin)
+    const storedFile = location.pathname.match(/^\/(?:api\/v1\/)?file\/([a-zA-Z0-9_-]+\.enc)$/)
+    if (location.origin !== window.location.origin || !storedFile) {
+      throw new Error('Invalid evidence file reference')
+    }
+    return api.get<Blob>('/file/' + storedFile[1], { responseType: 'blob' })
+  },
 
   // ── Report ──────────────────────────────────────────────────────────────
   /** The standing report. Does not re-run the framework. */
