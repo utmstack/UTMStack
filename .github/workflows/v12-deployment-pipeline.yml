@@ -634,11 +634,25 @@ jobs:
           fi
 
           if [ "$ENVIRONMENT" = "dev" ]; then
-            cmAuth='${{ secrets.CM_SERVICE_ACCOUNT_DEV }}'
+            auth_token="$CM_AUTH_DEV"
+            auth_headers=(-H "authorization: Bearer $auth_token")
+          else
+            auth_json="$CM_AUTH_PROD"
+            auth_headers=(-H "id: $(echo "$auth_json" | jq -r '.id')"
+                         -H "key: $(echo "$auth_json" | jq -r '.key')")
+          fi
+
+
+
+          if [ "$ENVIRONMENT" = "dev" ]; then
+            auth_token='${{ secrets.CM_SERVICE_ACCOUNT_DEV }}'
+            auth_headers=(-H "authorization: Bearer $auth_token")
+
           else
             cmAuth='${{ secrets.CM_SERVICE_ACCOUNT_PROD }}'
+            auth_headers=(-H "id: $(echo "$cmAuth" | jq -r '.id')"
+                         -H "key: $(echo "$cmAuth" | jq -r '.key')")
           fi
-          api_token=$(echo "$cmAuth" | jq -r '.api_token')
 
           for product_id in $(echo "$SCHEDULE_INSTANCES" | jq -r 'keys[]'); do
             echo "Registering $TAG for product: $product_id"
@@ -652,7 +666,7 @@ jobs:
 
             response=$(curl -s -X POST "${CM_URL}/api/v1/versions/register" \
               -H "Content-Type: application/json" \
-              -H "authorization: Bearer $api_token" \
+              "${auth_headers[@]}" \
               -d "$body")
 
             echo "Response: $response"
@@ -695,11 +709,13 @@ jobs:
           fi
 
           if [ "$ENVIRONMENT" = "dev" ]; then
-            auth_json="$CM_AUTH_DEV"
+            auth_token="$CM_AUTH_DEV"
+            auth_headers=(-H "authorization: Bearer $auth_token")
           else
             auth_json="$CM_AUTH_PROD"
+            auth_headers=(-H "id: $(echo "$auth_json" | jq -r '.id')"
+                         -H "key: $(echo "$auth_json" | jq -r '.key')")
           fi
-          api_token=$(echo "$auth_json" | jq -r '.api_token')
 
           scheduled=0
           for product_id in $(echo "$SCHEDULE_INSTANCES" | jq -r 'keys[]'); do
@@ -714,7 +730,7 @@ jobs:
 
               response=$(curl -s -w "\n%{http_code}" -X POST "${CM_URL}/api/v1/updates" \
                 -H "Content-Type: application/json" \
-                -H "authorization: Bearer $api_token" \
+                "${auth_headers[@]}" \
                 -d "{\"instances_ids\": [\"$instance_id\"], \"version\": \"$TAG\", \"product_id\": \"$product_id\"}")
 
 
