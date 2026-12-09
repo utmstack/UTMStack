@@ -22,14 +22,13 @@ export function EditTenantDialog({
 }) {
   const { t } = useTranslation()
   const [name, setName] = useState(tenant.name)
-  const [domain, setDomain] = useState(tenant.domain)
   const [capped, setCapped] = useState(tenant.limits.maxAIRequests != null)
   const [maxAI, setMaxAI] = useState(String(tenant.limits.maxAIRequests ?? ''))
   const [busy, setBusy] = useState(false)
 
   const parsedMax = Number(maxAI)
   const limitValid = !capped || (maxAI.trim() !== '' && Number.isInteger(parsedMax) && parsedMax >= 0)
-  const valid = name.trim().length >= 2 && domain.trim().length >= 3 && limitValid
+  const valid = name.trim().length >= 2 && limitValid
 
   const submit = async () => {
     if (!valid || busy) return
@@ -37,7 +36,6 @@ export function EditTenantDialog({
     try {
       await tenantsHttpService.update(tenant.id, {
         name: name.trim(),
-        domain: domain.trim().toLowerCase(),
         // Clearing the cap sends an explicit null: omitting the field would
         // mean "leave it as it is", which is the opposite of the intent.
         maxAIRequests: capped ? parsedMax : null,
@@ -71,10 +69,6 @@ export function EditTenantDialog({
       <Field label={t('tenants.fields.name')}>
         <Input value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
-      <Field label={t('tenants.fields.domain')} hint={t('tenants.fields.domainHint')}>
-        <Input value={domain} onChange={(e) => setDomain(e.target.value)} className="font-mono" />
-      </Field>
-
       <Field label={t('tenants.fields.aiLimit')} hint={t('tenants.fields.aiLimitHint')}>
         <button
           type="button"

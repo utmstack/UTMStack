@@ -35,7 +35,6 @@ import type regexPatterns from './locales/en/regexPatterns.json'
 import type settings from './locales/en/settings.json'
 import type soar from './locales/en/soar.json'
 import type socAi from './locales/en/socAi.json'
-import type supportAccess from './locales/en/supportAccess.json'
 import type supportSession from './locales/en/supportSession.json'
 import type taggingRules from './locales/en/taggingRules.json'
 import type team from './locales/en/team.json'
@@ -86,7 +85,6 @@ export type EnTranslation = {
   settings: typeof settings;
   soar: typeof soar;
   socAi: typeof socAi;
-  supportAccess: typeof supportAccess;
   supportSession: typeof supportSession;
   taggingRules: typeof taggingRules;
   team: typeof team;

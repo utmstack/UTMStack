@@ -17,6 +17,18 @@ export interface User {
   tfa_enabled: boolean
 }
 
+/** A tenant the signed-in person can work in (GET /auth/me/tenants). */
+export interface TenantMembership {
+  tenant_id: string
+  name: string
+  roles?: string[]
+  /** The tenant the current token belongs to. */
+  current: boolean
+  /** "member": they have an account there, switch with a token of its own.
+   * "platform": they reach it as the instance operator (X-Tenant-Id). */
+  access: 'member' | 'platform'
+}
+
 export interface TokenPair {
   access_token: string
   refresh_token: string

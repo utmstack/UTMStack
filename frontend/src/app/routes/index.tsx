@@ -47,7 +47,6 @@ import { ThreatWindsPage } from '@/features/settings/pages/ThreatWindsPage'
 import { DateFormatPage } from '@/features/settings/pages/DateFormatPage'
 import { LanguagePage } from '@/features/settings/pages/LanguagePage'
 import { AboutPage } from '@/features/settings/pages/AboutPage'
-import { SupportAccessPage } from '@/features/settings/pages/SupportAccessPage'
 import { LicensePage, useBilling } from '@/features/billing'
 import { NotificationsPage } from '@/features/notifications'
 import { ApiKeysPage } from '@/features/api-keys'
@@ -202,17 +201,6 @@ export function AppRoutes() {
             </PlatformOnly>
           }
         />
-        {/* The mirror image of /tenants: what a customer grants, not what the
-            operator takes. The platform's own tenant has nobody to grant it to,
-            and the backend refuses it there. */}
-        <Route
-          path="settings/support-access"
-          element={
-            <TenantOnly>
-              <SupportAccessPage />
-            </TenantOnly>
-          }
-        />
         <Route path="settings/branding" element={<BrandingPage />} />
         <Route path="settings/theme" element={<Navigate to="/settings/branding" replace />} />
         {/* API keys are per-user (a key authenticates AS its owner). Not available in federation. */}
@@ -288,19 +276,6 @@ function StorageGate({ children }: { children: React.ReactNode }) {
   const { enabled, isLoading } = useStorageEnabled()
   if (isLoading) return null
   if (!enabled) return <Navigate to="/home" replace />
-  return <>{children}</>
-}
-
-/**
- * The complement of PlatformOnly: pages that only mean something to a customer
- * tenant. The instance operator is sent home — they have nobody to grant access
- * to, and the backend answers 403 there anyway.
- */
-function TenantOnly({ children }: { children: React.ReactNode }) {
-  const { isPlatformAdmin, isAdmin, isLoading } = useAuth()
-  const mssp = useMSSP()
-  if (isLoading || mssp === 'pending') return null
-  if (isPlatformAdmin || !isAdmin || !mssp) return <Navigate to="/home" replace />
   return <>{children}</>
 }
 

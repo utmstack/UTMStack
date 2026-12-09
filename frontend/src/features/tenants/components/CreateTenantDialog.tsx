@@ -19,12 +19,11 @@ export function CreateTenantDialog({
 }) {
   const { t } = useTranslation()
   const [name, setName] = useState('')
-  const [domain, setDomain] = useState('')
   const [adminEmail, setAdminEmail] = useState('')
   const [busy, setBusy] = useState(false)
 
   const valid =
-    name.trim().length >= 2 && domain.trim().length >= 3 && /.+@.+\..+/.test(adminEmail.trim())
+    name.trim().length >= 2 && /.+@.+\..+/.test(adminEmail.trim())
 
   const submit = async () => {
     if (!valid || busy) return
@@ -32,7 +31,6 @@ export function CreateTenantDialog({
     try {
       const body: CreateTenantRequest = {
         name: name.trim(),
-        domain: domain.trim().toLowerCase(),
         adminEmail: adminEmail.trim(),
       }
       await tenantsHttpService.create(body)
@@ -64,14 +62,6 @@ export function CreateTenantDialog({
     >
       <Field label={t('tenants.fields.name')}>
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme Corp" />
-      </Field>
-      <Field label={t('tenants.fields.domain')} hint={t('tenants.fields.domainHint')}>
-        <Input
-          value={domain}
-          onChange={(e) => setDomain(e.target.value)}
-          className="font-mono"
-          placeholder="acme.utmstack.com"
-        />
       </Field>
       <Field label={t('tenants.fields.adminEmail')} hint={t('tenants.fields.adminEmailHint')}>
         <Input

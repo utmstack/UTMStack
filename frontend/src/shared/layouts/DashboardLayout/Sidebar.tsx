@@ -20,7 +20,6 @@ import {
   KeySquare,
   Languages,
   LayoutDashboard,
-  LifeBuoy,
   Mail,
   Palette,
   PanelLeftClose,
@@ -176,16 +175,15 @@ const settingsItems: {
     icon: HardDriveDownload,
     platformOnly: true,
   },
-  { to: '/settings/branding', label: 'settings.branding', icon: Palette },
+  { to: '/settings/branding', label: 'settings.branding', icon: Palette, platformOnly: true },
   ...(!IS_FEDERATION
     ? [{ to: '/settings/api-keys', label: 'settings.apiKeys', icon: KeySquare }]
     : []),
-  { to: '/settings/identity-providers', label: 'settings.identityProviders', icon: ShieldCheck },
   {
-    to: '/settings/support-access',
-    label: 'settings.supportAccess',
-    icon: LifeBuoy,
-    tenantOnly: true,
+    to: '/settings/identity-providers',
+    label: 'settings.identityProviders',
+    icon: ShieldCheck,
+    platformOnly: true,
   },
   { to: '/settings/email', label: 'settings.email', icon: Mail },
   {

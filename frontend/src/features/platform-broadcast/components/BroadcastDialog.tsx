@@ -62,10 +62,7 @@ export function BroadcastDialog({
   const filteredList = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return tenants
-    return tenants.filter(
-      (tenant) =>
-        tenant.name.toLowerCase().includes(q) || tenant.domain.toLowerCase().includes(q),
-    )
+    return tenants.filter((tenant) => tenant.name.toLowerCase().includes(q))
   }, [tenants, search])
 
   const toggle = (id: string) => {
@@ -175,9 +172,6 @@ export function BroadcastDialog({
                         disabled={busy}
                       />
                       <span className="flex-1 truncate">{tenant.name}</span>
-                      <span className="truncate text-xs text-muted-foreground">
-                        {tenant.domain}
-                      </span>
                       {tenant.id === DEFAULT_TENANT_ID && (
                         <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
                           {t('platformBroadcast.platformTenant', 'platform')}

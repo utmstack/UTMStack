@@ -2,7 +2,7 @@
     "title": "Tenants",
     "new": "New tenant",
     "subtitle": "Every customer running on this instance, what they hold and what they let you see.",
-    "searchPlaceholder": "Search by name or domain…",
+    "searchPlaceholder": "Search by name…",
     "loading": "Loading tenants…",
     "loadFailed": "Could not load tenants.",
     "retry": "Retry",
@@ -12,26 +12,18 @@
     "saving": "Saving…",
     "chips": {
         "total": "tenants",
-        "active": "active",
-        "readable": "readable"
+        "active": "active"
     },
     "status": {
         "ACTIVE": "Active",
         "SUSPENDED": "Suspended",
         "TERMINATED": "Terminated"
     },
-    "support": {
-        "NONE": "No access",
-        "READ": "Read access",
-        "FULL": "Full access",
-        "hint": "Granted by the tenant, not by you. Only their administrator can change it."
-    },
     "card": {
         "edit": "Edit",
         "activate": "Activate",
         "deactivate": "Deactivate",
         "deletePermanent": "Delete permanently",
-        "noAccess": "This tenant has not granted you access.",
         "loadingStats": "Reading…",
         "enter": "Enter"
     },
@@ -44,8 +36,6 @@
     },
     "fields": {
         "name": "Name",
-        "domain": "Domain",
-        "domainHint": "How this tenant is reached. Every request on this host lands in their data.",
         "adminEmail": "Administrator email",
         "adminEmailHint": "They get an invitation to set their own password.",
         "status": "Status",
@@ -61,7 +51,7 @@
     },
     "edit": {
         "title": "Edit tenant",
-        "subtitle": "Support access is not here: only the tenant can grant it.",
+        "subtitle": "Change the name and the AI request limit.",
         "submit": "Save changes"
     },
     "terminate": {
@@ -87,7 +77,6 @@
         "terminated": "Tenant terminated",
         "reactivated": "Tenant reactivated",
         "permanentlyDeleted": "Tenant permanently deleted",
-        "domainInUse": "That domain is already taken",
         "noPermission": "You do not have permission to do that",
         "notFound": "Tenant not found",
         "invalidRequest": "Invalid request",

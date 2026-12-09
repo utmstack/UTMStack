@@ -12,7 +12,6 @@ import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { useAuth } from '@/features/auth'
 import {
-  canReadTenant,
   tenantsHttpService,
 } from '../services/tenants-http.service'
 import type { Tenant } from '../types/tenant.types'
@@ -61,13 +60,10 @@ export function TenantsPage() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return all
-    return all.filter(
-      (x) => x.name.toLowerCase().includes(q) || x.domain.toLowerCase().includes(q)
-    )
+    return all.filter((x) => x.name.toLowerCase().includes(q))
   }, [all, query])
 
   const active = all.filter((x) => x.status === 'ACTIVE').length
-  const open = all.filter(canReadTenant).length
 
   return (
     <div className="w-full px-6 pb-6 pt-3">
@@ -81,7 +77,6 @@ export function TenantsPage() {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <StatChip label={t('tenants.chips.total')} value={all.length} />
           <StatChip label={t('tenants.chips.active')} value={active} />
-          <StatChip label={t('tenants.chips.readable')} value={open} />
           <div className="relative ml-auto min-w-[240px] flex-1 sm:max-w-xs">
             <Search
               size={14}
@@ -128,7 +123,6 @@ export function TenantsPage() {
             <TenantCard
               key={tenant.id}
               tenant={tenant}
-              readable={canReadTenant(tenant)}
               onEdit={() => setEditing(tenant)}
               onActivate={() => setActivating(tenant)}
               onDeactivate={() => setDeactivating(tenant)}

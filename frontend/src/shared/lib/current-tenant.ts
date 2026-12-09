@@ -7,19 +7,15 @@ import { useSyncExternalStore } from 'react'
  * api-client request interceptor runs outside React and has to read it to stamp
  * `X-Tenant-Id`. A hook mirrors it for components.
  *
- * Only ever set for the instance operator, and only for a tenant that granted
- * support access — the backend answers 403 to the header otherwise, so this is
- * a convenience, never a permission.
+ * Only ever set for the instance operator, who may work inside any tenant. The
+ * backend answers 403 to the header for anybody else, so this is a convenience,
+ * never a permission.
  */
 const STORAGE_KEY = 'utmstack_support_tenant'
 
 export interface SupportTenant {
   id: string
   name: string
-  /** The level the tenant granted when we entered, for the banner to name it. */
-  access: 'READ' | 'FULL'
-  /** The tenant's routable domain. Used to build install/ingest URLs in MSSP mode. */
-  domain?: string
 }
 
 function read(): SupportTenant | null {

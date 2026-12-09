@@ -2,7 +2,7 @@
     "title": "Locataires",
     "new": "Nouveau locataire",
     "subtitle": "Chaque client de cette instance, ce qu'il détient et ce qu'il vous laisse voir.",
-    "searchPlaceholder": "Rechercher par nom ou domaine…",
+    "searchPlaceholder": "Rechercher par nom…",
     "loading": "Chargement des locataires…",
     "loadFailed": "Impossible de charger les locataires.",
     "retry": "Réessayer",
@@ -12,26 +12,18 @@
     "saving": "Enregistrement…",
     "chips": {
         "total": "locataires",
-        "active": "actifs",
-        "readable": "accessibles"
+        "active": "actifs"
     },
     "status": {
         "ACTIVE": "Actif",
         "SUSPENDED": "Suspendu",
         "TERMINATED": "Résilié"
     },
-    "support": {
-        "NONE": "Aucun accès",
-        "READ": "Accès en lecture",
-        "FULL": "Accès complet",
-        "hint": "Accordé par le locataire, pas par vous. Seul son administrateur peut le changer."
-    },
     "card": {
         "edit": "Modifier",
         "activate": "Activer",
         "deactivate": "Désactiver",
         "deletePermanent": "Supprimer définitivement",
-        "noAccess": "Ce locataire ne vous a pas donné accès.",
         "loadingStats": "Lecture…",
         "enter": "Entrer"
     },
@@ -44,8 +36,6 @@
     },
     "fields": {
         "name": "Nom",
-        "domain": "Domaine",
-        "domainHint": "Par où ce locataire est joint. Toute requête sur cet hôte entre dans ses données.",
         "adminEmail": "E-mail de l'administrateur",
         "adminEmailHint": "Il reçoit une invitation pour définir son propre mot de passe.",
         "status": "Statut",
@@ -61,7 +51,7 @@
     },
     "edit": {
         "title": "Modifier le locataire",
-        "subtitle": "L'accès support n'est pas ici : seul le locataire peut l'accorder.",
+        "subtitle": "Modifiez le nom et la limite de requêtes d'IA.",
         "submit": "Enregistrer"
     },
     "terminate": {
@@ -87,7 +77,6 @@
         "terminated": "Locataire résilié",
         "reactivated": "Locataire réactivé",
         "permanentlyDeleted": "Locataire supprimé définitivement",
-        "domainInUse": "Ce domaine est déjà pris",
         "noPermission": "Vous n'avez pas la permission de faire cela",
         "notFound": "Locataire introuvable",
         "invalidRequest": "Requête invalide",

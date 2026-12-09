@@ -2,7 +2,7 @@
     "title": "Tenants",
     "new": "Novo tenant",
     "subtitle": "Cada cliente nesta instância, o que ele tem e o que deixa você ver.",
-    "searchPlaceholder": "Pesquisar por nome ou domínio…",
+    "searchPlaceholder": "Pesquisar por nome…",
     "loading": "Carregando tenants…",
     "loadFailed": "Não foi possível carregar os tenants.",
     "retry": "Tentar novamente",
@@ -12,26 +12,18 @@
     "saving": "Salvando…",
     "chips": {
         "total": "tenants",
-        "active": "ativos",
-        "readable": "com acesso"
+        "active": "ativos"
     },
     "status": {
         "ACTIVE": "Ativo",
         "SUSPENDED": "Suspenso",
         "TERMINATED": "Encerrado"
     },
-    "support": {
-        "NONE": "Sem acesso",
-        "READ": "Acesso de leitura",
-        "FULL": "Acesso total",
-        "hint": "Concedido pelo tenant, não por você. Só o administrador dele pode mudar isso."
-    },
     "card": {
         "edit": "Editar",
         "activate": "Ativar",
         "deactivate": "Desativar",
         "deletePermanent": "Excluir permanentemente",
-        "noAccess": "Este tenant não concedeu acesso a você.",
         "loadingStats": "Lendo…",
         "enter": "Entrar"
     },
@@ -44,8 +36,6 @@
     },
     "fields": {
         "name": "Nome",
-        "domain": "Domínio",
-        "domainHint": "Por onde este tenant é acessado. Toda requisição nesse host entra nos dados dele.",
         "adminEmail": "E-mail do administrador",
         "adminEmailHint": "Ele recebe um convite para definir a própria senha.",
         "status": "Status",
@@ -61,7 +51,7 @@
     },
     "edit": {
         "title": "Editar tenant",
-        "subtitle": "O acesso de suporte não fica aqui: só o tenant pode concedê-lo.",
+        "subtitle": "Altere o nome e o limite de solicitações de IA.",
         "submit": "Salvar alterações"
     },
     "terminate": {
@@ -87,7 +77,6 @@
         "terminated": "Tenant encerrado",
         "reactivated": "Tenant reativado",
         "permanentlyDeleted": "Tenant excluído permanentemente",
-        "domainInUse": "Esse domínio já está em uso",
         "noPermission": "Você não tem permissão para isso",
         "notFound": "Tenant não encontrado",
         "invalidRequest": "Requisição inválida",

@@ -15,7 +15,6 @@ export { ApiError as TenantsHttpError }
 function listQuery(f: TenantFilter): string {
   const p = new URLSearchParams()
   if (f.name) p.set('name', f.name)
-  if (f.domain) p.set('domain', f.domain)
   if (f.status) p.set('status', f.status)
   if (f.page != null) p.set('page', String(f.page))
   if (f.size != null) p.set('size', String(f.size))
@@ -69,14 +68,4 @@ export async function fetchTenantStats(tenantId: string): Promise<TenantStats> {
         ? { used: ai.value.used ?? 0, limit: ai.value.limit ?? 0 }
         : null,
   }
-}
-
-/**
- * Whether the platform may read this tenant's data.
- *
- * This only decides what to ask for. Access itself is decided by the backend,
- * which answers 403 to the header regardless of what is drawn here.
- */
-export function canReadTenant(tenant: Tenant): boolean {
-  return tenant.supportAccess !== 'NONE'
 }

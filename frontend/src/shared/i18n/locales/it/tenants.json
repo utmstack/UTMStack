@@ -2,7 +2,7 @@
     "title": "Tenant",
     "new": "Nuovo tenant",
     "subtitle": "Ogni cliente su questa istanza, cosa ha e cosa ti lascia vedere.",
-    "searchPlaceholder": "Cerca per nome o dominio…",
+    "searchPlaceholder": "Cerca per nome…",
     "loading": "Caricamento tenant…",
     "loadFailed": "Impossibile caricare i tenant.",
     "retry": "Riprova",
@@ -12,26 +12,18 @@
     "saving": "Salvataggio…",
     "chips": {
         "total": "tenant",
-        "active": "attivi",
-        "readable": "accessibili"
+        "active": "attivi"
     },
     "status": {
         "ACTIVE": "Attivo",
         "SUSPENDED": "Sospeso",
         "TERMINATED": "Terminato"
     },
-    "support": {
-        "NONE": "Nessun accesso",
-        "READ": "Accesso in lettura",
-        "FULL": "Accesso completo",
-        "hint": "Lo concede il tenant, non tu. Solo il suo amministratore può cambiarlo."
-    },
     "card": {
         "edit": "Modifica",
         "activate": "Attiva",
         "deactivate": "Disattiva",
         "deletePermanent": "Elimina definitivamente",
-        "noAccess": "Questo tenant non ti ha dato accesso.",
         "loadingStats": "Lettura…",
         "enter": "Entra"
     },
@@ -44,8 +36,6 @@
     },
     "fields": {
         "name": "Nome",
-        "domain": "Dominio",
-        "domainHint": "Da dove si raggiunge questo tenant. Ogni richiesta a questo host entra nei suoi dati.",
         "adminEmail": "E-mail dell'amministratore",
         "adminEmailHint": "Riceve un invito per impostare la propria password.",
         "status": "Stato",
@@ -61,7 +51,7 @@
     },
     "edit": {
         "title": "Modifica tenant",
-        "subtitle": "L'accesso di supporto non è qui: può concederlo solo il tenant.",
+        "subtitle": "Modifica il nome e il limite di richieste IA.",
         "submit": "Salva modifiche"
     },
     "terminate": {
@@ -87,7 +77,6 @@
         "terminated": "Tenant terminato",
         "reactivated": "Tenant riattivato",
         "permanentlyDeleted": "Tenant eliminato definitivamente",
-        "domainInUse": "Questo dominio è già in uso",
         "noPermission": "Non hai il permesso di farlo",
         "notFound": "Tenant non trovato",
         "invalidRequest": "Richiesta non valida",

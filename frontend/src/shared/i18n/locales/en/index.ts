@@ -37,7 +37,6 @@ import regexPatterns from './regexPatterns.json'
 import settings from './settings.json'
 import soar from './soar.json'
 import socAi from './socAi.json'
-import supportAccess from './supportAccess.json'
 import supportSession from './supportSession.json'
 import taggingRules from './taggingRules.json'
 import team from './team.json'
@@ -49,4 +48,4 @@ import timeRange from './timeRange.json'
 import topbar from './topbar.json'
 import userAuditor from './userAuditor.json'
 
-export default { about, adversaries, alertingRules, alerts, apiKeys, audit, auth, branding, common, compliance, connectionKey, dashboards, dataProcessing, dataRetention, datasources, dateFormat, emailConfig, home, idp, incidents, integrations, languageSettings, license, liveOps, logExplorer, nav, notifications, onboarding, pagination, parsingFilters, platformBroadcast, playground, profile, regexPatterns, settings, soar, socAi, supportAccess, supportSession, taggingRules, team, tenants, threatIntel, threatwinds, tiAnalyst, timeRange, topbar, userAuditor, }
+export default { about, adversaries, alertingRules, alerts, apiKeys, audit, auth, branding, common, compliance, connectionKey, dashboards, dataProcessing, dataRetention, datasources, dateFormat, emailConfig, home, idp, incidents, integrations, languageSettings, license, liveOps, logExplorer, nav, notifications, onboarding, pagination, parsingFilters, platformBroadcast, playground, profile, regexPatterns, settings, soar, socAi, supportSession, taggingRules, team, tenants, threatIntel, threatwinds, tiAnalyst, timeRange, topbar, userAuditor, }
