@@ -77,20 +77,35 @@ func (r *pgTenantRepository) PurgeAllTenantData(ctx context.Context, id uuid.UUI
 func (r *pgTenantRepository) List(ctx context.Context, f dto.Filter) ([]domain.Tenant, int64, error) {
 	q := r.db.WithContext(ctx).Model(&domain.Tenant{})
 
+	if f.ActorID != uuid.Nil {
+		q = q.Joins(`JOIN "user" u ON u.tenant_id = tenant.id AND u.status = 'active'
+			AND (u.id = ? OR (u.identity_id IS NOT NULL
+				AND u.identity_id = (SELECT u2.identity_id FROM "user" u2 WHERE u2.id = ?)))`,
+			f.ActorID, f.ActorID)
+	}
+
 	if f.Name != "" {
 		q = q.Where("name ILIKE ?", "%"+f.Name+"%")
 	}
 	if f.Status != "" {
-		q = q.Where("status = ?", f.Status)
+		q = q.Where("tenant.status = ?", f.Status)
 	}
 
+	// With the actor join, count distinct ids: a person could match more than
+	// one user row per tenant.
 	var total int64
-	if err := q.Count(&total).Error; err != nil {
+	var err error
+	if f.ActorID != uuid.Nil {
+		err = q.Distinct("tenant.id").Count(&total).Error
+	} else {
+		err = q.Count(&total).Error
+	}
+	if err != nil {
 		return nil, 0, err
 	}
 
 	var items []domain.Tenant
-	if err := q.Order("created_at DESC").
+	if err := q.Distinct().Order("tenant.created_at DESC").
 		Offset(f.Page * f.Size).
 		Limit(f.Size).
 		Find(&items).Error; err != nil {

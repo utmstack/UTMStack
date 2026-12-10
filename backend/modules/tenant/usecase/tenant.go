@@ -111,7 +111,6 @@ func (u *tenantUsecase) List(ctx context.Context, f dto.Filter) ([]domain.Tenant
 	}
 	return u.repo.List(ctx, f)
 }
-
 func (u *tenantUsecase) Terminate(ctx context.Context, id uuid.UUID) error {
 	// Authorisation reads from this tenant: terminating it leaves no way back.
 	if id.String() == authz.DefaultTenantID {

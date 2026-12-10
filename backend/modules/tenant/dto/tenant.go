@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 
+	"github.com/google/uuid"
+
 	"github.com/utmstack/utmstack/backend/modules/tenant/domain"
 )
 
@@ -43,4 +45,5 @@ type Filter struct {
 	Status domain.TenantStatus `form:"status"`
 	Page   int                 `form:"page"`
 	Size   int                 `form:"size"`
+	ActorID uuid.UUID `form:"-"`
 }
