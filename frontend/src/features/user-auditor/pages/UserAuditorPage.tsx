@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { ANOMALY_QUERIES, useActiveAnomalies } from '../hooks/use-account-anomalies'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
@@ -51,6 +53,8 @@ function UserAuditorPageContent() {
   const { t } = useTranslation()
   const { hasPermission } = useAuth()
   const { reloadIdentities,identities } = useUserAuditor()
+  const queryClient = useQueryClient()
+  const canReadAnomalies = hasPermission('loganalyzer.read')
   const canManage = hasPermission('adaudit.write')
   const [view, setView] = useState<ViewId>('all')
   const [searchInput, setSearchInput] = useState('')
@@ -67,6 +71,8 @@ function UserAuditorPageContent() {
   const [error, setError] = useState(false)
   const [stats, setStats] = useState<ADUserStats | null>(null)
   const [openUser, setOpenUser] = useState<ADUserWithIdentity | null>(null)
+
+  const anomalies = useActiveAnomalies(users, SIZE, canReadAnomalies)
 
   const filterFields: FilterFieldDef[] = [
     { field: 'status', label: t('userAuditor.filterFields.status') },
@@ -142,6 +148,7 @@ function UserAuditorPageContent() {
   }, [loadStats])
 
   const refresh = () => {
+    if (canReadAnomalies) void queryClient.invalidateQueries({ queryKey: ANOMALY_QUERIES })
     if (page === 0) void load()
     else setPage(0)
     void loadStats()
@@ -205,6 +212,10 @@ function UserAuditorPageContent() {
         />
       </div>
 
+      {anomalies.error && (
+        <p role="status" className="mt-3 text-xs text-muted-foreground">{t('userAuditor.anomalies.unavailable')}</p>
+      )}
+
       {error ? (
         <div className="mt-3 flex flex-col items-center gap-3 rounded-xl border border-border bg-card px-6 py-12 text-sm">
           <span className="inline-flex items-center gap-2 text-muted-foreground">
@@ -218,7 +229,7 @@ function UserAuditorPageContent() {
       ) : layout === 'list' ? (
         <div className="mt-3 overflow-x-auto overflow-y-hidden rounded-xl border border-border bg-card">
           <ResizableDataTable
-            columns={buildUserColumns(t)}
+            columns={buildUserColumns(t, anomalies.activeIds)}
             data={users}
             flexColumnId="account"
             storageKey="user-auditor-table-sizing"
@@ -239,7 +250,7 @@ function UserAuditorPageContent() {
               <Loader2 className="h-4 w-4 animate-spin" />
             </div>
           ) : (
-            users.map((u) => <UserCard key={u.id} user={u} onOpen={() => setOpenUser(u)} t={t} />)
+            users.map((u) => <UserCard key={u.id} activeAnomaly={anomalies.activeIds.has(u.id)} user={u} onOpen={() => setOpenUser(u)} t={t} />)
           )}
           {!loading && users.length === 0 && (
             <div className="col-span-full rounded-xl border border-border bg-card px-6 py-16 text-center text-sm text-muted-foreground">
@@ -261,6 +272,8 @@ function UserAuditorPageContent() {
       {openUser && (
         <UserDrawer
           user={openUser}
+          activeAnomaly={anomalies.activeIds.has(openUser.id)}
+          canReadAnomalies={canReadAnomalies}
           canManage={canManage}
           onClose={() => setOpenUser(null)}
           onUserChanged={onUserChanged}

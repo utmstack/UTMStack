@@ -30,6 +30,7 @@ interface ChartView {
 }
 
 export interface AlertListParams {
+  signal?: AbortSignal
   page: number // 0-based, like the search endpoint
   size: number
   filters: FilterType[]
@@ -40,7 +41,7 @@ export interface AlertListParams {
 
 export const alertsHttpService = {
   // Flat, paginated alert list, newest first.
-  list: async ({ page, size, filters, from, to }: AlertListParams) => {
+  list: async ({ page, size, filters, from, to, signal }: AlertListParams) => {
     const r = await api.post<{ data: Alert[]; total: number }>('/log-analyzer/search', {
       dataset: ALERT_DATASET,
       filters,
@@ -50,7 +51,7 @@ export const alertsHttpService = {
       size,
       sortBy: '@timestamp',
       order: 'desc',
-    })
+    }, { signal })
     return { data: r.data ?? [], total: r.total ?? 0 }
   },
 

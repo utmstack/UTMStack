@@ -40,6 +40,13 @@ function timeZone(): string | undefined {
   return prefs.timezone && prefs.timezone !== 'system' ? prefs.timezone : undefined
 }
 
+// ClickHouse returns UTC timestamps with either a space or T and may omit the offset.
+export function parseUtcTimestamp(iso?: string): number {
+  if (!iso) return NaN
+  if (iso.endsWith('Z') || /([+-]\d{2}:?\d{2})$/.test(iso)) return Date.parse(iso)
+  return Date.parse(iso.replace(' ', 'T') + 'Z')
+}
+
 /** Full date + time, in the configured timezone & style. */
 export function formatDateTime(value: string | number | Date): string {
   const d = new Date(value)

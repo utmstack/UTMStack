@@ -1,6 +1,7 @@
 import type { Alert, AlertEventItem, Side } from '@/features/alerts/types/alert.types'
 import fieldsByRule, { targetIsAdversary } from 'virtual:liveops-rule-fields'
 import { templateFor, type TemplateId } from './topics'
+export { parseUtcTimestamp as tsMs } from '@/shared/lib/datetime'
 export { templateFor, type TemplateId }
 
 export type Role = 'attacker' | 'perimeter' | 'internal' | 'cloud' | 'external'
@@ -56,12 +57,6 @@ export interface Scene {
   observations: Observation[]
   indicator?: Fact
   description?: string
-}
-
-export function tsMs(iso?: string): number {
-  if (!iso) return NaN
-  if (iso.endsWith('Z') || /([+-]\d{2}:?\d{2})$/.test(iso)) return Date.parse(iso)
-  return Date.parse(iso.replace(' ', 'T') + 'Z')
 }
 
 // Some older filters leave vendor missing-value markers in identity fields.

@@ -64,3 +64,9 @@ Required env (set in `.env.local`):
 2. Add `index.ts` barrel exporting public surface (provider, hook, page).
 3. If the feature has app-wide state, register its provider in `src/app/providers/index.tsx`.
 4. Add routes to `src/app/routes/index.tsx`.
+
+## User Auditor
+
+A red exclamation mark beside an account indicates an active User Behavior Anomaly alert. Open the account to see the detector's description, alert status, and detection time in **Lifecycle**. Completed alerts remain in the history. Select an alert name to open its record in Alerts.
+
+User Auditor uses the existing tenant-scoped alert search and its `loganalyzer.read` permission. It matches the recorded login to the account using its source and login identity, including Windows domain or SID and Linux machine or hostname. The **Refresh** button updates the indicators.
