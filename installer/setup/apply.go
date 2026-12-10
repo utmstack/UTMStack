@@ -266,6 +266,7 @@ func Apply(version string, updating bool) (string, error) {
 		fmt.Println(" [OK]")
 	}
 
+	openSearchSynced := false
 	if utils.GetLock(7, stack.LocksDir) {
 		fmt.Print("Initializing OpenSearch. This may take a while.")
 		if err := services.InitOpenSearch(); err != nil {
@@ -275,41 +276,34 @@ func Apply(version string, updating bool) (string, error) {
 		if err := utils.SetLock(7, stack.LocksDir); err != nil {
 			return "", err
 		}
-		fmt.Println(" [OK]")
-	}else if utils.GetLock(20260926001, stack.LocksDir) {
-		fmt.Print("Updating OpenSearch.")
-		if err := services.UpdateOpenSearch(); err != nil {
-			return "", err
-		}
-
-		if err := utils.SetLock(20260926001, stack.LocksDir); err != nil {
-			return "", err
-		}
+		openSearchSynced = true
 		fmt.Println(" [OK]")
 	}
 
-	if utils.GetLock(20261001001, stack.LocksDir) {
-		fmt.Print("Pinning event/controls OpenSearch mappings.")
-		if err := services.UpdateOpenSearch(); err != nil {
-			return "", err
-		}
-
-		if err := utils.SetLock(20261001001, stack.LocksDir); err != nil {
-			return "", err
-		}
-		fmt.Println(" [OK]")
+	openSearchUpdateLocks := []struct {
+		id  int
+		msg string
+	}{
+		{20260926001, "Updating OpenSearch."},
+		{20261001001, "Pinning event/controls OpenSearch mappings."},
+		{20261204001, "Updating canonical OpenSearch index templates."},
+		{20261210001, "Updating OpenSearch shard limit and replica settings."},
 	}
-
-	if utils.GetLock(20261204001, stack.LocksDir) {
-		fmt.Print("Updating canonical OpenSearch index templates.")
-		if err := services.UpdateOpenSearch(); err != nil {
+	for _, lock := range openSearchUpdateLocks {
+		if !utils.GetLock(lock.id, stack.LocksDir) {
+			continue
+		}
+		if !openSearchSynced {
+			fmt.Print(lock.msg)
+			if err := services.UpdateOpenSearch(); err != nil {
+				return "", err
+			}
+			openSearchSynced = true
+			fmt.Println(" [OK]")
+		}
+		if err := utils.SetLock(lock.id, stack.LocksDir); err != nil {
 			return "", err
 		}
-
-		if err := utils.SetLock(20261204001, stack.LocksDir); err != nil {
-			return "", err
-		}
-		fmt.Println(" [OK]")
 	}
 
 	if !updating {
