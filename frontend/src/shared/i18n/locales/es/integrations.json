@@ -2928,5 +2928,70 @@
         "asaTcp": "Con TCP, si el servidor syslog no responde, ASA puede bloquear conexiones nuevas. Revisa la política de disponibilidad antes de activarlo.",
         "signInHelp": "Usa el access_token del inicio de sesión en UTMStack. Con contraseña, envía login y password por POST a /api/v1/auth/login. Si tfa_required es true, envía pre_auth_token y code por POST a /api/v1/auth/tfa/verify-code.",
         "howToken": "Cómo obtener un token de acceso"
+    },
+    "detailedGuides": {
+        "docker-engine": {
+            "title": "Registros de contenedores de Docker Engine",
+            "steps": {
+                "receiver": {
+                    "title": "Elegir un receptor",
+                    "text": "Activa syslog TCP en un Forwarder de UTMStack accesible desde el daemon de Docker. Usa su IP o DNS privado y el puerto seleccionado. El ejemplo utiliza TCP sin cifrar en una red de confianza. La configuración del host puede cubrir los contenedores nuevos."
+                },
+                "container": {
+                    "title": "Probar un contenedor",
+                    "text": "Sustituye FORWARDER_HOST y PORT si aparecen en el ejemplo. Ejecuta el comando dos veces y busca ambos mensajes bajo syslog en Log Explorer. Si no se permiten descargas, usa una imagen local autorizada con shell."
+                },
+                "daemon": {
+                    "title": "Aplicar a los contenedores nuevos",
+                    "text": "En un host Linux con Docker Engine, añade estas claves a /etc/docker/daemon.json y conserva los demás ajustes. Valida con dockerd --validate --config-file=/etc/docker/daemon.json. Programa el reinicio de Docker y recrea los contenedores existentes mediante su despliegue. Un simple reinicio del contenedor conserva el controlador anterior. La configuración del servicio tiene prioridad."
+                },
+                "verify": {
+                    "title": "Confirmar la cobertura",
+                    "text": "Ejecuta docker inspect --format '{{.HostConfig.LogConfig.Type}}' CONTENEDOR en un contenedor nuevo. Emite un marcador por stdout o stderr y búscalo bajo syslog. Los archivos privados de la aplicación requieren otro lector. En hosts con systemd, el agente puede recoger por separado los mensajes del daemon desde el diario."
+                }
+            }
+        },
+        "kubernetes": {
+            "title": "Registros de cargas de Kubernetes en nodos Linux",
+            "steps": {
+                "receiver": {
+                    "title": "Elegir el receptor y el recolector",
+                    "text": "Activa la entrada JSON TCP en un Forwarder accesible desde los nodos. Usa una red privada. Comprueba el contexto de Kubernetes y los recolectores existentes antes de instalar el DaemonSet. Este ejemplo recoge stdout y stderr de los archivos de contenedor de kubelet en Linux."
+                },
+                "values": {
+                    "title": "Guardar utmstack-values.yaml",
+                    "text": "Ajusta FORWARDER_HOST y PORT. El chart oficial conserva el filtro de metadatos de Kubernetes, RBAC, la cuenta de servicio y los montajes de registro. La primera ejecución lee los archivos existentes desde el principio. Comprueba el volumen previsto. La base de datos del nodo conserva la posición de lectura. Añade tolerations para los nodos deseados."
+                },
+                "deploy": {
+                    "title": "Instalar y verificar",
+                    "text": "Usa el namespace utmstack-logging. Confirma que el DaemonSet está listo en los nodos previstos y emite un marcador desde un pod en un namespace de trabajo. Busca el marcador bajo json-input y comprueba el pod y el namespace. La auditoría del plano de control gestionado requiere la integración del proveedor."
+                }
+            }
+        },
+        "custom-application": {
+            "title": "Enviar registros desde una aplicación",
+            "steps": {
+                "https": {
+                    "title": "Enviar JSON por HTTPS",
+                    "text": "Solicita la URL HTTPS completa del servicio log-input con /v1/ingest y una clave API del tenant. El instalador no publica esta ruta en la URL del panel. Crear claves requiere Enterprise. En Community usa el Forwarder local o el agente de host. Configura UTMSTACK_INGEST_URL y UTMSTACK_API_KEY en el servidor. El campo raw es una cadena JSON. Usa un marcador único."
+                },
+                "verify": {
+                    "title": "Comprobar la entrega",
+                    "text": "Para un evento, espera HTTP 200, accepted igual a 1 y failed vacío. Revisa los fallos de cada lote y reintenta solo las entradas fallidas con espera progresiva. Busca el marcador y el origen my-app bajo json-input. Envía eventos de clientes web y móviles a través de tu backend."
+                },
+                "publisher": {
+                    "title": "Incorporar el envío a la aplicación",
+                    "text": "El ejemplo usa la biblioteca estándar de Python 3. Llama a la función desde un proceso en segundo plano que vacíe la cola de registros. Limita los reintentos y conserva el identificador del evento para reconocer duplicados."
+                },
+                "forwarder": {
+                    "title": "Usar un Forwarder local",
+                    "text": "En un host con un Forwarder registrado, habilita el receptor HTTP local. Guarda el token generado como UTMSTACK_FORWARDER_TOKEN. Envía el evento JSON desde el mismo espacio de nombres de red. 127.0.0.1 pertenece al proceso que llama. Comprueba HTTP 204 y busca el marcador bajo json-input."
+                },
+                "agent": {
+                    "title": "Usar el agente de host",
+                    "text": "Instala el agente Linux de UTMStack en el host desde Integraciones. Configura systemd como se muestra y escribe una línea por evento en stdout o stderr. Despliega el cambio, comprueba el marcador con journalctl -u YOUR.service y búscalo bajo linux. En Windows registra un origen y escribe en Application con el agente de Windows instalado. La aplicación usa su logger habitual."
+                }
+            }
+        }
     }
 }

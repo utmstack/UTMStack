@@ -3,7 +3,7 @@ import type { Integration } from '../types'
 
 interface Recipe {
   title: string
-  steps: { title: string; text: string; code?: string }[]
+  steps: { id: string; title: string; text: string; code?: string }[]
   sources: string[]
 }
 

@@ -2928,5 +2928,70 @@
         "asaTcp": "En TCP, ASA peut bloquer les nouvelles connexions si le serveur syslog est indisponible. Vérifiez votre politique de disponibilité avant activation.",
         "signInHelp": "Utilisez le champ access_token de votre connexion UTMStack. Avec un mot de passe, envoyez login et password par POST à /api/v1/auth/login. Si tfa_required vaut true, envoyez pre_auth_token et code par POST à /api/v1/auth/tfa/verify-code.",
         "howToken": "Obtenir un jeton d’accès"
+    },
+    "detailedGuides": {
+        "docker-engine": {
+            "title": "Journaux des conteneurs Docker Engine",
+            "steps": {
+                "receiver": {
+                    "title": "Choisir un récepteur",
+                    "text": "Activez syslog TCP sur un Forwarder accessible depuis le démon Docker. Utilisez son IP ou son DNS privé et le port sélectionné. Cet exemple utilise TCP en clair sur un réseau de confiance. Un réglage par hôte peut couvrir les nouveaux conteneurs."
+                },
+                "container": {
+                    "title": "Tester un conteneur",
+                    "text": "Remplacez FORWARDER_HOST et PORT si besoin. Exécutez la commande deux fois et cherchez les deux messages sous syslog dans Log Explorer. Si les téléchargements sont restreints, utilisez une image locale autorisée contenant un shell."
+                },
+                "daemon": {
+                    "title": "Configurer les futurs conteneurs",
+                    "text": "Sous Linux, intégrez ces clés dans /etc/docker/daemon.json en conservant les réglages existants. Validez avec dockerd --validate --config-file=/etc/docker/daemon.json. Planifiez le redémarrage du démon puis recréez les conteneurs via leur déploiement. Le redémarrage d’un conteneur conserve son pilote. Le réglage du service est prioritaire."
+                },
+                "verify": {
+                    "title": "Vérifier la couverture",
+                    "text": "Sur un nouveau conteneur, lancez docker inspect --format '{{.HostConfig.LogConfig.Type}}' CONTENEUR. Écrivez un marqueur sur stdout ou stderr et vérifiez sa réception sous syslog. Un journal uniquement sur fichier nécessite un lecteur dédié. Avec systemd, l’agent hôte peut aussi lire les messages du démon dans le journal."
+                }
+            }
+        },
+        "kubernetes": {
+            "title": "Journaux des charges Kubernetes sur Linux",
+            "steps": {
+                "receiver": {
+                    "title": "Choisir le récepteur et le collecteur",
+                    "text": "Activez l’entrée JSON TCP sur un Forwarder joignable depuis les nœuds. Utilisez un réseau privé. Vérifiez le contexte du cluster et les collecteurs existants avant d’installer le DaemonSet. Ce guide couvre stdout et stderr des fichiers de conteneurs kubelet sous Linux."
+                },
+                "values": {
+                    "title": "Enregistrer utmstack-values.yaml",
+                    "text": "Renseignez FORWARDER_HOST et PORT. Le chart officiel conserve le filtre de métadonnées Kubernetes, le compte de service, RBAC et les montages de journaux. Au premier démarrage, les fichiers existants sont lus depuis le début. Évaluez le volume. La base locale au nœud conserve le curseur. Ajoutez les tolerations nécessaires."
+                },
+                "deploy": {
+                    "title": "Installer et vérifier",
+                    "text": "Utilisez le namespace utmstack-logging. Vérifiez que le DaemonSet est prêt sur les nœuds prévus. Émettez un nouveau marqueur depuis un pod de travail, cherchez-le sous json-input et contrôlez le pod et le namespace. L’audit du plan de contrôle managé nécessite l’intégration du fournisseur."
+                }
+            }
+        },
+        "custom-application": {
+            "title": "Envoyer les journaux d’une application",
+            "steps": {
+                "https": {
+                    "title": "Envoyer du JSON en HTTPS",
+                    "text": "Demandez l’URL HTTPS complète du service log-input avec /v1/ingest et une clé API du tenant. L’installation standard ne publie pas ce chemin sur l’URL du tableau de bord. La création de clés requiert Enterprise. Avec Community, utilisez le Forwarder local ou l’agent hôte. Définissez UTMSTACK_INGEST_URL et UTMSTACK_API_KEY côté serveur. raw contient du JSON encodé en chaîne. Utilisez un marqueur unique."
+                },
+                "verify": {
+                    "title": "Vérifier la livraison",
+                    "text": "Pour un événement, attendez HTTP 200, accepted égal à 1 et un tableau failed vide. Contrôlez chaque lot et réessayez les entrées en échec avec un délai croissant. Retrouvez le marqueur et la source my-app sous json-input. Faites transiter les événements web et mobiles par votre backend."
+                },
+                "publisher": {
+                    "title": "Intégrer l’envoi à l’application",
+                    "text": "Cet exemple utilise la bibliothèque standard Python 3. Appelez la fonction depuis un traitement en arrière-plan qui vide la file de journaux. Limitez les tentatives et conservez l’identifiant de l’événement pour repérer les doublons."
+                },
+                "forwarder": {
+                    "title": "Utiliser un Forwarder local",
+                    "text": "Activez le récepteur HTTP sur un hôte avec un Forwarder enregistré. Conservez son jeton sous UTMSTACK_FORWARDER_TOKEN. Envoyez directement l’événement JSON depuis le même espace de noms réseau. L’adresse de bouclage désigne l’espace de l’appelant. Vérifiez HTTP 204 puis le marqueur sous json-input."
+                },
+                "agent": {
+                    "title": "Utiliser l’agent hôte",
+                    "text": "Installez l’agent Linux sur l’hôte depuis Intégrations. Configurez systemd comme ci-dessous et écrivez une ligne par événement sur stdout ou stderr. Déployez, vérifiez avec journalctl -u YOUR.service puis cherchez le marqueur sous linux. Sous Windows, enregistrez une source et écrivez dans Application sur un hôte équipé de l’agent. Votre application utilise son système de journalisation habituel."
+                }
+            }
+        }
     }
 }

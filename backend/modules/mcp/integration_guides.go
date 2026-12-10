@@ -17,6 +17,7 @@ func registerIntegrationGuides(srv *mcp.Server) {
 	var guides map[string]struct {
 		Title string `json:"title"`
 		Steps []struct {
+			ID    string `json:"id"`
 			Title string `json:"title"`
 			Text  string `json:"text"`
 			Code  string `json:"code,omitempty"`

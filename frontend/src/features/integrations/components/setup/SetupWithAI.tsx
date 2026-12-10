@@ -37,14 +37,16 @@ export function SetupWithAI({ integration, receiver }: { integration: Integratio
 }
 
 export function RecipeSteps({ id, receiver }: { id: string; receiver?: GuideReceiver }) {
+  const { t } = useTranslation()
+  const root = 'integrations.detailedGuides.' + id
   const guide = recipes[id]
   if (!guide) return null
   return (
-    <section className="mt-4 space-y-4 text-sm" lang="en">
-      <h3 className="font-semibold">{guide.title}</h3>
-      {guide.steps.map(step => <div key={step.title}>
-        <h4 className="font-medium">{step.title}</h4>
-        <p className="mt-1 text-foreground/90">{step.text}</p>
+    <section className="mt-4 space-y-4 text-sm">
+      <h3 className="font-semibold">{t(root + '.title', { defaultValue: guide.title })}</h3>
+      {guide.steps.map(step => <div key={step.id}>
+        <h4 className="font-medium">{t(root + '.steps.' + step.id + '.title', { defaultValue: step.title })}</h4>
+        <p className="mt-1 text-foreground/90">{t(root + '.steps.' + step.id + '.text', { defaultValue: step.text, skipInterpolation: true })}</p>
         {step.code && <CodeBlock lang="config" code={recipeCode(step.code, receiver)} />}
       </div>)}
       <ul className="space-y-1">{guide.sources.map(source => <li key={source}>

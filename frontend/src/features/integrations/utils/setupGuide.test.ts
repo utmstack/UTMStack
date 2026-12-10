@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { TECHNOLOGY_GUIDES } from '../constants/technologyGuides'
 import { clients, clientConfig, recipes, recipeCode, setupPrompt } from './setupGuide'
@@ -36,6 +38,18 @@ describe('integration setup instructions', () => {
     const code = 'tcp://FORWARDER_HOST:PORT'
     expect(recipeCode(code, { host: '2001:db8::1', port: '7014', proto: 'tcp' })).toBe('tcp://[2001:db8::1]:7014')
     expect(recipeCode(code, { host: 'invalid host', port: '70000', proto: 'tcp' })).toBe(code)
+  })
+
+  it.each(['de', 'es', 'fr', 'it', 'pt', 'ru'])('has every manual step in %s', language => {
+    const file = path.resolve(__dirname, '../../../shared/i18n/locales', language, 'integrations.json')
+    const { detailedGuides } = JSON.parse(readFileSync(file, 'utf8'))
+    for (const [slug, recipe] of Object.entries(recipes)) {
+      expect(detailedGuides[slug].title).toBeTruthy()
+      expect(Object.keys(detailedGuides[slug].steps).sort()).toEqual(recipe!.steps.map(step => step.id).sort())
+      for (const step of recipe!.steps) {
+        expect(detailedGuides[slug].steps[step.id].text).toBeTruthy()
+      }
+    }
   })
 
   it('ships each detailed recipe on a discoverable integration card', () => {

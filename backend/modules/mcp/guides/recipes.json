@@ -4,21 +4,25 @@
     "steps": [
       {
         "title": "Choose a receiver",
-        "text": "Enable the syslog TCP input on a UTMStack Forwarder reachable from the Docker daemon. Use its private DNS name or IP and the selected port. The examples use plain TCP on a trusted network. One configuration on a Docker host can cover newly created containers."
+        "text": "Enable the syslog TCP input on a UTMStack Forwarder reachable from the Docker daemon. Use its private DNS name or IP and the selected port. The examples use plain TCP on a trusted network. One configuration on a Docker host can cover newly created containers.",
+        "id": "receiver"
       },
       {
         "title": "Test one container",
         "text": "Replace FORWARDER_HOST and PORT in the command. Run it twice and search for both lines under data type syslog in Log Explorer. Use an approved local image with a shell if your environment restricts pulls.",
-        "code": "docker run --rm --log-driver=syslog \\\n  --log-opt syslog-address=tcp://FORWARDER_HOST:PORT \\\n  --log-opt syslog-format=rfc5424 --log-opt tag='{{.Name}}' \\\n  alpine sh -c 'echo \"utm-docker-check $(date +%s)\"'"
+        "code": "docker run --rm --log-driver=syslog \\\n  --log-opt syslog-address=tcp://FORWARDER_HOST:PORT \\\n  --log-opt syslog-format=rfc5424 --log-opt tag='{{.Name}}' \\\n  alpine sh -c 'echo \"utm-docker-check $(date +%s)\"'",
+        "id": "container"
       },
       {
         "title": "Apply to future containers",
         "text": "On a regular Linux Docker Engine host, merge these keys into /etc/docker/daemon.json, preserving existing settings. Validate the file with dockerd --validate --config-file=/etc/docker/daemon.json. Schedule a Docker restart and recreate existing containers through their owning Compose project or deployment. A container restart alone keeps its original logging driver. A per-service logging override takes precedence.",
-        "code": "{\n  \"log-driver\": \"syslog\",\n  \"log-opts\": {\n    \"syslog-address\": \"tcp://FORWARDER_HOST:PORT\",\n    \"syslog-format\": \"rfc5424\",\n    \"tag\": \"{{.Name}}\"\n  }\n}"
+        "code": "{\n  \"log-driver\": \"syslog\",\n  \"log-opts\": {\n    \"syslog-address\": \"tcp://FORWARDER_HOST:PORT\",\n    \"syslog-format\": \"rfc5424\",\n    \"tag\": \"{{.Name}}\"\n  }\n}",
+        "id": "daemon"
       },
       {
         "title": "Confirm coverage",
-        "text": "Inspect a newly created container with docker inspect --format '{{.HostConfig.LogConfig.Type}}' CONTAINER. Generate a recognizable application message on stdout or stderr and find it under syslog. File-only application logs need their own shipper. On systemd hosts, the host agent can separately collect Docker daemon messages from the system journal."
+        "text": "Inspect a newly created container with docker inspect --format '{{.HostConfig.LogConfig.Type}}' CONTAINER. Generate a recognizable application message on stdout or stderr and find it under syslog. File-only application logs need their own shipper. On systemd hosts, the host agent can separately collect Docker daemon messages from the system journal.",
+        "id": "verify"
       }
     ],
     "sources": [
@@ -31,17 +35,20 @@
     "steps": [
       {
         "title": "Choose a receiver and a shipper",
-        "text": "Enable the JSON input TCP listener on a UTMStack Forwarder reachable from the nodes. Use a private network for this TCP example. Check the cluster context and existing log shippers before installing a second DaemonSet. This guide covers workload stdout and stderr on Linux nodes with kubelet container log files."
+        "text": "Enable the JSON input TCP listener on a UTMStack Forwarder reachable from the nodes. Use a private network for this TCP example. Check the cluster context and existing log shippers before installing a second DaemonSet. This guide covers workload stdout and stderr on Linux nodes with kubelet container log files.",
+        "id": "receiver"
       },
       {
         "title": "Save utmstack-values.yaml",
         "text": "Set FORWARDER_HOST and PORT. These Helm values keep the official Fluent Bit chart’s Kubernetes metadata filter, service account, RBAC and standard log mounts. The first deployment reads existing matching files from the beginning. Check expected ingestion volume before rollout. The node-local directory preserves the tail cursor when the pod restarts. Add tolerations for the Linux node pools you intend to cover. Start the test workload after the shipper is ready.",
-        "code": "kind: DaemonSet\nnodeSelector:\n  kubernetes.io/os: linux\nextraVolumes:\n  - name: tail-state\n    hostPath:\n      path: /var/lib/fluent-bit-utmstack\n      type: DirectoryOrCreate\nextraVolumeMounts:\n  - name: tail-state\n    mountPath: /var/lib/fluent-bit-utmstack\nconfig:\n  inputs: |\n    [INPUT]\n        Name              tail\n        Path              /var/log/containers/*.log\n        Exclude_Path      /var/log/containers/*_utmstack-logging_*.log\n        multiline.parser  docker, cri\n        Refresh_Interval  5\n        Read_From_Head    On\n        Tag               kube.*\n        DB                /var/lib/fluent-bit-utmstack/tail.db\n        Mem_Buf_Limit     5MB\n        Skip_Long_Lines   On\n  outputs: |\n    [OUTPUT]\n        Name    tcp\n        Match   kube.*\n        Host    FORWARDER_HOST\n        Port    PORT\n        Format  json_lines"
+        "code": "kind: DaemonSet\nnodeSelector:\n  kubernetes.io/os: linux\nextraVolumes:\n  - name: tail-state\n    hostPath:\n      path: /var/lib/fluent-bit-utmstack\n      type: DirectoryOrCreate\nextraVolumeMounts:\n  - name: tail-state\n    mountPath: /var/lib/fluent-bit-utmstack\nconfig:\n  inputs: |\n    [INPUT]\n        Name              tail\n        Path              /var/log/containers/*.log\n        Exclude_Path      /var/log/containers/*_utmstack-logging_*.log\n        multiline.parser  docker, cri\n        Refresh_Interval  5\n        Read_From_Head    On\n        Tag               kube.*\n        DB                /var/lib/fluent-bit-utmstack/tail.db\n        Mem_Buf_Limit     5MB\n        Skip_Long_Lines   On\n  outputs: |\n    [OUTPUT]\n        Name    tcp\n        Match   kube.*\n        Host    FORWARDER_HOST\n        Port    PORT\n        Format  json_lines",
+        "id": "values"
       },
       {
         "title": "Install and verify",
         "text": "Use a dedicated utmstack-logging namespace as shown. Confirm the DaemonSet is ready on the intended nodes. In a workload namespace, send a fresh marker to stdout and find it in Log Explorer under json-input. Inspect the received record for the pod and namespace. Managed control-plane audit logs require a separate provider integration.",
-        "code": "helm repo add fluent https://fluent.github.io/helm-charts\nhelm repo update fluent\nhelm upgrade --install utmstack-logs fluent/fluent-bit \\\n  --namespace utmstack-logging --create-namespace -f utmstack-values.yaml\nkubectl -n utmstack-logging rollout status daemonset/utmstack-logs-fluent-bit\nkubectl run utm-log-check-$(date +%s) --image=busybox --restart=Never \\\n  -- sh -c 'echo \"utm-kube-check $(date +%s)\"'"
+        "code": "helm repo add fluent https://fluent.github.io/helm-charts\nhelm repo update fluent\nhelm upgrade --install utmstack-logs fluent/fluent-bit \\\n  --namespace utmstack-logging --create-namespace -f utmstack-values.yaml\nkubectl -n utmstack-logging rollout status daemonset/utmstack-logs-fluent-bit\nkubectl run utm-log-check-$(date +%s) --image=busybox --restart=Never \\\n  -- sh -c 'echo \"utm-kube-check $(date +%s)\"'",
+        "id": "deploy"
       }
     ],
     "sources": [
@@ -56,21 +63,31 @@
       {
         "title": "POST JSON from your server",
         "text": "Ask your administrator for the full HTTPS log-input /v1/ingest URL reachable from your application and a UTMStack API key for the destination tenant. The installer does not route this path through the normal dashboard URL. API key creation requires Enterprise. On Community, use the local Forwarder or host agent option below. Store the key server-side in your secret manager. Set UTMSTACK_INGEST_URL and UTMSTACK_API_KEY in the process environment. The raw field is a JSON-encoded string. Use a distinctive marker for each test.",
-        "code": "curl --fail-with-body \"$UTMSTACK_INGEST_URL\" \\\n  -H \"Utm-Api-Key: $UTMSTACK_API_KEY\" -H 'Content-Type: application/json' \\\n  --data '{\"dataType\":\"json-input\",\"dataSource\":\"my-app\",\"raw\":\"{\\\"service\\\":\\\"my-app\\\",\\\"message\\\":\\\"utm-app-check-001\\\"}\"}'"
+        "code": "curl --fail-with-body \"$UTMSTACK_INGEST_URL\" \\\n  -H \"Utm-Api-Key: $UTMSTACK_API_KEY\" -H 'Content-Type: application/json' \\\n  --data '{\"dataType\":\"json-input\",\"dataSource\":\"my-app\",\"raw\":\"{\\\"service\\\":\\\"my-app\\\",\\\"message\\\":\\\"utm-app-check-001\\\"}\"}'",
+        "id": "https"
       },
       {
         "title": "Check delivery",
-        "text": "For one event, expect HTTP 200 with accepted equal to 1 and an empty failed array. Check the response body for each batch, retry failed entries with backoff, and avoid blocking the application request on log delivery. Open Log Explorer, choose json-input and search for the marker and data source my-app. Route browser and mobile events through your application backend to keep the key on the server."
+        "text": "For one event, expect HTTP 200 with accepted equal to 1 and an empty failed array. Check the response body for each batch, retry failed entries with backoff, and avoid blocking the application request on log delivery. Open Log Explorer, choose json-input and search for the marker and data source my-app. Route browser and mobile events through your application backend to keep the key on the server.",
+        "id": "verify"
+      },
+      {
+        "title": "Add the POST to your application",
+        "text": "This Python 3 example uses the standard library. Call the function from a background worker that drains your application log queue. Supply the ingest URL and key through its environment. Give retryable failures a bounded retry policy and keep the same event identifier across retries so operators can recognize duplicates.",
+        "code": "import json\nimport os\nfrom contextlib import closing\nfrom http.client import HTTPSConnection\nfrom urllib.parse import urlsplit\n\n\ndef send_event(event):\n    url = urlsplit(os.environ[\"UTMSTACK_INGEST_URL\"])\n    if url.scheme != \"https\" or not url.hostname:\n        raise ValueError(\"Expected the HTTPS ingest URL\")\n    payload = {\"dataType\": \"json-input\", \"dataSource\": \"my-app\", \"raw\": json.dumps(event)}\n    headers = {\n        \"Content-Type\": \"application/json\",\n        \"Utm-Api-Key\": os.environ[\"UTMSTACK_API_KEY\"],\n    }\n    with closing(HTTPSConnection(url.hostname, url.port, timeout=5)) as connection:\n        connection.request(\"POST\", url.path, json.dumps(payload).encode(\"utf-8\"), headers)\n        response = connection.getresponse()\n        if response.status != 200:\n            raise RuntimeError(f\"Ingest returned HTTP {response.status}\")\n        result = json.load(response)\n    if result.get(\"accepted\") != 1 or result.get(\"failed\") != []:\n        raise RuntimeError(\"UTMStack did not accept the event\")\n\n\nif __name__ == \"__main__\":\n    send_event({\"service\": \"my-app\", \"message\": \"utm-python-check-001\"})",
+        "id": "publisher"
       },
       {
         "title": "Alternative when the ingest service is private",
         "text": "On a host with a registered UTMStack Forwarder, enable a local HTTP receiver. Store the generated bearer token in the application secret manager as UTMSTACK_FORWARDER_TOKEN. Run the POST in the same network namespace as the Forwarder. Its loopback address refers to the caller’s own namespace. This receiver takes the event itself as JSON. Expect HTTP 204, then check the marker under json-input.",
-        "code": "sudo /opt/utmstack-forwarder/utmstack_forwarder enable-integration json-input 8080 http --auth bearer\n\ncurl --fail-with-body http://127.0.0.1:8080/logs \\\n  -H \"Authorization: Bearer $UTMSTACK_FORWARDER_TOKEN\" -H 'Content-Type: application/json' \\\n  --data '{\"service\":\"my-app\",\"message\":\"utm-forwarder-check-001\"}'"
+        "code": "sudo /opt/utmstack-forwarder/utmstack_forwarder enable-integration json-input 8080 http --auth bearer\n\ncurl --fail-with-body http://127.0.0.1:8080/logs \\\n  -H \"Authorization: Bearer $UTMSTACK_FORWARDER_TOKEN\" -H 'Content-Type: application/json' \\\n  --data '{\"service\":\"my-app\",\"message\":\"utm-forwarder-check-001\"}'",
+        "id": "forwarder"
       },
       {
         "title": "Alternative using the host agent",
-        "text": "Install the UTMStack Linux agent on the service host using Integrations → Linux Agent. Configure your systemd service with the settings below and write application logs to stdout or stderr, one event per line. Apply the service change during deployment. Check journalctl -u YOUR.service for a fresh marker and then find it in Log Explorer under linux. On Windows, register an application event source and write to the Application log on a host running the Windows agent. The v12 agent runs as a host service; your application only needs its normal logger.",
-        "code": "[Service]\nStandardOutput=journal\nStandardError=journal"
+        "text": "Install the UTMStack Linux agent on the service host using Integrations → Linux Agent. Configure your systemd service with the settings below and write application logs to stdout or stderr, one event per line. For example, a Python service can call print(\"utm-journal-check-001\", flush=True). Apply the service change during deployment. Check journalctl -u YOUR.service for a fresh marker and then find it in Log Explorer under linux. On Windows, register an application event source and write to the Application log on a host running the Windows agent. The v12 agent runs as a host service; your application only needs its normal logger.",
+        "code": "[Service]\nStandardOutput=journal\nStandardError=journal",
+        "id": "agent"
       }
     ],
     "sources": [

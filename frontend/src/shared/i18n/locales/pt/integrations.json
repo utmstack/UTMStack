@@ -2928,5 +2928,70 @@
         "asaTcp": "Com TCP, o ASA pode bloquear novas conexões se o servidor syslog estiver inacessível. Revise a política de disponibilidade antes de ativar.",
         "signInHelp": "Use o access_token retornado pelo login no UTMStack. Com senha, envie login e password por POST para /api/v1/auth/login. Se tfa_required for true, envie pre_auth_token e code por POST para /api/v1/auth/tfa/verify-code.",
         "howToken": "Como obter um token de acesso"
+    },
+    "detailedGuides": {
+        "docker-engine": {
+            "title": "Logs de contêineres do Docker Engine",
+            "steps": {
+                "receiver": {
+                    "title": "Escolha o receptor",
+                    "text": "Ative syslog TCP em um Forwarder acessível pelo daemon do Docker. Use o DNS privado ou IP e a porta selecionada. O exemplo usa TCP sem criptografia em uma rede confiável. Uma configuração por host pode cobrir novos contêineres."
+                },
+                "container": {
+                    "title": "Teste um contêiner",
+                    "text": "Substitua FORWARDER_HOST e PORT se aparecerem. Execute o comando duas vezes e procure as duas mensagens em syslog no Log Explorer. Se houver restrição de downloads, use uma imagem local aprovada com shell."
+                },
+                "daemon": {
+                    "title": "Configure os próximos contêineres",
+                    "text": "No Linux, acrescente as chaves a /etc/docker/daemon.json preservando os ajustes existentes. Valide com dockerd --validate --config-file=/etc/docker/daemon.json. Agende a reinicialização do Docker e recrie os contêineres pelo deployment. Reiniciar um contêiner mantém o driver anterior. A configuração por serviço tem precedência."
+                },
+                "verify": {
+                    "title": "Confirme a cobertura",
+                    "text": "Em um contêiner novo, execute docker inspect --format '{{.HostConfig.LogConfig.Type}}' CONTÊINER. Envie um marcador por stdout ou stderr e procure-o em syslog. Logs gravados apenas em arquivo precisam de um leitor próprio. Com systemd, o agente do host também pode coletar mensagens do daemon pelo journal."
+                }
+            }
+        },
+        "kubernetes": {
+            "title": "Logs de workloads do Kubernetes em nós Linux",
+            "steps": {
+                "receiver": {
+                    "title": "Escolha o receptor e o coletor",
+                    "text": "Ative a entrada JSON TCP em um Forwarder acessível pelos nós. Use uma rede privada. Confira o contexto do cluster e os coletores existentes antes de instalar o DaemonSet. O exemplo coleta stdout e stderr nos arquivos de contêineres do kubelet no Linux."
+                },
+                "values": {
+                    "title": "Salve utmstack-values.yaml",
+                    "text": "Ajuste FORWARDER_HOST e PORT. O chart oficial preserva o filtro de metadados, a conta de serviço, RBAC e as montagens de logs. Na primeira execução, lê os arquivos existentes desde o início. Avalie o volume esperado. O banco local do nó guarda a posição de leitura. Adicione tolerations para os nós desejados."
+                },
+                "deploy": {
+                    "title": "Instale e verifique",
+                    "text": "Use o namespace utmstack-logging. Confirme que o DaemonSet está pronto nos nós desejados. Emita um marcador em um pod de aplicação e procure-o em json-input. Confira o pod e o namespace no registro. A auditoria do plano de controle gerenciado exige a integração do provedor."
+                }
+            }
+        },
+        "custom-application": {
+            "title": "Enviar logs de uma aplicação",
+            "steps": {
+                "https": {
+                    "title": "Envie JSON por HTTPS",
+                    "text": "Solicite a URL HTTPS completa do serviço log-input com /v1/ingest e uma chave de API do tenant. A instalação padrão não publica esse caminho na URL do painel. A criação de chaves exige Enterprise. Em Community, use o Forwarder local ou o agente do host. Defina UTMSTACK_INGEST_URL e UTMSTACK_API_KEY no servidor. raw contém uma string JSON. Use um marcador exclusivo."
+                },
+                "verify": {
+                    "title": "Confira a entrega",
+                    "text": "Para um evento, espere HTTP 200, accepted igual a 1 e failed vazio. Confira cada lote e tente novamente as entradas com falha com espera progressiva. Procure o marcador e a origem my-app em json-input. Encaminhe eventos web e móveis pelo backend."
+                },
+                "publisher": {
+                    "title": "Inclua o envio no código",
+                    "text": "O exemplo usa a biblioteca padrão do Python 3. Chame a função em um processo em segundo plano que consome a fila de logs. Limite as novas tentativas e mantenha o identificador do evento para reconhecer duplicatas."
+                },
+                "forwarder": {
+                    "title": "Use um Forwarder local",
+                    "text": "Ative o receptor HTTP local em um host com Forwarder registrado. Guarde o token gerado como UTMSTACK_FORWARDER_TOKEN. Envie o próprio evento JSON a partir do mesmo namespace de rede. O endereço de loopback pertence ao chamador. Confira HTTP 204 e procure o marcador em json-input."
+                },
+                "agent": {
+                    "title": "Use o agente do host",
+                    "text": "Instale o agente Linux no host em Integrações. Configure o systemd como indicado e escreva um evento por linha em stdout ou stderr. Após o deployment, verifique o marcador com journalctl -u YOUR.service e procure-o em linux. No Windows, registre uma origem e escreva em Application com o agente instalado. Use o logger habitual da aplicação."
+                }
+            }
+        }
     }
 }
