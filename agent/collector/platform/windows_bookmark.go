@@ -57,6 +57,16 @@ func (b *bookmarkStore) set(channel, bookmarkXML string) {
 	b.current[channel] = bookmarkXML
 }
 
+// forget drops a channel's bookmark so it is not written back on the next
+// flush. Called when a client removes a channel; re-adding it later starts
+// from now rather than replaying a stale backlog.
+func (b *bookmarkStore) forget(channel string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	delete(b.current, channel)
+	delete(b.written, channel)
+}
+
 func (b *bookmarkStore) flush() {
 	b.mu.Lock()
 	changed := false
