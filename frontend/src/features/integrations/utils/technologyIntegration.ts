@@ -29,12 +29,35 @@ export const CHANNEL_META: Record<TechnologyChannel, ChannelMeta> = {
   gcp: { dataType: 'google', ingestType: 'plugin', kind: 'cloud', cloudModule: 'GCP' },
 }
 
-// Cloud services of the three providers wear the provider's mark when they
-// have no logo of their own.
+// Cloud services of the three providers, Windows events and Linux services wear the platform's
+// mark when they have no logo of their own.
 const CHANNEL_LOGO: Partial<Record<TechnologyChannel, { logo: string; logoDark?: string }>> = {
+  'windows-agent': { logo: '/integrations/windows.svg' },
+  'linux-agent': { logo: '/integrations/linux.png', logoDark: '/integrations/linux-dark.png' },
   aws: { logo: '/integrations/aws.png', logoDark: '/integrations/aws-dark.png' },
   azure: { logo: '/integrations/azure.svg' },
   gcp: { logo: '/integrations/gcp.svg' },
+}
+
+// Products from a vendor whose mark the catalog already carries wear it when
+// they have no logo of their own. Matched on the start of the vendor name, so
+// "Red Hat (SSSD project)" and "Cisco Duo" find their vendor.
+const VENDOR_LOGO: { vendor: string; logo: string; logoDark?: string }[] = [
+  { vendor: 'crowdstrike', logo: '/integrations/crowdstrike.svg' },
+  { vendor: 'eset', logo: '/integrations/eset.svg' },
+  { vendor: 'oracle', logo: '/integrations/oracle.svg' },
+  { vendor: 'cisco', logo: '/integrations/technologies/cisco.svg' },
+  { vendor: 'redhat', logo: '/integrations/technologies/redhat.svg', logoDark: '/integrations/technologies/redhat-dark.svg' },
+  { vendor: 'broadcom', logo: '/integrations/technologies/broadcom.svg' },
+  { vendor: 'hashicorp', logo: '/integrations/technologies/hashicorp.svg', logoDark: '/integrations/technologies/hashicorp-dark.svg' },
+  { vendor: 'datadog', logo: '/integrations/technologies/datadog.svg' },
+  { vendor: 'kubernetes', logo: '/integrations/technologies/kubernetes.svg' },
+  { vendor: 'progress', logo: '/integrations/technologies/progress.svg' },
+]
+
+function vendorLogo(vendor?: string) {
+  const key = (vendor ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  return key ? VENDOR_LOGO.find((v) => key.startsWith(v.vendor)) : undefined
 }
 
 const MONOGRAM_COLORS = ['#2563eb', '#7c3aed', '#db2777', '#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#0d9488', '#0891b2', '#4f46e5']
@@ -61,7 +84,7 @@ export function monogramLogo(name: string): string {
 /** A technology card, shaped like a catalog integration so the grid treats it the same. */
 export function technologyToIntegration(tech: TechnologyEntry, t: TFunction): Integration {
   const meta = CHANNEL_META[tech.channel]
-  const fallback = CHANNEL_LOGO[tech.channel]
+  const fallback = vendorLogo(tech.vendor) ?? CHANNEL_LOGO[tech.channel]
   const logo = tech.logo ? `/integrations/technologies/${tech.logo}` : fallback?.logo ?? monogramLogo(tech.name)
   const logoDark = tech.logo
     ? tech.logoDark && `/integrations/technologies/${tech.logoDark}`

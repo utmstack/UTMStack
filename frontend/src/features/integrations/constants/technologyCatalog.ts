@@ -50,6 +50,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In the Abnormal portal, open Settings, Integrations, Abnormal REST API, copy the access token, and add the public address of the Cribl host to the API's IP allowlist on the same page. Install Cribl Stream on a host (the free license covers up to 1 terabyte a day) and add the \"Abnormal.ai REST Collector IO\" pack. Set the pack variable abnormal_api_token, and set abnormal_base_url to https://api.abnormalplatform.com/v1 for US tenants or https://eu.rest.abnormalsecurity.com/v1 for EU tenants; keep /v1 because the pack adds /threats, /auditlogs and the abuse mailbox paths to it. Keep each pack pipeline on its default normalized JSON output, which removes _raw. Then create a Syslog destination with these settings: TCP, Message format RFC5424, the UTMStack Collector address, port 7014, and Octet count framing turned off so each message ends with a newline (the Collector refuses octet-counted messages over 8192 bytes, and threat records can be larger). Give that destination a post-processing pipeline with a Serialize function that writes JSON into _raw using the field list !_*, !cribl_*, !host, !source, !sourcetype, *, and add a Worker Group route from the pack to the destination. Commit and Deploy, preview each collector, then schedule them. The collectors keep state and query from the last event time onward, so an event at that boundary can arrive twice. It sends Abnormal threats (one record per malicious message, with its details), portal audit logs, abuse campaigns and abuse mailbox messages that were not analyzed.",
     bridge: { name: "Cribl Stream (free license) with the Cribl-built \"Abnormal.ai REST Collector IO\" pack", url: "https://github.com/criblpacks/cribl-abnormalai-rest-io", kind: "generic" },
     docs: "https://api.swaggerhub.com/apis/abnormal-security/abx/1.10.0",
+    logo: "abnormalai.png",
   },
   {
     id: "accel-ppp",
@@ -138,6 +139,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "In aerospike.conf add a syslog sink inside the logging section (see the logging syslog configuration reference), restart the node, then have the local rsyslog forward it to the UTMStack Collector on port 7014. When run under systemd the Linux agent can also read it.",
     docs: "https://aerospike.com/docs/database/manage/logging/logs/",
+    logo: "aerospike.svg",
   },
   {
     id: "aide-advanced-intrusion-detection-environment",
@@ -226,6 +228,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "email-security",
     note: "The Debian and Ubuntu amavisd-new package already sets $DO_SYSLOG = 1, $syslog_ident = 'amavis' and $syslog_facility = 'mail' in /etc/amavis/conf.d/20-debian_defaults, so the per-message log line (for example Passed CLEAN, Blocked INFECTED or Blocked SPAM, with the quarantine ID when a message is quarantined) goes to syslog, which systemd-journald collects. On other distributions set $DO_SYSLOG = 1 in amavisd.conf (newer versions also accept the name $do_syslog). Keep $log_level at 0 or higher, since the per-message line is logged at level 0. Check with journalctl -t amavis that the lines appear; the UTMStack Linux agent reads the whole journal, so nothing else is needed.",
     docs: "https://sources.debian.org/src/amavisd-new/1:2.13.0-7/debian/etc/conf.d/20-debian_defaults/",
+    logo: "amavisproject.png",
   },
   {
     id: "amazon-appstream-2-0",
@@ -1041,6 +1044,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "monitoring",
     note: "Install the apcupsd package and run the apcupsd systemd service. It writes UPS events (power failure, on battery, power restored, shutdown started, communication lost) to syslog with the \"daemon\" facility by default, so they reach the journal under \"apcupsd\". Leave the FACILITY setting in /etc/apcupsd/apcupsd.conf at its default; the separate /var/log/apcupsd.events file is not read by the agent.",
     docs: "https://manpages.debian.org/bookworm/apcupsd/apcupsd.conf.5.en.html",
+    logo: "apcupsdproject.png",
   },
   {
     id: "app-control-for-business-windows-defender-application-control",
@@ -1074,6 +1078,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "vpn",
     note: "In the admin UI go to System > Appliances, edit each appliance, open Networking > Advanced > Rsyslog Destinations and add the UTMStack Collector address on port 7014. Use a template that keeps a standard syslog header. Appgate audit logs are JSON inside the syslog message.",
     docs: "https://support.appgate.com/docs/secure-log-transfer-via-rsyslog-v6-7",
+    logo: "appgate.svg",
   },
   {
     id: "applocker",
@@ -1097,6 +1102,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Run Vector on a host AppOmni can reach over HTTPS with a public host name and a valid certificate (Vector's own tls settings or a reverse proxy in front). Use an http_server source with decoding codec json and framing method newline_delimited (Google's AppOmni guide treats these payloads as newline-delimited JSON; a one-line JSON list also becomes one event per item), and a socket sink in TCP mode with JSON encoding and newline framing pointed at the UTMStack Collector JSON input port on the internal network. Protect the endpoint: if your AppOmni version lets the Custom Webhook send custom headers, send a bearer token and set the source's auth strategy to bearer; otherwise add a long random token as a URL query parameter and reject requests without it, either at the reverse proxy (with its access log set not to record query strings) or with Vector's query_parameters option, a filter that drops events whose value does not match, and a remap step that deletes that field so the token is never stored. In AppOmni open Threat Detection, Destinations, Add New Destination, choose Custom Webhook, paste the full HTTPS URL, keep SSL Verification on, turn Hash Original Field off if you want the original SaaS record kept, select Alerts and Events (and Policy if posture findings are wanted), save, and check that the destination shows as active. This sends AppOmni threat alerts, normalized activity from the monitored SaaS applications and posture findings.",
     bridge: { name: "Vector (http_server source, socket sink)", url: "https://vector.dev/docs/reference/configuration/sources/http_server/", kind: "generic" },
     docs: "https://docs.cloud.google.com/chronicle/docs/ingestion/default-parsers/appomni",
+    logo: "appomni.png",
   },
   {
     id: "apt-unattended-upgrades",
@@ -1107,6 +1113,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "operating-system",
     note: "By default unattended-upgrades writes its results only to /var/log/unattended-upgrades/, which the agent does not read; the journal only shows that apt-daily-upgrade.service started and finished. To send the list of upgraded packages and any failures to the journal, set Unattended-Upgrade::SyslogEnable \"true\"; in /etc/apt/apt.conf.d/50unattended-upgrades (the syslog facility defaults to daemon). Manual apt installs are still not logged there; they show up only through sudo command lines.",
     docs: "https://github.com/mvo5/unattended-upgrades/blob/master/data/50unattended-upgrades.Debian",
+    logo: "debian.svg",
   },
   {
     id: "arangodb",
@@ -1152,6 +1159,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "The Aurora (CylancePROTECT) console is cloud-hosted, so do not open the Collector to the internet. Instead, run an rsyslog relay on a host that the internet can reach. Give it a TLS TCP listener (imtcp with the gtls driver and a certificate from a public certificate authority) and set global(maxMessageSize=\"64k\"). Firewall it so only the console's sending addresses for your region can connect; Arctic Wolf support can give you the list. On the relay, forward to the Collector with action(type=\"omfwd\" protocol=\"tcp\" target=\"<collector-address>\" port=\"7014\" template=\"RSYSLOG_SyslogProtocol23Format\"), using your Forwarder's syslog port if you changed it. This keeps the RFC 5424 header and ends each message with a newline. In the console go to Settings > Application, tick Syslog/SIEM and the event types to send, and set SIEM to Syslog and Protocol to TCP. Tick TLS/SSL and Allow messages over 2KB, enter the relay's public name and TLS port in IP/Domain and Port, then click Test Connection and Save. If the destination stays unreachable for more than 20 minutes, the console turns syslog off and an admin must tick Syslog/SIEM again.",
     bridge: { name: "rsyslog (TLS syslog relay)", url: "https://docs.rsyslog.com/doc/configuration/modules/imtcp.html", kind: "generic" },
     docs: "https://docs.cloud.google.com/chronicle/docs/ingestion/default-parsers/cylance-protect",
+    logo: "arcticwolf.png",
   },
   {
     id: "argo-cd",
@@ -1231,6 +1239,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "web-server",
     note: "Run the app as a systemd service, as in Microsoft's Linux hosting guide (for example kestrel-helloapp.service with SyslogIdentifier set). The built-in console logger writes to standard output, systemd puts that in the journal, and the UTMStack Linux agent reads it from there. Per-request lines appear only if you raise the \"Microsoft.AspNetCore\" log level in appsettings.json from Warning to Information.",
     docs: "https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/linux-nginx",
+    logo: "microsoft.svg",
   },
   {
     id: "asterisk",
@@ -1252,6 +1261,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "operating-system",
     note: "No change needed. Each time atd runs a scheduled job it opens a PAM session, so the journal gets a line such as \"pam_unix(atd:session): session opened for user root\". On Red Hat family systems atd also writes \"Starting job N ... for user ...\". Scheduling a job with the at command is not logged, only the run.",
     docs: "https://salsa.debian.org/debian/at/-/blob/master/atd.c",
+    logo: "debian.svg",
   },
   {
     id: "atlassian-organization-audit-logs",
@@ -1320,6 +1330,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In the Automox console under Settings, Secrets & Keys, add an organization API key, and note the organization UUID shown on the Manage Orgs and Users page. On a Linux host, Filebeat's httpjson input calls GET https://console.automox.com/api/audit-service/v1/orgs/{orgUuid}/events every 10 minutes with the header Authorization: Bearer <key>, limit=1000, and start_time and end_time as ISO 8601 times covering the time since the last poll (at most 31 days). Set response.split on body.data, and add a response.pagination rule that sets url.value to [[.last_response.body.metadata.next]] and stops when that value is missing. Keep the last event's time in the input's cursor; OCSF time is in epoch milliseconds, so convert it with parseTimestampMilli and formatDate for start_time. start_time is inclusive, so events from that same second are fetched again on the next poll. If the cursor ever gets older than 31 days, Automox rejects the request, so reset it. Filebeat puts each event in the message field as a JSON string, so send to a local Logstash (beats input) whose tcp output uses the line codec with format \"%{message}\" and points at the UTMStack Collector JSON input port; this writes each Automox event as one JSON object per line. This sends Automox console and API audit events in OCSF format, such as user, policy, device and setting changes.",
     bridge: { name: "Elastic Filebeat (httpjson input) with Logstash (tcp output)", url: "https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-httpjson", kind: "generic" },
     docs: "https://console.automox.com/api/docs?api=audit-trail",
+    logo: "automox.svg",
   },
   {
     id: "avahi",
@@ -1330,6 +1341,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "Nothing to change: the upstream avahi-daemon.service starts the daemon with -s, which logs to syslog, so its messages go into the system journal under the avahi-daemon program name. It logs host name conflicts ('Host name conflict, retrying with ...'), service name conflicts, publishing of this host's own services, and address records and interfaces joining or leaving mDNS. It does not log announcements it hears from other devices, so these logs mainly help spot name conflicts on the local network, not take an inventory of other hosts.",
     docs: "https://github.com/avahi/avahi/blob/master/avahi-daemon/avahi-daemon.service.in",
+    logo: "avahiproject.png",
   },
   {
     id: "aws-app-runner",
@@ -1641,6 +1653,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "cloud",
     note: "The IoT Edge runtime (version 1.2 and later) runs as the systemd services aziot-edged, aziot-identityd, aziot-keyd, aziot-certd and aziot-tpmd, and they log to the systemd journal (the command iotedge system logs is a wrapper around journalctl). Install the UTMStack Linux agent on the IoT Edge device; it reads the whole journal, so these service logs arrive with no extra setup. Module (container) logs are kept by the container engine's log driver, which Microsoft recommends setting to local, so by default they are not in the journal. To collect module logs too, use the option in Microsoft's production checklist: set \"log-driver\": \"journald\" in /etc/docker/daemon.json and restart the container engine. Docker applies the new default only to containers created after that, so recreate the modules, or instead set HostConfig.LogConfig.Type to journald in each module's createOptions and redeploy.",
     docs: "https://learn.microsoft.com/en-us/azure/iot-edge/production-checklist#set-up-default-logging-driver",
+    logo: "microsoft.svg",
   },
   {
     id: "azure-pipelines-self-hosted-agent",
@@ -1651,6 +1664,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "devops",
     note: "Install the agent as a service with sudo ./svc.sh install; this creates /etc/systemd/system/vsts.agent.<organization>.<agent-name>.service. The agent's console output (listener start, job running, job result) goes to the systemd journal under that unit. The detailed logs in the _diag folder are files and are not collected.",
     docs: "https://learn.microsoft.com/en-us/azure/devops/pipelines/agents/linux-agent?view=azure-devops",
+    logo: "microsoft.svg",
   },
   {
     id: "azure-virtual-machine-scale-sets",
@@ -1682,6 +1696,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "storage",
     note: "Add the line \"syslog = all, !skipped\" to the Messages resources (for example the Standard and Daemon resources) in bacula-dir.conf, and to the Messages resources in bacula-sd.conf and bacula-fd.conf. Then reload or restart the Bacula services. Job results, errors and warnings then go to the system log, which the systemd journal receives. Without this line, Bacula writes only to its own log file and sends mail.",
     docs: "https://www.bacula.org/11.0.x-manuals/en/main/Messages_Resource.html",
+    logo: "baculasystems.png",
   },
   {
     id: "bareos",
@@ -1692,6 +1707,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "storage",
     note: "Add \"Syslog = all, !skipped\" to the Messages resources, for example /etc/bareos/bareos-dir.d/messages/Standard.conf and Daemon.conf, plus the Messages resources under bareos-sd.d and bareos-fd.d. Then reload the director and restart the storage and file daemons. Messages use the DAEMON facility by default, and the systemd journal receives them. The default Bareos files do not use syslog, so without this setting only occasional last-resort errors reach the journal.",
     docs: "https://docs.bareos.org/Configuration/Messages.html",
+    logo: "bareos.png",
   },
   {
     id: "barracuda-cloudgen-firewall",
@@ -1702,6 +1718,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "firewall",
     note: "In Firewall Admin go to Configuration > Full Configuration > Box > Infrastructure Services > Syslog Streaming and set Enable Syslog Streaming to yes. Add a logstream destination with the UTMStack Collector IP and port 7014, combine it with logdata filters in a logdata stream, then send changes and activate.",
     docs: "https://documentation.campus.barracuda.com/wiki/spaces/CGFv105/pages/379094581/How+to+Configure+Syslog+Streaming",
+    logo: "barracudanetworks.png",
   },
   {
     id: "barracuda-secureedge",
@@ -1712,6 +1729,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "In the Barracuda SecureEdge Manager, open the Syslog Streaming page for the workspace, turn it on, enter the UTMStack Collector address with port 7014 (UDP or TCP), and pick the Security and Service logs to send. Datadog uses this same syslog streaming.",
     docs: "https://documentation.campus.barracuda.com/wiki/spaces/SEP/pages/203849761/How+to+Configure+Syslog+Streaming+in+SecureEdge",
+    logo: "barracudanetworks.png",
   },
   {
     id: "bentoml",
@@ -1746,6 +1764,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Run Vector on a host with a public HTTPS address that has a valid certificate and that the BeyondTrust cloud can reach. Use an http_server source with TLS turned on, auth strategy basic with a user name and password, and JSON decoding, and do not list the Authorization header in the source's headers option so the password never ends up in a stored record; add a socket sink (mode tcp, JSON encoding, newline framing) pointing at the UTMStack Collector JSON input port. In Insights go to Insights > Integrations > Webhooks > Create Integration, set the Webhook URL to the Vector address, choose Authorization Type Basic with the same user name and password, and paste a Webhook Template that is valid JSON with each documented variable inside quotes (for example \"incidentId\": \"%%incidentId%%\", plus %%incidentType%%, %%severity%%, %%definitionId%%, %%definitionSummary%%, %%entityName%%, %%entityType%%, %%source%%, %%tenantId%%, %%timestamp%% and %%link%%), as in BeyondTrust's own Sumo Logic example. Tick Send Detections Automatically?, choose the severity threshold (severity runs from 1 to 4), save, then edit the webhook and use Test Settings; without the automatic option, a webhook is only sent when someone picks Take Action on a detection. Each detection or recommendation is sent as one request with one JSON object; BeyondTrust does not document retries, so a webhook sent while Vector or the Collector is down may be lost. This sends Insights identity threat detections and recommendations.",
     bridge: { name: "Vector (http_server source to socket sink)", url: "https://vector.dev/docs/reference/configuration/sources/http_server/", kind: "generic" },
     docs: "https://docs.beyondtrust.com/insights/docs/webhooks",
+    logo: "beyondtrust.png",
   },
   {
     id: "beyondtrust-password-safe",
@@ -1756,6 +1775,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "identity",
     note: "In BeyondInsight go to Configuration > General > Connectors and create a Universal Event Forwarder connector. Choose TCP, enter the UTMStack Collector host and port 7014, pick the JSON format with Use Syslog on, and select the Password Safe event filters.",
     docs: "https://docs.beyondtrust.com/bips/docs/bi-universal-event-forwarder-integration",
+    logo: "beyondtrust.png",
   },
   {
     id: "beyondtrust-privileged-remote-access",
@@ -1767,6 +1787,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "identity",
     note: "This is for an on-premises B Series Appliance; for PRA Cloud do not open the Collector to the internet to receive it. On the appliance go to /appliance > Security > Appliance Administration and scroll to the Syslog section. Set Remote Syslog Server to the Collector's host name exactly as it appears in the Collector's TLS certificate, set Message Format to Syslog over TLS, and change the port from its default of 6514 to the Collector syslog port, 7014. Under Trusted Certificate, upload the certificate loaded on the UTMStack Forwarder for TLS, or the authority that signed it, then click Submit. On the Collector, load that certificate and turn on TLS for the syslog input, because a plain TCP listener refuses a TLS connection. The appliance then sends logins to /login and /appliance and every configuration change, with the user who made it, on facility local0.",
     docs: "https://docs.beyondtrust.com/pra/docs/syslog",
+    logo: "beyondtrust.png",
   },
   {
     id: "bigquery",
@@ -1797,6 +1818,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "dns",
     note: "In named.conf add a logging channel that writes to syslog (for example syslog daemon) for the query and security categories. Then make the local rsyslog or syslog-ng forward those messages to the UTMStack Collector on port 7014.",
     docs: "https://bind9.readthedocs.io/en/latest/reference.html#logging-block-grammar",
+    logo: "isc.png",
   },
   {
     id: "bird-internet-routing-daemon",
@@ -1807,6 +1829,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "BIRD sends its log messages to syslog, and on a systemd host they land in the journal that the UTMStack Linux agent reads. With no log line in /etc/bird/bird.conf (or /etc/bird.conf) BIRD logs everything to syslog, and BIRD's example configuration sets this explicitly with \"log syslog all;\"; if your file only logs to a file, or lists only some message classes, add that line. By default BIRD logs errors, warnings, authentication failures and errors reported by or about remote peers (for example a BGP session closed with an error), but not routine protocol state changes such as a session coming up. To also log BGP or OSPF sessions going up or down, add \"debug protocols { states };\" (or \"debug { states };\" inside each protocol); these messages use the trace class, which \"log syslog all\" includes. Apply the change with \"birdc configure\".",
     docs: "https://bird.network.cz/?get_doc&v=20&f=bird-3.html",
+    logo: "cznic.png",
   },
   {
     id: "bitlocker-drive-encryption",
@@ -1851,6 +1874,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "storage",
     note: "Run borgmatic from its systemd service and timer (borgmatic.service and borgmatic.timer). The service's output and errors then go to the journal. The sample service already passes \"--syslog-verbosity 1\", and since version 2.0.0 you can also set \"syslog_verbosity: 1\" in the borgmatic configuration file. When run by hand or from cron, borgmatic logs only to the console unless that setting is on.",
     docs: "https://torsion.org/borgmatic/reference/command-line/logging/",
+    logo: "borgmatic.svg",
   },
   {
     id: "box",
@@ -1896,6 +1920,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "monitoring",
     note: "In Cacti open Console, Configuration, Settings, General tab, Log Settings. Set Log Destination to Logfile and Syslog/Eventlog (or Syslog/Eventlog Only), and tick the event types to send under Syslog/Eventlog Item Selection (Statistics, Warnings, Errors), because Cacti sends only the ticked types to syslog. Cacti writes these to the local syslog with the program name Cacti. On the Cacti server add an rsyslog rule that forwards them to the UTMStack Collector syslog port, for example if $programname == 'Cacti' then @@<collector-address>:7014 (use a single @ for UDP). 7014 is the default; use the port shown for the Syslog integration on the Forwarder if it was changed, and make sure that listener is turned on. Use UDP, or TCP, where rsyslog's default framing ends each message with a newline as the Collector requires. rsyslog's default forwarding format is RFC 3164.",
     docs: "https://www.cacti.net/docs/Settings-General.html",
+    logo: "cacti.svg",
   },
   {
     id: "caddy",
@@ -1930,6 +1955,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "On Kubernetes, use kubectl logs on a calico-node pod to confirm its component output. Run a Fluent Bit DaemonSet on the same nodes with a read-only mount of the host container logs, a tail input for the calico-node container files in /var/log/containers/, and the multiline parser for your runtime (docker or cri). Keep a persistent tail database. Configure the tcp output with Host and Port set to the UTMStack JSON input listener and Format json_lines. Check a node startup or Felix message in Log Explorer. The CNI plugin also writes separate host files under /var/log/calico/cni/; this container input collects only container output.",
     bridge: { name: "Fluent Bit", url: "https://docs.fluentbit.io/manual/data-pipeline/outputs/tcp-and-tls", kind: "generic" },
     docs: "https://docs.tigera.io/calico/latest/operations/troubleshoot/component-logs",
+    logo: "tigera.png",
   },
   {
     id: "canonical-livepatch",
@@ -1952,6 +1978,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Audit logs need Canva Enterprise; Canva writes them every minute as gzipped JSON-lines files into an Amazon S3 bucket your organization owns (set up through Canva's audit log onboarding). In AWS, send the bucket's new-object notifications to an SQS queue (Amazon's message queue), and give Vector an IAM role or user that may read the bucket (s3:GetObject) and read and delete queue messages. Run Vector with an aws_s3 source on that queue and decoding codec json; Vector unzips each file and turns every line into its own event. Send it with a socket sink (mode tcp, encoding json, newline framing) to the Collector's JSON input port. It sends user and admin activity such as sign-ins, design sharing and exports, app installs and settings changes.",
     bridge: { name: "Vector (aws_s3 source to socket sink)", url: "https://vector.dev/docs/reference/configuration/sources/aws_s3/", kind: "generic" },
     docs: "https://www.canva.dev/docs/audit-logs/",
+    logo: "canva.svg",
   },
   {
     id: "carbon-black-cloud",
@@ -1973,6 +2000,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In the Cato Management Application create an Admin API key on the API Keys page and select Downgrade to View so it can only read, then turn on the events feed under Resources > Integrations > Configured Integration by adding Data Pull (Event Feed API); events start arriving after about 30 minutes. Install Cato's own command line tool, version 3.0.70 or later (python3 -m pip install --upgrade catocli; that version added auditFeed --run), configure it with catocli configure set using the key and account ID, and run catocli query eventsFeed --run -n COLLECTOR_IP:JSON_PORT --append-new-line --marker-file=./events-marker.txt as a service; run a second service with auditFeed and its own marker file for admin audit records, and do not add --prettify, which spreads one event over several lines. The tool follows the feed marker itself (up to 3000 events per fetch), sends each event as one JSON object followed by a newline over plain TCP (one connection per event), and the marker files let it resume after a restart. The tool cannot use TLS, so the Collector JSON input must listen in TCP mode. If the Collector cannot be reached, the tool logs a network error and does not resend that event, and Cato keeps feed events for only three days, so keep both services running and watch their logs for errors. This streams firewall, threat prevention, connectivity, remote user and audit events to the UTMStack Collector JSON input port.",
     bridge: { name: "Cato CLI (catocli eventsFeed / auditFeed with network streaming)", url: "https://github.com/catonetworks/cato-cli", kind: "vendor" },
     docs: "https://knowledge.catonetworks.com/docs/cato-api-eventsfeed",
+    logo: "catonetworks.png",
   },
   {
     id: "celerdata",
@@ -1984,6 +2012,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "This guide covers StarRocks-based CelerData clusters where you can log in to the FE and BE nodes; managed clusters without node access are not covered. Each FE writes fe.log, fe.warn.log and the query audit log fe.audit.log (every user query and connection), and each BE writes be.INFO.log, be.WARN.log and be.ERROR.log, by default under ${STARROCKS_HOME}/log. On each node, use rsyslog with the imfile module to read the files you need (fe.audit.log is the one with user activity) and an omfwd action with Protocol=\"tcp\" to send them to the UTMStack Collector on port 7014; rsyslog's default forwarding format is RFC 3164 with each message ending in a newline, which the Collector accepts. imfile sends each line as one message, so Java stack traces in fe.log arrive as separate records unless you set startmsg.regex to match the timestamp that starts each entry. Raise rsyslog's maxMessageSize (8 KB by default, set in the global() block at the top of the configuration) if audit lines with long SQL statements must not be cut.",
     bridge: { name: "rsyslog", url: "https://docs.rsyslog.com/doc/configuration/modules/omfwd.html", kind: "generic" },
     docs: "https://docs.starrocks.io/docs/administration/management/logs/",
+    logo: "celerdata.svg",
   },
   {
     id: "celery",
@@ -2030,6 +2059,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Check Point's cloud must reach your receiver over the internet, and the UTMStack Collector's TLS listener does not check client certificates, so do not publish the Collector itself; put a small rsyslog relay on an internet-facing host that accepts only Check Point's certificate and forwards to the Collector on your internal network. On the relay load imtcp with StreamDriver.Name=\"gtls\", StreamDriver.Mode=\"1\", StreamDriver.AuthMode=\"x509/name\" and PermittedPeer=\"checkpoint-siem\", give it a server certificate whose name matches the relay's host name and your own CA file, set global(maxMessageSize=\"64k\"), and forward with omfwd (protocol tcp, template RSYSLOG_SyslogProtocol23Format) to the Collector syslog port 7014 as plain TCP; omfwd ends each message with a newline. In the Harmony Email & Collaboration (Email Security) portal go to Security Settings > Security Engines > Configure for SIEM Integration, choose the TCP transport with the relay's host name and port, select Use TLS, paste your CA certificate into SSL CA Certificates, and paste a client certificate with the name checkpoint-siem signed by that CA, together with its unencrypted private key, into SSL Client Certificate; set the format to Syslog, which Check Point sends as RFC 5424. Check Point does not document its TCP message framing; rsyslog accepts both length-prefixed and newline-ended messages, but confirm in Log Explorer that each event arrives as its own record (all events show the relay as their source). The Stream Email Entities and update options need an extra Check Point license.",
     bridge: { name: "rsyslog TLS relay with client certificate check (imtcp to omfwd)", url: "https://docs.rsyslog.com/doc/configuration/modules/imtcp.html", kind: "generic" },
     docs: "https://sc1.checkpoint.com/documents/Harmony_Email_and_Collaboration/Email_Security/Admin_Guide/Topics/siem/forwarding-logs-in-syslog-format.html",
+    logo: "checkpoint.svg",
   },
   {
     id: "check-point-harmony-endpoint",
@@ -2040,6 +2070,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "endpoint",
     note: "In the Harmony Endpoint console go to Endpoint Settings > Export Events and add a target with the Collector IP, TCP and CEF format. Only ports 514 and 6514 are allowed, so redirect that port to 7014 on the Collector. On-premises management can use Log Exporter instead.",
     docs: "https://sc1.checkpoint.com/documents/Infinity_Portal/WebAdminGuides/EN/Harmony-Endpoint-Admin-Guide/Endpoint-Security/Admin-Guide/Topics/exporting-logs/exporting-logs-from-endpoint-security.html",
+    logo: "checkpoint.svg",
   },
   {
     id: "check-point-quantum-firewall",
@@ -2050,6 +2081,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "firewall",
     note: "In Expert mode on the Security Management Server or Log Server, run cp_log_export add name utmstack target-server <UTMStack Collector IP> target-port 7014 protocol tcp format cef. On a Multi-Domain Server, also add domain-server mds or domain-server all. Then run cp_log_export restart name utmstack, or add --apply-now to the add command. Over TCP, Log Exporter sends one message per line without a length prefix, and the Collector accepts that; if several events ever show up merged into one record, change to protocol udp. Leave encrypted at false: Log Exporter's TLS mode needs mutual certificates (a CA certificate plus a client .p12), which this guide does not set up.",
     docs: "https://sc1.checkpoint.com/documents/R81/WebAdminGuides/EN/CP_R81_SecurityManagement_AdminGuide/Topics-SECMG/CLI/cp_log_export.htm",
+    logo: "checkpoint.svg",
   },
   {
     id: "chef-infra",
@@ -2418,6 +2450,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In the Incydr console, create an API client with read access to File Events and Audit Log. On a host inside your network, install the official tool (pip install 'incydr[cli]'). Give it the client through INCYDR_API_CLIENT_ID, INCYDR_API_CLIENT_SECRET and INCYDR_URL, which is the API domain that matches your console (for example https://api.us.code42.com for console.us.code42.com). Run 'incydr audit-log search --checkpoint utm-audit --output TCP:COLLECTOR_IP:JSON_PORT' and 'incydr file-events search --start P1D --risk-score 0 --checkpoint utm-files --output TCP:COLLECTOR_IP:JSON_PORT' on a schedule. file-events always needs --start (an ISO duration such as P1D, or a date), and the saved checkpoint replaces it after the first run; --risk-score 0 also sends events with no risk score, which are skipped by default. With --output, each record goes out as one JSON object followed by a newline, with no syslog header, so point it at the Collector's JSON input port (TCP, or TLS-TCP with --certs), not port 7014.",
     bridge: { name: "Incydr command-line tool (incydr CLI)", url: "https://developer.code42.com/cli/cmds/audit_log/", kind: "vendor" },
     docs: "https://developer.code42.com/cli/cmds/file_events/",
+    logo: "code42mimecast.svg",
   },
   {
     id: "cofense-triage",
@@ -2428,6 +2461,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "email-security",
     note: "In the Triage web interface go to Administration > System > Syslog, turn syslog on, enter the UTMStack Collector host with port 7014, pick TCP or UDP and the CEF format. Choose which events to send on the Syslog Alerts page. Needs Triage 1.20 or later.",
     docs: "https://docs.cloud.google.com/chronicle/docs/ingestion/default-parsers/cofense-triage",
+    logo: "cofense.png",
   },
   {
     id: "collectd",
@@ -2438,6 +2472,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "monitoring",
     note: "The default collectd.conf (/etc/collectd/collectd.conf on Debian and Ubuntu, /etc/collectd.conf on the Red Hat family) loads the syslog plugin (LoadPlugin syslog), so collectd's own daemon messages reach the journal with no change. Threshold alerts (notifications) are NOT logged by default. To log them, first set up thresholds with the threshold plugin (LoadPlugin threshold and a Threshold block). Then add NotifyLevel \"WARNING\" (or \"OKAY\" for all) inside the Plugin syslog block of collectd.conf, creating that block if it is missing, and restart collectd. The UTMStack Linux agent on that host collects these messages from the journal.",
     docs: "https://github.com/collectd/collectd/blob/main/src/collectd.conf.pod",
+    logo: "collectd.svg",
   },
   {
     id: "commvault-complete-data-protection",
@@ -2481,6 +2516,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "A user with the OrganizationAdmin role runs 'confluent audit-log describe' to get the audit log cluster, environment and service account, then 'confluent api-key create --resource <cluster> --service-account <account>' (an audit log cluster allows only two keys, so store the secret safely). Copy the bootstrap server from the client settings on the Cloud Console's audit log page. On a host, run Vector with a kafka source: topic confluent-audit-log-events, tls enabled, sasl enabled with mechanism PLAIN, the key as username and the secret as password, any consumer group name, and decoding codec json so each Kafka message (one audit event) becomes one record. Add a socket sink (TCP, one JSON object per line) to the UTMStack Collector's JSON input port; the connection to Confluent is outbound only, so no inbound port is opened. All audit events (sign-ins, API key use, authorization decisions, cluster and topic changes) are then forwarded; the topic keeps events only about 7 days, so keep the consumer running.",
     bridge: { name: "Vector (kafka source, socket sink)", url: "https://vector.dev/docs/reference/configuration/sources/kafka/", kind: "generic" },
     docs: "https://docs.confluent.io/cloud/current/monitoring/audit-logging/configure.html",
+    logo: "confluent.svg",
   },
   {
     id: "confluent-platform",
@@ -2491,6 +2527,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "messaging",
     note: "Confluent Platform writes its logs as files in each component's logs folder. Use a host log shipper (rsyslog imfile, syslog-ng or Fluent Bit) to read those files for the broker, Connect and Schema Registry and forward them as syslog to the UTMStack Collector on port 7014.",
     docs: "https://docs.confluent.io/platform/current/monitor/cp-logging.html",
+    logo: "confluent.svg",
   },
   {
     id: "connectwise-screenconnect",
@@ -2558,6 +2595,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "application",
     note: "In Contrast, open the Server settings for the protected servers (or the organization default server settings) and select the option to send Protect events to syslog. Enter the UTMStack Collector address and port 7014. The agents send CEF over UDP; TCP is not supported.",
     docs: "https://docs.contrastsecurity.com/en/output-to-syslog.html",
+    logo: "contrastsecurity.jpg",
   },
   {
     id: "contrast-security",
@@ -2569,6 +2607,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "application",
     note: "In Contrast, open Servers, choose Server settings for the servers, select the option to send Protect events to syslog, and enter the UTMStack Collector address and port 7014. Each agent then sends its security events as CEF over UDP (TCP is not supported).",
     docs: "https://docs.contrastsecurity.com/en/output-to-syslog.html",
+    logo: "contrastsecurity.jpg",
   },
   {
     id: "coredns",
@@ -2579,6 +2618,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "dns",
     note: "Add the log plugin to the Corefile so queries are written to standard output, and run CoreDNS as a systemd service so the UTMStack Linux agent reads them from the journal. Inside Kubernetes, a shipper such as Fluent Bit is needed instead.",
     docs: "https://coredns.io/plugins/log/",
+    logo: "coredns.svg",
   },
   {
     id: "cortex-xdr",
@@ -2634,6 +2674,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "mail",
     note: "No Courier change is needed. Courier starts its mail, IMAP and POP3 daemons through courierlogger, a small wrapper that sends each line they print to the system log, so the messages reach the systemd journal that the agent reads. Logins (LOGIN, user=..., ip=[...]) and failed logins (LOGIN FAILED, user=..., ip=[...]) from imapd and pop3d appear by default. For more detail on why a login failed, set DEBUG_LOGIN=1 at the end of the authentication daemon file authdaemonrc (for example /etc/courier/authdaemonrc on Debian and Ubuntu) and restart authdaemond. Never use DEBUG_LOGIN=2, because it also writes passwords to the log.",
     docs: "https://www.courier-mta.org/authlib/README.authdebug.html",
+    logo: "doubleprecisioninc.png",
   },
   {
     id: "cowrie",
@@ -2654,6 +2695,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "monitoring",
     note: "In Cribl Stream, add a Syslog destination that points to the UTMStack Collector on port 7014 (TCP or UDP), choose the RFC 5424 message format, and route the wanted data to it.",
     docs: "https://docs.cribl.io/stream/destinations-syslog/",
+    logo: "cribl.png",
   },
   {
     id: "crowdsec-firewall-bouncer",
@@ -2664,6 +2706,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "firewall",
     note: "By default the bouncer writes its own log file, /var/log/crowdsec-firewall-bouncer.log. In /etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml set log_mode: stdout and restart the crowdsec-firewall-bouncer service; the bouncer then writes to standard error, which systemd stores in the journal (check with journalctl -u crowdsec-firewall-bouncer). At the default log_level: info it only logs how many decisions were added or deleted; log_level: debug logs each banned address (\"Adding '<ip>' for '<duration>'\") and each removal, but with community blocklists it logs every listed address, tens of thousands of lines, at each start and refresh. Optionally set deny_log: true so the firewall logs every dropped packet through the kernel log, which the journal also receives; this can be very noisy on a busy host. Set deny_log_prefix yourself (for example \"crowdsec: \"), because the docs give the default as \"crowdsec: \" while current code (v0.0.38) uses \"crowdsec drop: \".",
     docs: "https://docs.crowdsec.net/u/bouncers/firewall/",
+    logo: "crowdsec.svg",
   },
   {
     id: "crowdsec-security-engine",
@@ -2674,6 +2717,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "ids",
     note: "By default CrowdSec writes to /var/log/crowdsec.log (common.log_media: file), which the agent does not read. In /etc/crowdsec/config.yaml set common.log_media: stdout, so crowdsec.service output goes to the journal, or set it to syslog. Then restart crowdsec. The firewall bouncer (the part that blocks addresses) logs to its own file unless you set log_mode: stdout in its own configuration file.",
     docs: "https://docs.crowdsec.net/docs/configuration/crowdsec_configuration",
+    logo: "crowdsec.svg",
   },
   {
     id: "crowdstrike-falcon-data-replicator",
@@ -2708,6 +2752,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "application",
     note: "On Debian and Ubuntu, CUPS writes to its own files in /var/log/cups by default. In /etc/cups/cups-files.conf set ErrorLog syslog, AccessLog syslog and PageLog syslog, then restart the cups service. Print jobs, administration actions and errors then reach the system journal under the cupsd program name.",
     docs: "https://www.cups.org/doc/man-cups-files.conf.html",
+    logo: "cups.svg",
   },
   {
     id: "cyberark-endpoint-privilege-manager-windows-agent",
@@ -2750,6 +2795,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "In danted.conf (or sockd.conf) set logoutput: syslog so server messages go to the system journal. Connection records are only written for rules that ask for them, so add log: connect disconnect error to the client pass and socks pass rules (and to block rules to see refused connections), then restart the danted service.",
     docs: "https://www.inet.no/dante/doc/latest/config/logging.html",
+    logo: "infernonettverk.png",
   },
   {
     id: "dashlane-business-audit-logs",
@@ -2815,6 +2861,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "identity",
     note: "Under Admin > Configuration > Foreign Systems > Syslog, click Create and give a name and the UTMStack Collector address with port 7014. In current versions (13.x) you pick the Protocol (UDP, TCP or TCP + TLS) from a drop-down; older versions take it in the address, as tcp://<collector>:7014 or udp://<collector>:7014, and the Collector's listener must use the same protocol. Then under Admin > Tasks > Server Tasks > Foreign Systems > Syslog, create a task from a template for each event type you want (for example Send Syslog Application Action Events, Send Logon Events to Syslog or Send Syslog Change History Events), select this syslog system, and add a schedule; events are sent in batches on that schedule, not as they happen, and the first Change History run sends the whole history. Policies need Send policy feedback turned on for their events to be sent, and events arrive in CEF. For Privilege Manager Cloud, use TCP + TLS with the Collector's listener set to TLS, and open port 7014 only to the instance's IP address (ask Delinea support for it), never to the whole internet. If Syslog is missing under Foreign Systems, on-premises installs add the Delinea Syslog Connector under /TMS/Setup/ProductOptions/SelectProducts and cloud customers ask support.",
     docs: "https://docs.delinea.com/online-help/privilege-manager/admin/config/foreign-systems/third-party/set-up-syslog/index.htm",
+    logo: "delinea.png",
   },
   {
     id: "delinea-secret-server",
@@ -2825,6 +2872,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "identity",
     note: "Go to Settings > All Settings > Configuration > General > Application, click Edit and check Enable Syslog/CEF Log Output. Set the server to the UTMStack Collector, port 7014, protocol TCP or UDP, and save. Audit events are then sent in CEF.",
     docs: "https://docs.delinea.com/online-help/secret-server-11-6-x/events-and-alerts/secure-syslog-cef/index.htm",
+    logo: "delinea.png",
   },
   {
     id: "dell-idrac-service-module-linux",
@@ -2913,6 +2961,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "dns",
     note: "The packaged dnsdist.service starts dnsdist with --supervised --disable-syslog, which makes it log only to standard output, so its messages go to the systemd journal and the Linux agent receives backend up/down changes, dynamic block messages and errors with no change. To also log every DNS query, add this rule to the Lua configuration (dnsdist.conf): addAction(AllRule(), LogAction(\"\", false, false, false, false, true)). The empty file name sends each line to standard output, and the fifth value (verboseOnly) set to false makes it log without the -v flag. For answers, use addResponseAction(AllRule(), LogResponseAction(\"\", false, false, false, true)); this action has no binary value, so verboseOnly is its fourth value. Query logging is very busy on a loaded server and journald drops a service's messages above 10000 per 30 seconds by default, so add LogRateLimitIntervalSec=0 with systemctl edit dnsdist, or leave query logging off.",
     docs: "https://www.dnsdist.org/reference/actions.html",
+    logo: "powerdns.svg",
   },
   {
     id: "dnsfilter",
@@ -2924,6 +2973,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Needs the DNSFilter Data Export add-on and an admin role. Run Vector on a separate host DNSFilter can reach over HTTPS, with a splunk_hec source using a trusted certificate, address 0.0.0.0:8088 and a long random token in valid_tokens; leave store_hec_token off so the token never ends up in records, and if DNSFilter publishes Data Export source addresses, allow only those at the firewall. In DNSFilter go to Tools > Data Export > Configure Data Export, pick Splunk, turn off Use compressed data, and enter https://<vector-host>:8088/services/collector/event as the HTTP Event Collector URL plus the same token, then Verify & Test Account and Finalize. Each HEC event becomes one record, so DNS query logs arrive one query per record. Add a socket sink (TCP, one JSON object per line) to the UTMStack Collector's JSON input port over the private network, never exposing that port. CyberSight endpoint data has its own export setting.",
     bridge: { name: "Vector (splunk_hec source, socket sink)", url: "https://vector.dev/docs/reference/configuration/sources/splunk_hec/", kind: "generic" },
     docs: "https://help.dnsfilter.com/hc/en-us/articles/6266552356499-Data-Export-configuration",
+    logo: "dnsfilter.png",
   },
   {
     id: "dnsmasq",
@@ -2968,6 +3018,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Needs the Doppler Enterprise plan, and a workplace can have only one Generic HTTPS destination. Run Vector on a separate host reachable from the internet over HTTPS with a trusted certificate, using an http_server source with basic auth (a long random username and password), JSON decoding and bytes framing, so that each request body becomes one record even if it spans several lines; Vector does not copy the login header into records. In Doppler open the workplace Settings page, scroll to the Logging Services section, click Connect on Generic HTTPS, and enter the Vector HTTPS address with the same Basic Auth username and password (Doppler also accepts a bearer token, but no custom headers). Doppler sends each Activity Log entry as the JSON body of an HTTPS POST, with fields such as type, user, workplace, createdAt and metadata. Add a Vector socket sink (mode tcp, JSON encoding, newline_delimited framing) to the UTMStack Collector's JSON input port over the private network, never exposing that port. You then receive changes to secrets, configs, projects, members, integrations and settings; secret reads by people are sent only after you turn on Secret read tracking (Human Identities) in the same Logging Services section, and reads by service tokens are never sent. Doppler does not document retries, so check Vector's logs for failed requests after any outage.",
     bridge: { name: "Vector (http_server source, socket sink)", url: "https://vector.dev/docs/reference/configuration/sources/http_server/", kind: "generic" },
     docs: "https://docs.doppler.com/docs/generic-https",
+    logo: "doppler.svg",
   },
   {
     id: "dovecot",
@@ -2989,6 +3040,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "The deb and rpm packages run dragonfly.service, which reads /etc/dragonfly/dragonfly.conf. That file sets --log_dir=/var/log/dragonfly, so by default only error messages go to standard error and the journal. To send all messages to the journal, add --alsologtostderr=true (or --logtostderr=true to stop writing files) to /etc/dragonfly/dragonfly.conf and restart the service.",
     docs: "https://www.dragonflydb.io/docs/managing-dragonfly/flags",
+    logo: "dragonflydb.svg",
   },
   {
     id: "drbd",
@@ -2999,6 +3051,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "storage",
     note: "The DRBD kernel module writes connection loss, role changes, split-brain detection (for example \"Split-Brain detected but unresolved, dropping connection!\") and disk errors to the kernel log. systemd-journald stores kernel messages by default, so the Linux agent receives them with no change. On DRBD 9 and on current in-kernel DRBD, each line starts with \"drbd\" followed by the resource name, for example \"drbd r0: ...\"; older DRBD 8.4 builds use other prefixes. The kernel also logs each handler it runs (\"helper command: ...\" lines with the exit code), such as fence-peer and split-brain handlers.",
     docs: "https://linbit.com/drbd-user-guide/drbd-guide-9_0-en/",
+    logo: "linbit.svg",
   },
   {
     id: "dropbox-business-activity-log",
@@ -3043,6 +3096,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Needs the Dust Enterprise plan and a workspace admin (or a member of a group with Access security features). Run Vector on a separate host reachable from the internet over HTTPS with a trusted certificate, using an http_server source with basic auth (a long random username and password), newline_delimited framing and JSON decoding. In Dust go to Admin > Security, open the Audit logs tab, click Configure export and choose the custom HTTPS endpoint; in the export settings pick the NDJSON format, enter the Vector address, and add an Authorization header whose value is Basic followed by the base64 of user:password. As extra protection, allow only the WorkOS delivery IP addresses; Dust's page lists them and links to WorkOS for the current list, which is the one to use. Each line becomes one record with event, keySuffix and timestamp fields, and the login header is not copied into records; add a Vector socket sink (mode tcp, JSON encoding, newline_delimited framing) to the UTMStack Collector's JSON input port over the private network, never exposing that port. WorkOS retries failed deliveries; when retries run out the stream stops in an Error state and stays there until the export settings are saved again, and it then resumes from the last delivered event. Dust then streams workspace audit events such as sign-ins and failed sign-ins, member and group changes, agent and data source changes, and agent and tool runs.",
     bridge: { name: "Vector (http_server source, socket sink)", url: "https://vector.dev/docs/reference/configuration/sources/http_server/", kind: "generic" },
     docs: "https://docs.dust.tt/docs/user-documentation/admins/audit-logs/audit-logs",
+    logo: "dust.png",
   },
   {
     id: "eclipse-jetty",
@@ -3086,6 +3140,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "messaging",
     note: "The emqx.service unit sets the log handler to file, so by default logs go to files under the EMQX log folder. Run systemctl edit emqx, add [Service] Environment=EMQX_DEFAULT_LOG_HANDLER=console, then restart; the broker log then goes to the console and the journal. You can also enable the console log handler under Management > Logging in the Dashboard. The Enterprise audit log always writes to files and does not reach UTMStack.",
     docs: "https://docs.emqx.com/en/emqx/latest/guides/configuration/logs.html",
+    logo: "emq.svg",
   },
   {
     id: "endlessh",
@@ -3106,6 +3161,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "web-server",
     note: "Envoy has no syslog access logger. Turn on access logging in the HTTP connection manager with the file access logger (envoy.access_loggers.file) writing to a path such as /var/log/envoy/access.log; the default format is one text line per request, or set log_format to choose the fields. On the same host run Fluent Bit with a tail input on that file (set db to a position file so a restart continues where it stopped instead of skipping lines) and a syslog output with mode tcp, host set to the UTMStack Collector, port 7014 (or the syslog port set on that Collector), syslog_format rfc5424, syslog_message_key log and syslog_maxsize 8192 (the 2048-byte default cuts long lines). Fluent Bit ends each TCP message with a newline by default, which the Collector needs to split messages. Each request then arrives as one syslog record with the access log line as its message.",
     docs: "https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage",
+    logo: "envoy.svg",
   },
   {
     id: "eset-endpoint-antivirus-for-linux",
@@ -3147,6 +3203,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "mail",
     note: "Exim on Debian and Ubuntu (exim4) writes its main, reject and panic logs to files in /var/log/exim4 by default, which the agent does not read. Add log_file_path = :syslog and syslog_duplication = false to the main section of the Exim configuration, then run update-exim4.conf and restart exim4. On Debian, check dc_use_split_config in /etc/exim4/update-exim4.conf.conf: if it is true, put the lines in a new file under /etc/exim4/conf.d/main/; if it is false, put them in the main part of /etc/exim4/exim4.conf.template. This keeps the files and also sends delivery, reject and login events to syslog, which the system journal stores; syslog_duplication = false stops lines that Exim writes to both the main and reject logs from being stored twice. Use log_file_path = syslog to send them only to syslog. Exim splits long lines and multi-line reject entries into several syslog records, each starting with a part marker such as [1/2].",
     docs: "https://www.exim.org/exim-html-current/doc/html/spec_html/ch-log_files.html",
+    logo: "universityofcambridgeeximproject.png",
   },
   {
     id: "exploit-protection",
@@ -3168,6 +3225,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "ids",
     note: "On each sensor, open the Administration settings (https://<sensor>/admin), then System Configuration > Open Data Streams > Add Target. Choose Target Type Syslog, set Host to the UTMStack Collector, Port to 7014 and Protocol to TCP. Leave Length-prefix framing off so each message ends with a newline. Click Test, then Save. Install the ExtraHop Detection SIEM Connector bundle on the sensor; its old public download page is offline, so ask ExtraHop support for it. Enable the trigger named \"ExtraHop Detection SIEM Connector - CEF\" and edit it to use the syslog target you just created. The trigger runs whenever a detection is created or updated and sends it as a CEF message, so this brings in RevealX detections, not raw network records.",
     docs: "https://docs.extrahop.com/current/ods-syslog/",
+    logo: "extrahop.png",
   },
   {
     id: "fail2ban",
@@ -3178,6 +3236,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "ids",
     note: "Debian and Ubuntu packages set logtarget = /var/log/fail2ban.log, which the agent does not read. To send ban and unban decisions to the journal, create /etc/fail2ban/fail2ban.local with a [Definition] section containing logtarget = SYSTEMD-JOURNAL (this needs the python3-systemd package), or use logtarget = SYSLOG. Then restart fail2ban.service.",
     docs: "https://github.com/fail2ban/fail2ban/blob/master/config/fail2ban.conf",
+    logo: "fail2ban.png",
   },
   {
     id: "falco",
@@ -3343,6 +3402,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "data-security",
     note: "In the Data Security module of Forcepoint Security Manager, go to Settings > General > Remediation. Under Syslog Settings, enter the UTMStack Collector address and the Forwarder's syslog port (7014 unless you changed it), then click Test Connection. Next, edit each DLP policy's action plan, select Audit Incident > Send Syslog Message, and deploy. Incidents are sent in CEF, either standard ArcSight CEF or the Audit Quality variant with extra fields. Forcepoint's documentation does not say whether it sends over UDP or TCP, so turn on both UDP and TCP for the syslog listener on the Forwarder. Then check in Log Explorer that the test message and two test incidents each arrive as a separate record. If several messages arrive joined in one record, Forcepoint is sending over TCP without line endings, which the Forwarder cannot split, so do not rely on this setup and use the built-in Forcepoint integration options or contact UTMStack support instead.",
     docs: "https://help.forcepoint.com/dlp/10/dlphelp/B9749178-B5F4-4096-B122-2D4D312B4FFF.html",
+    logo: "forcepoint.png",
   },
   {
     id: "forcepoint-email-security",
@@ -3354,6 +3414,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "email-security",
     note: "In the Forcepoint Security Manager Email Security module go to Settings > General > SIEM Integration and mark Enable SIEM integration for all email appliances. Enter the Collector IP address or hostname, set Port to 7014 (the Collector syslog port; Forcepoint's default is 514), select UDP as the Transport protocol and choose syslog/CEF (ArcSight) as the SIEM format. Click Send Test Message, then OK. Forcepoint itself advises ending every log with %<\\n> when TCP is used; without that line break the Collector merges TCP messages, so use UDP, or for TCP pick the Custom format (it is pre-filled with the CEF template) and add %<\\n> to the end of each template.",
     docs: "https://help.forcepoint.com/emailsec/en-us/on-prem/8.5.x/email_siem/guid-bde9b920-e7cb-4845-a1ac-4742ff2aeb1d.html",
+    logo: "forcepoint.png",
   },
   {
     id: "forcepoint-ngfw",
@@ -3364,6 +3425,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "firewall",
     note: "In the Security Management Center, right-click the Log Server, open Properties and add a rule on the Log Forwarding tab: Collector host, port 7014, TCP, UDP or TCP with TLS, format CEF. Allow the Log Server to reach the Collector in the access rules.",
     docs: "https://help.forcepoint.com/ngfw/en-us/7.0.0/GUID-4C98583A-7BA4-4028-AD85-6D20B58EC420.html",
+    logo: "forcepoint.png",
   },
   {
     id: "forescout-eyesight",
@@ -3374,6 +3436,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "With the Syslog plugin installed, in the Forescout Console go to Tools > Options > Syslog and under Send Events To add the Collector address, port 7014 and TCP or UDP. On the Syslog Triggers tab choose the event types and the Short format, then apply.",
     docs: "https://docs.forescout.com/modules-plugins/core-extensions/syslog-plugin/syslog-plugin/send-events-to-tab.htm",
+    logo: "forescout.png",
   },
   {
     id: "forgejo",
@@ -3429,6 +3492,8 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "FoundationDB servers write trace files, not syslog. In foundationdb.conf, under the [fdbserver] section, set trace_format = json (available since 6.1); fdbmonitor passes it to fdbserver as a command-line option and restarts the processes, and each trace event is then written as one JSON object per line in the logdir folder (default /var/log/foundationdb), in files named trace.*.json that roll at 10 MiB, with the oldest deleted once all files pass 100 MiB by default. Run Fluent Bit with a tail input on /var/log/foundationdb/trace.*.json using the json parser, Read_from_Head On, a DB file to keep positions, and Buffer_Max_Size raised well above the longest trace line (for example 1MB) with Skip_Long_Lines On, because by default a line longer than 32 KB makes Fluent Bit stop reading that file. Add a tcp output to a Collector JSON input listener with Format json_lines (the default format is msgpack, which the Collector cannot read). Make sure the shipper keeps up, because files deleted by the maxlogssize limit before they are read are lost. All values in FoundationDB trace events are strings, and a rare event holding raw non-printable bytes is written with \\x escapes that are not valid JSON and will not parse.",
     bridge: { name: "Fluent Bit", url: "https://docs.fluentbit.io/manual/data-pipeline/outputs/tcp-and-tls", kind: "generic" },
     docs: "https://apple.github.io/foundationdb/release-notes/release-notes-610.html",
+    logo: "apple.svg",
+    logoDark: "apple-dark.svg",
   },
   {
     id: "freeipa-red-hat-identity-management-idm",
@@ -3449,6 +3514,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "messaging",
     note: "FreePBX runs Asterisk, which by default writes only to files in /var/log/asterisk. In the FreePBX web admin go to Settings, Asterisk Logfile Settings, Log Files. The list already holds a syslog.local0 row whose Status is Disabled: set its Status to Enabled, turn Notice, Warning, Error and Security on, and turn Debug, DTMF, Fax and Verbose off (Debug and Verbose flood the log). Save the row and click Apply Config. Asterisk notices, errors and security events such as failed SIP registrations then reach the journal. The FreePBX web admin's own login log (freepbx_security.log) stays in its file and is not collected.",
     docs: "https://community.freepbx.org/t/export-asterisk-logs-to-syslog/85174",
+    logo: "freepbx.svg",
   },
   {
     id: "freeradius",
@@ -3459,6 +3525,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "identity",
     note: "By default FreeRADIUS writes to a file (/var/log/freeradius/radius.log on Debian and Ubuntu, /var/log/radius/radius.log on Red Hat), which is not collected. In the log section of radiusd.conf (/etc/freeradius/3.0/radiusd.conf on Debian and Ubuntu, /etc/raddb/radiusd.conf on Red Hat), set destination = syslog (facility daemon by default). Also set auth = yes so that each accepted and rejected login is written. Then restart the service (freeradius on Debian and Ubuntu, radiusd on Red Hat). Leave auth_badpass and auth_goodpass set to no, so passwords are never written to the log.",
     docs: "https://github.com/FreeRADIUS/freeradius-server/blob/v3.2.x/raddb/radiusd.conf.in",
+    logo: "inkbridgenetworksfreeradiusproject.png",
   },
   {
     id: "freeswitch",
@@ -3469,6 +3536,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "messaging",
     note: "By default FreeSWITCH writes only to /var/log/freeswitch/freeswitch.log, which the agent does not read. In /etc/freeswitch/autoload_configs/modules.conf.xml remove the comment marks around the line that loads mod_syslog, then restart the freeswitch service; messages reach the journal under the freeswitch program name. syslog.conf.xml in the same folder ships with loglevel warning, which sends only warnings and errors; set loglevel to notice to also get call start (New Channel) and hangup messages. Failed SIP registrations are logged only if log-auth-failures is set to true in the SIP profile (for example sip_profiles/internal.xml, where it ships as false).",
     docs: "https://developer.signalwire.com/freeswitch/module-reference/event-handlers/mod_syslog/",
+    logo: "signalwire.svg",
   },
   {
     id: "freshservice",
@@ -3480,6 +3548,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Needs a Freshservice plan with audit logs (Forest or above, or the audit log add-on; otherwise the API answers 403 require_feature), and an administrator's API key or OAuth with scope freshservice.audit_log.view. Put the key in a curl config file (user = \"<API key>:X\") that only the script's user can read and pass it with curl -K, so the key never appears on the command line. On a host that can reach the Collector, schedule a short script every 5 minutes. The script reads a saved checkpoint time (first run: now minus 10 minutes) and sets before to now minus 5 minutes, to leave time for late entries. It calls POST https://<domain>.freshservice.com/api/v2/audit_logs with the JSON body {\"since\": checkpoint, \"before\": before}. While the response's next_page_token is not null, it repeats the call with the same since and before and adds that next_page_token to the body. It pipes every page through `jq -c '.data[]'`, so each audit entry is one JSON line, and sends the lines over TCP (for example with nc) to the UTMStack Collector JSON input port. Only when every page was sent without error does it save before as the new checkpoint, so a failed run is retried. before may not be in the future, the window may not exceed 90 days and since may not be older than 180 days, so a poller stopped longer than that must restart from a newer checkpoint. An entry stamped exactly on a window edge can arrive twice. Before relying on it, test once with a window that has more than one page and once after stopping and restarting the script. This brings in admin changes to agents, groups, workflows, SLA and OLA policies, change lifecycles, requesters, sandbox jobs and billing, with who made each change and from which IP address.",
     bridge: { name: "jq (cron script with curl and nc)", url: "https://jqlang.org/", kind: "generic" },
     docs: "https://api.freshservice.com/#list_audit_logs",
+    logo: "freshworks.png",
   },
   {
     id: "frrouting-frr",
@@ -3490,6 +3559,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "New installs of the FRR packages create /etc/frr/frr.conf with the line \"log syslog informational\", so FRR daemon messages (zebra, bgpd, ospfd, watchfrr and others) at informational and above go to syslog and the systemd journal that the UTMStack Linux agent reads. If the line is missing, add it in vtysh (configure terminal, then log syslog informational) and save with write memory. With the default traditional profile, neighbor up and down messages are off: add \"bgp log-neighbor-changes\" under each router bgp and \"log-adjacency-changes\" under router ospf, then save. Route changes are logged only with debug commands, which are too noisy to leave on. The packaged rsyslog rule that copies FRR lines to /var/log/frr/frr.log does not stop them reaching the journal.",
     docs: "https://docs.frrouting.org/en/latest/basic.html",
+    logo: "frroutingprojectlinuxfoundation.svg",
   },
   {
     id: "gcore-cdn",
@@ -3513,6 +3583,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Start gearmand with the --syslog switch. It then writes its log lines through the local syslog service with program name gearmand and facility user. It logs only at the --verbose level and above, which defaults to ERROR, so add --verbose NOTICE or INFO for more detail. On that host, have rsyslog forward those messages to the UTMStack Collector on port 7014 over TCP, for example: if $programname == 'gearmand' then action(type=\"omfwd\" target=\"<collector>\" port=\"7014\" protocol=\"tcp\"). rsyslog's default forward format is RFC 3164, and over TCP it ends each message with a newline, as the Collector expects. Gearman cannot send to a remote server by itself. On a systemd host that already runs the UTMStack Linux agent, these messages reach the journal and arrive through the agent, so no forwarding is needed there.",
     bridge: { name: "rsyslog", url: "https://docs.rsyslog.com/doc/configuration/modules/omfwd.html", kind: "generic" },
     docs: "https://github.com/gearman/gearmand/blob/master/gearmand/gearmand.cc",
+    logo: "gearman.png",
   },
   {
     id: "gemini-enterprise-agent-platform-formerly-vertex-ai",
@@ -3544,6 +3615,8 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "In GigaVUE-FM add an exporter to the Application Metadata Intelligence application with Format set to CEF: for V Series, on the application's Exporters tab in the Monitoring Session canvas; for H Series, under Traffic, Solutions, Application Intelligence, edit the session, Application Metadata, Destination Traffic. For V Series, add an egress tunnel of type UDP with L4 Destination IP Address set to the UTMStack Collector and Destination L4 Port set to 7014 (or the syslog UDP port configured on that Forwarder) instead of the CEF default 514, then deploy the Monitoring Session; for H Series, enter the Collector as Tool IP Address and the same port as Destination L4 Port. Choose the Cohesive record type so application attributes and flow fields arrive in one record, and select only the applications and attributes you need, because AMI can export a very high volume and UDP drops packets under overload. Each message is flow metadata (addresses, ports, protocol, byte and packet counts, application name and attributes such as DNS, HTTP or TLS fields), not a security alert.",
     docs: "https://docs.gigamon.com/doclib611/Content/GV-Cloud-V-Series-Applications/Snippet_Application_Metadata-65.html",
+    logo: "gigamon.svg",
+    logoDark: "gigamon-dark.svg",
   },
   {
     id: "gitea",
@@ -3632,6 +3705,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Run gluster volume set <VOLNAME> diagnostics.brick-sys-log-level INFO and gluster volume set <VOLNAME> diagnostics.client-sys-log-level INFO. The allowed values are INFO, WARNING, ERROR and CRITICAL. The default, CRITICAL, sends almost nothing. Brick and client messages at the chosen level and above then also go to the local syslog. The glusterd management log (/var/log/glusterfs/glusterd.log) is written only to a file, so read it with the rsyslog imfile module. Have rsyslog forward the local syslog and that file to the UTMStack Collector on port 7014, over UDP or TCP (rsyslog ends each TCP message with a newline). If the UTMStack Linux agent runs on the node, the syslog messages already arrive from the systemd journal, so forward only glusterd.log to avoid duplicates.",
     bridge: { name: "rsyslog", url: "https://docs.rsyslog.com/doc/configuration/modules/omfwd.html", kind: "generic" },
     docs: "https://docs.gluster.org/en/main/Administrator-Guide/Tuning-Volume-Options/",
+    logo: "gluster.png",
   },
   {
     id: "go-audit",
@@ -3642,6 +3716,8 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "operating-system",
     note: "go-audit replaces auditd (stop auditd first) and turns kernel audit events into JSON lines. Its example configuration has \"output.stdout.enabled: true\", so when it runs as a systemd service its events go to the system journal with no extra change. To use syslog instead, set \"output.syslog.enabled: true\" in go-audit.yaml (it writes to /dev/log with the tag \"audit-thing\" by default; change \"tag\" to a clear name such as go-audit). It is built from source; there is no official package.",
     docs: "https://github.com/slackhq/go-audit/blob/master/go-audit.yaml.example",
+    logo: "slack.svg",
+    logoDark: "slack-dark.svg",
   },
   {
     id: "gogs",
@@ -3652,6 +3728,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "devops",
     note: "Gogs' built-in default in conf/app.ini is [log] MODE = console, and the gogs.service unit shipped in scripts/systemd does not redirect output, so console logs go to the systemd journal (journalctl -u gogs), which the Linux agent reads. The web install wizard, however, writes MODE = file into custom/conf/app.ini (or console, file when its console mode option is ticked), so check that file, set MODE = console or console, file, and run sudo systemctl restart gogs. The wizard also writes LEVEL = Info; keep it, because the built-in default (Trace in v0.14, Debug on the main branch) is very noisy. Web request lines are off by default (DISABLE_ROUTER_LOG = true under [server]); set it to false only if you want one line per request. A Gogs container is not run by systemd, so its output reaches the journal only if Docker uses the journald log driver.",
     docs: "https://github.com/gogs/gogs/blob/main/conf/app.ini",
+    logo: "gogsproject.png",
   },
   {
     id: "gong",
@@ -3663,6 +3740,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In Gong, a technical administrator creates an API key under Admin center, Settings, Ecosystem, API (or an OAuth app with the api:logs:read scope) and copies the access key, the secret and the company's API base URL shown on that page. Run Filebeat with one httpjson input per log type (AccessLog and UserActivityLog, optionally UserCallPlay, ExternallySharedCallAccess and ExternallySharedCallPlay) calling GET https://YOUR_GONG_API_BASE/v2/logs every 5 minutes with basic authentication (key as user, secret as password). In request.transforms set fromDateTime from a cursor that stores the previous request's toDateTime (first run: now minus 10 minutes; the cursor survives restarts) and toDateTime to now, both ISO 8601 UTC. Set response.split on body.logEntries, and in response.pagination copy body.records.cursor into the cursor query value (with fail_on_template_error so paging stops when it is missing) and copy fromDateTime and toDateTime from .last_response.url.params, because Filebeat reruns the request transforms on every page and Gong rejects a page whose times differ from the first request; a 404 reply only means no entries in that window. Filebeat sends to Logstash (beats input); there a json filter with source \"message\" turns each entry back into separate fields (httpjson ships it as one escaped text field), and a tcp output with the json_lines codec forwards one JSON object per line to the UTMStack Collector JSON input port. This brings in pages users opened, audited actions such as sharing calls and changing permissions, and, with the optional types, call plays and outside access to shared calls.",
     bridge: { name: "Filebeat (httpjson input) with Logstash (json filter, tcp output with json_lines codec)", url: "https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-httpjson", kind: "generic" },
     docs: "https://help.gong.io/apidocs/list-log-entries",
+    logo: "gong.svg",
   },
   {
     id: "google-authenticator-pam-module",
@@ -3778,6 +3856,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "The gateway TCP reporter is an Enterprise-only plugin, off by default. Its documentation does not say records are newline-separated, and Gravitee's shared JSON formatter adds no line end, so do not point it straight at the Collector. Run Fluent Bit with a tcp input (format json, with buffer_size raised, for example to 1024 KB, for log records with bodies) and a tcp output with format json_lines to a UTMStack Collector JSON input listener. In gravitee.yml set reporters.tcp with enabled: true, host and port of the Fluent Bit input, and output: json; it sends request, log, node and health-check events, which you can trim with the per-event include and exclude keys. For Gravitee Cloud hosted gateways, a custom TCP reporter needs an Enterprise Galaxy or Universe tier (Settings, Custom Reporters, Create Custom Reporter, type TCP), sends JSON only, and must reach the Fluent Bit host from the gateway network.",
     bridge: { name: "Fluent Bit", url: "https://docs.fluentbit.io/manual/pipeline/inputs/tcp", kind: "generic" },
     docs: "https://documentation.gravitee.io/apim/gravitee-gateway/reporters/tcp-reporter",
+    logo: "gravitee.svg",
   },
   {
     id: "grommunio",
@@ -3788,6 +3867,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "mail",
     note: "The Gromox services (gromox-http, gromox-imap, gromox-pop3, gromox-delivery, gromox-zcore and others) run as systemd services, and their log setting (for example http_log_file in /etc/gromox/http.cfg) defaults to \"-\", which writes to standard error or syslog, so the messages land in the systemd journal that the UTMStack Linux agent reads. Leave each *_log_file setting at \"-\" or set it to \"syslog\"; do not point it at a file. Raise the matching *_log_level (for example http_log_level) from 4 (notice) to 5 (info) if you want more detail.",
     docs: "https://docs.grommunio.com/man/http-8gx/",
+    logo: "grommunio.svg",
   },
   {
     id: "gunicorn",
@@ -3882,6 +3962,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "A Hazelcast member started with bin/hz start already logs through Log4j2 using config/log4j2.properties; for embedded members set hazelcast.logging.type to log4j2 and put log4j-core on the classpath. In that file add a Syslog appender: appender.syslog.type = Syslog, appender.syslog.name = UTMStack, host = COLLECTOR_IP, port = 7014, protocol = TCP, format = RFC5424, appName = hazelcast, newLine = true and newLineEscape = \\n, then add rootLogger.appenderRef.syslog.ref = UTMStack. newLine = true is required because Log4j2 adds no line end by default and the Collector needs one over TCP; newLineEscape keeps Java stack traces in one event. Alternatively set protocol = UDP and use the UDP listener. In Docker, point the LOGGING_CONFIG variable at the edited file.",
     docs: "https://docs.hazelcast.com/hazelcast/latest/maintain-cluster/logging",
+    logo: "hazelcast.png",
   },
   {
     id: "hcl-domino-on-linux",
@@ -3916,6 +3997,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "vpn",
     note: "No change is needed when Headscale is installed from its official .deb package: the package ships a systemd service named headscale that does not redirect output, so its log lines go to the system journal (journalctl -u headscale). At the default log.level info it records node registrations, policy reloads (after a reload signal) and warnings and errors; it does not write a line for each user sign-in at that level. Keep log.level at info in /etc/headscale/config.yaml, because debug and trace are very noisy.",
     docs: "https://headscale.net/stable/setup/install/official/",
+    logo: "headscale.svg",
   },
   {
     id: "heimdal-kerberos-kdc",
@@ -3926,6 +4008,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "identity",
     note: "With no logging setting, the Heimdal KDC writes to kdc.log in its database folder, which UTMStack does not read. On Debian and Ubuntu, the packaged /etc/heimdal-kdc/kdc.conf already has a [logging] section with the line kdc = FILE:/var/log/heimdal-kdc.log, which also keeps the KDC out of the journal; add a second line kdc = 0-1/SYSLOG:INFO:AUTH under it, or replace the FILE line. On other systems add a [logging] section with kdc = 0-1/SYSLOG:INFO:AUTH to krb5.conf or the KDC's kdc.conf. Restart the KDC service (heimdal-kdc on Debian and Ubuntu). Ticket requests and failures then appear in the journal under the program name kdc. This does not apply to Samba Active Directory servers, which use their own logging.",
     docs: "https://github.com/heimdal/heimdal/blob/master/kdc/log.c",
+    logo: "heimdalproject.png",
   },
   {
     id: "hivemq",
@@ -3970,6 +4053,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "Aruba Central itself has no syslog output, but the gateways, switches and access points it manages can send syslog. In the new HPE Aruba Networking Central, click the configuration icon, open Profiles, then System, then Syslog Server, and create a profile. For a gateway, enter the Collector IP address and Port 7014, set Format to CEF or BSD-standard, and leave TLS off. For a switch, set Transport Protocol to UDP and Port to 7014. The access point profile takes only an IP address and has no port, and the classic Central gateway page (Device, System, Logging) has no port field either. Point those devices at a host running rsyslog that listens on UDP 514 and forwards to the Collector on port 7014. Messages relayed this way show the relay host as their source in UTMStack.",
     docs: "https://arubanetworking.hpe.com/techdocs/hpe-central/content/get-started-with-hpe-aruba-networking-central/syslog-server-profile.html",
+    logo: "hpe.svg",
   },
   {
     id: "hpe-aruba-networking-edgeconnect-sd-wan",
@@ -3981,6 +4065,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "In Orchestrator, open the Logging template, or for one appliance go to Administration, General Settings, Setup, Logging. Under Remote Log Receivers click Add. Enter the Collector IP address, Port 7014, Protocol UDP, Minimum Severity Notice (HPE warns against lower levels) and Facility all. TCP SSL is also offered, but it needs a client certificate on the appliance and the receiver certificate loaded on the Forwarder. HPE does not document plain TCP framing, so prefer UDP. You can tick Jsonify in the log settings so that firewall and IDS/IPS messages are sent as JSON inside the syslog message. HPE does not state the syslog header format, and the Collector accepts both RFC 3164 and RFC 5424.",
     docs: "https://arubanetworking.hpe.com/techdocs/sdwan/docs/orch/configuration/templates/logging/",
+    logo: "hpe.svg",
   },
   {
     id: "hpe-ezmeral-data-fabric-mapr",
@@ -3991,6 +4076,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "storage",
     note: "Data Fabric services write plain log files on each node, mainly under /opt/mapr/logs; the most useful for security are authaudit.log.json (sign-in audit of the web server and API), cldbaudit.log.json (cluster administration audit), cldb.log and warden.log. Nothing sends them to syslog by default, so forward them with a host log shipper such as rsyslog imfile, syslog-ng or Fluent Bit to the UTMStack Collector on port 7014, over UDP or over TCP with each message ending in a newline (the default TCP framing of rsyslog, syslog-ng's network() driver and Fluent Bit's syslog output). Each file line becomes one message, so multi-line Java stack traces are split, and the JSON audit lines stay as text inside the syslog message rather than being parsed as JSON. File system audit logs are stored inside the Data Fabric file system, not in /opt/mapr/logs, and are not covered by this setup.",
     docs: "https://docs.ezmeral.hpe.com/datafabric-customer-managed/home/ReferenceGuide/MapRLogs.html",
+    logo: "hpe.svg",
   },
   {
     id: "hubspot-account-activity-audit-login-and-security-logs",
@@ -4038,6 +4124,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Run Vector on a separate relay host (not the UTMStack Collector) that Huntress can reach over HTTPS with a valid certificate, using an http_server source with bytes decoding (keeps the raw body for the signature check) and the headers option set to svix-id, svix-timestamp and svix-signature. In the Huntress portal, an account admin opens Integrations from the top-right menu, Add an Integration, Webhooks, clicks Add Endpoint, enters the HTTPS address, turns on Incident Reports and Escalations (Platform Actions and Account Notices are optional), saves, then uses the endpoint's three-dot menu, View Signing Secret, to copy the whsec_ secret. Add a Vector remap transform that rebuilds the Svix signature (base64 of an HMAC-SHA256 over svix-id, a dot, svix-timestamp, a dot and the raw body, keyed with the base64-decoded part of the secret after whsec_), drops any request whose result matches none of the v1 values in svix-signature or whose timestamp is more than 5 minutes off, and then replaces the event with the parsed JSON body so the svix headers are not kept. A socket sink in TCP mode with JSON encoding and newline_delimited framing sends each delivery as one JSON line to the UTMStack Collector JSON input port. Use Send Test to check the path end to end and View Delivery Attempts to see failed deliveries. Each delivery is one compact JSON event (event type, severity, status, account and organization IDs, agent ID, timestamps) sent when an incident report or escalation is created or changes state; full report details stay in the Huntress API.",
     bridge: { name: "Vector", url: "https://vector.dev/docs/reference/configuration/sources/http_server/", kind: "generic" },
     docs: "https://support.huntress.io/hc/en-us/articles/51679111552147-How-to-use-Webhooks-Integration",
+    logo: "huntress.png",
   },
   {
     id: "ibm-app-connect-enterprise",
@@ -4048,6 +4135,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "application",
     note: "On Linux, App Connect Enterprise sends all its messages to the local syslog, except messages from the command-line utilities. They use facility user and level err, warn or info. In rsyslog, add a rule such as user.info @@<collector-ip>:7014 for TCP (rsyslog ends each message with a newline), or user.info @<collector-ip>:7014 for UDP. This rule forwards every user-facility message on the host, not only App Connect Enterprise messages. If the UTMStack Linux agent runs on this host, these messages already arrive from the systemd journal, so skip the forwarding to avoid duplicates. On Windows, App Connect Enterprise writes to the Event Viewer instead, and this card does not cover that.",
     docs: "https://www.ibm.com/docs/en/app-connect/13.0.x?topic=logs-linux-unix-systems-configuring-syslog-daemon",
+    logo: "ibm.svg",
   },
   {
     id: "ibm-db2",
@@ -4059,6 +4147,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Db2 stores audit records in binary audit log files, so do not forward those files directly. Auditing must already be running (db2audit start for the instance, and audit policies for each database). On Linux or UNIX, on a schedule run db2audit flush, then db2audit archive for the instance log and db2audit archive database <dbname> for each audited database, then db2audit extract syslog user.info splitrecordsize 8192 from files <archived files>. This writes each audit record to the local syslog. Records longer than 8192 bytes are split into numbered parts that share a correlator string. For the diagnostic log (db2diag.log in the diagpath directory), use rsyslog imfile with startmsg.regex=\"^[0-9]{4}-[0-9]{2}-[0-9]{2}-\" so that each multi-line record stays one message. Forward both to the UTMStack Collector on port 7014 with rsyslog, over UDP or TCP (rsyslog ends each TCP message with a newline). If the UTMStack Linux agent runs on the host, the extracted audit records already arrive from the systemd journal, so forward only db2diag.log. The syslog extract option does not exist on Windows.",
     bridge: { name: "rsyslog", url: "https://docs.rsyslog.com/doc/configuration/modules/omfwd.html", kind: "generic" },
     docs: "https://www.ibm.com/docs/en/db2/11.5.x?topic=commands-db2audit-audit-facility-administrator-tool",
+    logo: "ibm.svg",
   },
   {
     id: "ibm-guardium-data-protection",
@@ -4069,6 +4158,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "data-security",
     note: "On each Guardium collector or aggregator that raises alerts, run the CLI command store remotelog add non_encrypted daemon.all COLLECTOR_IP:7014 tcp and check it with show remotelog test; Guardium sends its application and policy alert messages with the daemon facility. This is plain TCP, so keep the Forwarder's port 7014 listener on plain TCP; without the tcp keyword Guardium falls back to UDP, which would need the UDP listener instead. For encryption, set the Forwarder port to TLS with its receiver certificate loaded and run store remotelog add encrypted daemon.all COLLECTOR_IP:7014 tcp instead, pasting the CA certificate that signed the receiver certificate when asked (Guardium encrypts only over TCP). To get policy violations in CEF, give the policy rule an alert action such as Alert Per Match with the SYSLOG notification type and use the predefined ArcSight (CEF) named template from Setup, Global Profile, Named template.",
     docs: "https://www.ibm.com/docs/en/gdp/11.5.0?topic=commands-configuration-control-cli",
+    logo: "ibm.svg",
   },
   {
     id: "ibm-mq",
@@ -4079,6 +4169,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "messaging",
     note: "On Linux or AIX, add a DiagnosticMessages stanza to the queue manager's qm.ini with Name=ToSyslog and Service=Syslog. Optionally add Severities=E+ to send errors only; the default sends all messages. The ident defaults to ibm-mq. Restart the queue manager. Only one Syslog service is allowed, and it is not available on Windows. Each message goes to the local syslog as JSON, with MQ severity mapped to info, warning, err or alert. Forward the local syslog to the UTMStack Collector on port 7014 with rsyslog, over UDP or TCP (rsyslog ends each TCP message with a newline); the JSON stays inside the message text. If the UTMStack Linux agent runs on the host, these messages already arrive from the systemd journal, so skip the forwarding.",
     docs: "https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=stanzas-diagnostic-message-services",
+    logo: "ibm.svg",
   },
   {
     id: "ibm-spectrum-lsf",
@@ -4089,6 +4180,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "application",
     note: "Check lsf.conf first. If LSF_LOGDIR is not set, LSF daemons on Linux or UNIX log to the local syslog with the daemon facility. In that case forward the local syslog to the UTMStack Collector on port 7014 with rsyslog, over UDP or TCP (rsyslog ends each TCP message with a newline). If the UTMStack Linux agent runs on the host, these messages already arrive from the systemd journal, so skip the forwarding. Many installations do set LSF_LOGDIR; then the daemons write files such as lim.log.<host>, res.log.<host>, sbatchd.log.<host> and mbatchd.log.<host> in that directory, and you forward those files with rsyslog imfile. On Windows, LSF does not use syslog, and this card does not cover it.",
     docs: "https://www.ibm.com/docs/en/spectrum-lsf/10.1.0?topic=lsfconf-lsf-logdir",
+    logo: "ibm.svg",
   },
   {
     id: "ibm-websphere-application-server",
@@ -4099,6 +4191,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "application",
     note: "Traditional WebSphere Application Server writes the JVM logs SystemOut.log and SystemErr.log to ${SERVER_LOG_ROOT}, which is profile_root/logs/server_name by default (Troubleshooting > Logs and Trace > server_name > JVM Logs shows the file names). These files exist only in basic log and trace mode; a server switched to HPEL (High Performance Extensible Logging) writes a binary repository instead, and this guide does not apply to it. WebSphere does not send syslog itself, so tail both files with a host log shipper such as rsyslog imfile, syslog-ng or NXLog Community Edition (with to_syslog_bsd), and forward them as RFC 3164 syslog to the UTMStack Collector on port 7014 over UDP or TCP; these shippers end each message with a newline over TCP by default, which the Collector needs. Point the shipper at the fixed names SystemOut.log and SystemErr.log, not a SystemOut*.log wildcard, because WebSphere rotates by renaming the old file to a dated name and reopening the original name, and a wildcard would read the renamed copies again. Each file line becomes its own record, so a Java stack trace in SystemErr.log arrives as several records.",
     docs: "https://www.ibm.com/docs/en/was/9.0.5?topic=logs-java-virtual-machine-jvm-log-settings",
+    logo: "ibm.svg",
   },
   {
     id: "icinga-2",
@@ -4158,6 +4251,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "web-security",
     note: "Cloud WAF has no syslog push, so pull the logs with Imperva's open-source incapsula-logs-downloader (community maintained, not supported by Imperva) on a Linux host and let it send syslog. In my.imperva.com open Account, Account Management, SIEM Logs, Log Configuration, add a connection with the Imperva API delivery method, add the Cloud WAF log type with Format CEF and Compress logs left on (the script needs compressed files), and note the connection's Log Server URI plus an API ID and key; log integration depends on your subscription. In the script's Settings.Config or environment set IMPERVA_API_ID, IMPERVA_API_KEY, IMPERVA_API_URL (the Log Server URI), IMPERVA_SYSLOG_ENABLE=YES, IMPERVA_SYSLOG_CUSTOM=NO (YES drops normal access events), IMPERVA_SYSLOG_ADDRESS (the Collector), IMPERVA_SYSLOG_PORT (the syslog port set on your Forwarder, 7014 by default) and IMPERVA_SYSLOG_PROTO=TCP or UDP; each event is sent as one newline-terminated syslog line with a CEF body. Do not use IMPERVA_SYSLOG_SECURE=YES: it only works on Python 3.11 or older and does not check the server certificate. Imperva keeps files for only 48 hours, so run the script as a service. The generic CEF parser cuts values that contain spaces (for example the browser user agent) at the first space.",
     docs: "https://docs-cybersec.thalesgroup.com/bundle/cloud-application-security/page/settings/log-integration.htm",
+    logo: "impervathales.png",
   },
   {
     id: "incident-io",
@@ -4169,6 +4263,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Run Vector on a separate relay host (not the UTMStack Collector) reachable from the internet over HTTPS with a valid certificate, using the http_server source with auth strategy bearer and a long random token, newline_delimited framing with JSON decoding, and without the Authorization header in the headers option so the token never lands in stored records. In incident.io (Enterprise plan), an Owner or Admin opens Settings, Security, sets up a log stream, chooses Generic HTTPS, enters the Vector address, adds an Authorization header whose value is the word Bearer, a space and the token, and picks the NDJSON format (one event per line). A socket sink in TCP mode with JSON encoding and newline_delimited framing forwards each event as one JSON line to the UTMStack Collector JSON input port. Each line holds the audit entry under event plus a timestamp; failed deliveries are retried, and a stream that stopped in an Error or Invalid state resumes from the last delivered event once its settings are saved again. This sends configuration, permission and security changes: user logins and role changes, API key creation and rotation, integration installs, private incident access and data scrubbing. Day-to-day incident activity is not in the audit log.",
     bridge: { name: "Vector", url: "https://vector.dev/docs/reference/configuration/sources/http_server/", kind: "generic" },
     docs: "https://docs.incident.io/admin/audit-logs",
+    logo: "incidentio.png",
   },
   {
     id: "incus",
@@ -4179,6 +4274,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "virtualization",
     note: "Incus runs as the systemd service incus.service, and the daemon always writes its log to standard error, which lands in the system journal even when a log file (--logfile) is also set. By default only warnings and errors are written; to also get routine instance actions (create, start, stop, shut down, rename, snapshot, restore, delete) add --verbose to the daemon options, for example INCUS_OPTS=\"--verbose\" in /etc/default/incus on the Zabbly packages (other distributions use their own unit or options file), then 'sudo systemctl restart incus'. Per-instance logs (console, lxc.log, qemu.log) and dnsmasq logs under /var/log/incus are separate files and are not collected.",
     docs: "https://discuss.linuxcontainers.org/t/incus-log-file-and-directory-permissions/18520",
+    logo: "linuxcontainersproject.png",
   },
   {
     id: "influxdb",
@@ -4224,6 +4320,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "In the Management Portal open System, Configuration, System Configuration, Log Daemon Configuration, set Enabled to YES, put -s in Child Process Args so irislogd writes to the local UNIX syslog, and choose Level and Format (NVP or JSON). Level WARN (the default) sends the warnings and errors from messages.log; INFO adds every audit event, which can include personal data, so use Event Filter to keep only what you need. Then add an rsyslog rule that forwards these messages to the Collector on the syslog port set on your Forwarder (7014 by default) over TCP or UDP; InterSystems does not document the program name irislogd uses, so look at one message locally (for example with journalctl -f) and filter on that name. IRIS hands entries to irislogd in batches every Interval seconds (10 by default). The -s option exists only on Linux and UNIX, so this path does not apply to IRIS on Windows.",
     docs: "https://docs.intersystems.com/irislatest/csp/docbook/DocBook.UI.Page.cls?KEY=ALOG",
+    logo: "intersystems.png",
   },
   {
     id: "ipmitool-ipmievd",
@@ -4244,6 +4341,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "mail",
     note: "Install the UTMStack Linux agent on the iRedMail server. Postfix, Amavis (including its SpamAssassin and ClamAV scan results) and Roundcube log through the system log on the mail facility, and iRedMail sets Dovecot and iRedAPD to log through the system log on facility local5 (rsyslog then copies them into /var/log/dovecot/ and /var/log/iredapd/); Fail2ban and OpenLDAP also log through the system log. On systemd distributions the journal receives all of these, so no change is needed. The web server (nginx) access logs and SOGo's /var/log/sogo/sogo.log are files only and are not collected.",
     docs: "https://docs.iredmail.org/file.locations.html",
+    logo: "iredmailproject.png",
   },
   {
     id: "ironscales",
@@ -4255,6 +4353,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "IRONSCALES sends syslog from its cloud, but do not open the UTMStack Collector to the internet. Instead run a small relay host (rsyslog or syslog-ng) with a public address, allow inbound TCP on its listening port only from the IRONSCALES sending addresses (ask IRONSCALES support for the list), and have it forward the messages unchanged to the Collector on port 7014 over the internal network; rsyslog's TCP forwarding ends each message with a newline, which the Collector needs. In the IRONSCALES admin console open Integrations, then Alerts & Logging, tick 'Enable Logging to SIEM', and enter the relay's public address as SIEM IP (or its host name as SIEM DOMAIN), the relay port as SIEM PORT, TCP as SIEM PROTOCOL, and 'CEF (Arcsight)' as SIEM LOG FORMAT. IRONSCALES does not publish how it separates messages over TCP, so check in the relay's own log that each incident arrives as its own line before relying on it. Plain TCP syslog is not encrypted, so incident details (senders, recipients, subjects) cross the internet in clear text; pick an encrypted option if your console offers one, and use a private connection for plaintext transport. No API credential is needed; IRONSCALES does not publish the exact event list, but the feed carries its email security incidents (for example phishing reports and their classification).",
     bridge: { name: "IRONSCALES built-in SIEM logging (Integrations, Alerts & Logging)", url: "https://socfortress.medium.com/socfortress-integrations-ironscales-email-security-80e1f174e36e", kind: "vendor" },
     docs: "https://ironscales.com/platform/integrations",
+    logo: "ironscales.png",
   },
   {
     id: "iru-formerly-kandji",
@@ -4266,6 +4365,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In the Iru (formerly Kandji) console, an Account Owner or Administrator opens Access, API tokens, copies 'Your organization's API URL' (for example https://yourcompany.api.kandji.io, or .api.eu.kandji.io for EU tenants), and creates a token with only the 'List Audit Events' permission (API access may need to be turned on by your Iru Customer Success Manager). On a Linux host, run Filebeat with an httpjson input that every few minutes calls GET on the API URL followed by /api/v1/audit/events, with the header Authorization set to the word Bearer, a space and the token, and the query values limit=500, sort_by=occurred_at and start_date taken from the httpjson cursor, which stores the occurred_at of the last event (give it a start value such as one day ago for the first run). The reply holds the events in a 'results' list, so set response.split on body.results to make each event its own record. When the reply has a 'next' address, use response.pagination to set the request URL to body.next until it is empty; the tenant shares a limit of 10,000 calls per hour across all tokens. The last event of a run may be fetched again on the next run, so deduplicate on the event id if that matters. Send Filebeat output to a local Logstash whose tcp output points to the UTMStack Collector address and its JSON input port, with a line codec using format \"%{message}\" so each event goes out as one JSON line. This sends tenant activity such as blueprint and library item changes, device enrollment and removal, access to FileVault and recovery keys, and API token changes; admin user management events are not in this log (they are in the separate Identity activity log).",
     bridge: { name: "Elastic Filebeat (httpjson input) with Logstash tcp output", url: "https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-httpjson", kind: "generic" },
     docs: "https://api-docs.iru.com/",
+    logo: "iru.svg",
   },
   {
     id: "isc-dhcp-server-dhcpd",
@@ -4276,6 +4376,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "The ISC DHCP server (dhcpd, package isc-dhcp-server) sends its messages, including DHCPDISCOVER, DHCPOFFER, DHCPREQUEST and DHCPACK lease events, through syslog with the daemon facility by default, so they reach the system journal and the UTMStack Linux agent collects them with no change. A log-facility line in dhcpd.conf only changes the facility; the messages still reach the journal. To confirm, run journalctl -t dhcpd on the server and check that lease lines appear. If dhcpd runs inside a container, its messages go to the container runtime instead of the host journal, so this path does not apply. This product is end of life (replaced by Kea) but is still widely installed.",
     docs: "https://kb.isc.org/docs/isc-dhcp-44-manual-pages-dhcpdconf",
+    logo: "internetsystemsconsortium.png",
   },
   {
     id: "isc-kea-dhcp",
@@ -4286,6 +4387,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "Distribution packages of Kea often write to files under /var/log/kea, which the agent does not read. In kea-dhcp4.conf and kea-dhcp6.conf, under loggers, set output-options to [{\"output\": \"syslog\"}] (or \"stdout\" when Kea runs as a systemd service) and keep severity at INFO, then restart the service. Lease allocation and release messages then reach the system journal and the UTMStack Linux agent collects them.",
     docs: "https://kea.readthedocs.io/en/latest/arm/logging.html",
+    logo: "internetsystemsconsortium.png",
   },
   {
     id: "iscsi-target-server",
@@ -4320,6 +4422,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "vpn",
     note: "In the admin console go to System, Log/Monitoring, open the Events tab, then Settings. Under Syslog Servers enter the Collector address followed by a colon and the port (for example 10.0.0.5:7014), pick a LOCAL facility, choose Type UDP, Filter Standard and a Source Interface that can reach the Collector, then click Add and Save Changes. Repeat on the User Access and Admin Access tabs, since each log category has its own syslog server list. Connect Secure sends RFC 5424 syslog. Ivanti does not document how it separates messages over TCP, so use UDP, or before relying on TCP or TLS check in Log Explorer that each event arrives as its own record. For TLS, the Server name must match the common name (CN) of the certificate the Collector presents, and that certificate must be loaded on the Forwarder.",
     docs: "https://help.ivanti.com/ps/help/en_US/ICS/22.x/ag/logging_n_monitoring.htm",
+    logo: "ivanti.svg",
   },
   {
     id: "ivanti-neurons-for-zero-trust-access-nzta",
@@ -4331,6 +4434,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "vpn",
     note: "In the nZTA Controller, as Tenant Admin, open Administration, Enterprise Integration, and first import under Trusted Server CA the PEM certificate of the authority that signed the Forwarder's receiver certificate (nZTA requires a Server CA before a syslog server is added). Under Syslog Servers click Add, choose Type 'Syslog from Gateways', enter the Collector address as it appears in that certificate's Subject Alternative Name and port 7014, set Protocol to UDP, pick the predefined WELF or JSON filter, select the gateways and the logs, and save; enable the UDP listener on port 7014 on the Forwarder. The gateways run in your own network, so the Collector stays internal. Do not use the other type, 'Syslog via Controller': it sends from Ivanti's cloud over TLS with a client certificate and needs a publicly reachable syslog server, which would mean exposing the Collector to the internet. Messages arrive as syslog with a WELF or JSON body, which UTMStack keeps as message text without splitting it into fields.",
     docs: "https://help.ivanti.com/ps/help/en_US/NSA/22.x/nsa-zta/ag/tadmin_entint.htm",
+    logo: "ivanti.svg",
   },
   {
     id: "jamf-pro",
@@ -4341,6 +4445,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "endpoint",
     note: "Only on-premise Jamf Pro can send these logs by syslog. In Jamf Pro go to Settings > System > Change management, click Edit, turn on Use Syslog Server, enter the UTMStack Collector address (and port 7014 if the pane lets you set a port; Jamf lists syslog on port 514, so if it does not, send it to a syslog relay that forwards to 7014), pick a valid facility and Save. Jamf does not document the transport or message layout, and change entries carry extra detail lines, so make a test change (for example create a test Jamf Pro account) and check it arrives in UTMStack as one complete record. If entries arrive merged together or split into pieces, turn on the log file option instead and forward JAMFChangeManagement.log with rsyslog: an imfile input with startmsg.regex set to the pattern that begins each entry, and an omfwd action with protocol tcp to the Collector on port 7014. Standard Jamf Cloud cannot export change management logs. Jamf Premium Cloud customers can ask Jamf Support for Jamf Log Stream, which sends change management and access logs to Amazon S3, Splunk, Datadog or an HTTPS endpoint with a publicly trusted certificate, but UTMStack has none of these as a receiver and Jamf does not document the HTTPS payload, so that route is not covered by this guide.",
     docs: "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Change_Management",
+    logo: "jamf.svg",
   },
   {
     id: "java-applications",
@@ -4406,6 +4511,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Use a JumpCloud administrator's API key; the key carries that admin's full access, so use a dedicated admin account. Directory Insights keeps events for 90 days. Run Filebeat with an httpjson input that sends POST https://api.jumpcloud.com/insights/directory/v1/events (api.eu.jumpcloud.com or api.in.jumpcloud.com for the EU or India data centers) with the x-api-key header and a JSON body of service [\"all\"], start_time in RFC 3339 and limit 1000. The reply is a plain JSON list, so each item becomes its own event. To page, copy the X-Search_after reply header into the body's search_after field (as JSON) and repeat the same query while the X-Result-Count header equals X-Limit; X-Search_after is returned even on the last page, so its presence does not mean more data. Save the newest event timestamp in the httpjson cursor as the next start_time. Send Filebeat output to a local Logstash whose tcp output points at the Collector's JSON input port with a line codec using format \"%{message}\", so each event goes out as one JSON line. It sends directory and admin activity, user and admin portal logins, SSO, LDAP, RADIUS, device (systems), MDM and other Directory Insights events.",
     bridge: { name: "Elastic Filebeat httpjson input plus Logstash tcp output", url: "https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-httpjson", kind: "generic" },
     docs: "https://docs.jumpcloud.com/api/insights/directory/1.0/index.html",
+    logo: "jumpcloud.png",
   },
   {
     id: "juniper-srx-series-firewall",
@@ -4417,6 +4523,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "firewall",
     note: "In Junos, send security (data plane) logs in stream mode as structured syslog: set security log mode stream, set security log source-address to the IP of the firewall's revenue (data) interface that faces the Collector, then add a stream with set security log stream utmstack format sd-syslog, set security log stream utmstack host (Collector IP) port 7014 and set security log stream utmstack transport protocol udp. Stream-mode logs must leave through a revenue interface that has a route to the Collector, not the fxp0 management port. Session logs are only produced by security policies that have then log session-init and/or session-close. For device (control plane) logs add set system syslog host (Collector IP) any info and set system syslog host (Collector IP) port 7014; this also uses UDP, and adding structured-data to that host gives the same RFC 5424 format.",
     docs: "https://networkingdocs.hpe.com/documentation/us/en/software/junos/network-mgmt/topics/topic-map/system-logging-for-a-security-device.html",
+    logo: "junipernetworks.svg",
   },
   {
     id: "jupyterhub",
@@ -4427,6 +4534,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "application",
     note: "Both 'JupyterHub the hard way' (its jupyterhub.service unit has no output redirection) and The Littlest JupyterHub run the hub as the jupyterhub systemd service, so its logs go to the journal with no change. The hub logs sign-ins ('User logged in: name'), failed sign-ins ('Failed login for name'), and user server starts and stops. In The Littlest JupyterHub, the Traefik proxy logs under the traefik unit and each user's notebook server runs as its own jupyter-(username) unit through SystemdSpawner. In the hard-way setup, the proxy and the user servers are child processes of the hub, so their output also appears under the jupyterhub unit.",
     docs: "https://tljh.jupyter.org/en/latest/troubleshooting/logs.html",
+    logo: "projectjupyter.svg",
   },
   {
     id: "k0s",
@@ -4437,6 +4545,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "container",
     note: "After 'k0s install controller' or 'k0s install worker', k0s runs as the systemd service k0scontroller or k0sworker, and k0s plus all its built-in parts (API server, scheduler, kubelet, container runtime) write to the system journal by default, so the Linux agent collects them with no changes. Hosts using OpenRC instead of systemd are not covered. For Kubernetes audit records, add audit-log-path: \"-\" and audit-policy-file under spec.api.extraArgs in k0s.yaml so they also go to the journal.",
     docs: "https://docs.k0sproject.io/v1.31.3+k0s.0/logs/",
+    logo: "mirantis.png",
   },
   {
     id: "kamailio",
@@ -4459,6 +4568,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "The Karpenter controller writes JSON logs, one object per line, to its container output. Run the Fluent Bit Helm chart as a Kubernetes DaemonSet with a tail input on /var/log/containers/karpenter-*.log (multiline parsers docker and cri), the kubernetes filter with Merge_Log On so Karpenter's JSON fields become record fields, and a tcp output with Format json_lines pointed at the Collector's JSON input port. Fluent Bit then sends each log line as one JSON object per line. The DaemonSet only sees pods on EC2 nodes. If Karpenter runs on Fargate (one of the setups in Karpenter's getting-started guide), run it on a managed node group instead, or send its logs with the Fargate log router to CloudWatch Logs and read them with the AWS integration.",
     bridge: { name: "Fluent Bit (tail input, Kubernetes filter, TCP output)", url: "https://docs.fluentbit.io/manual/pipeline/filters/kubernetes", kind: "generic" },
     docs: "https://docs.fluentbit.io/manual/pipeline/outputs/tcp-and-tls",
+    logo: "karpenterprojectcncforiginallyaws.png",
   },
   {
     id: "kaspersky-endpoint-security-for-linux",
@@ -4493,6 +4603,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "The KEDA operator, metrics API server and admission webhooks run as pods (keda-operator, keda-operator-metrics-apiserver and keda-admission-webhooks) and write logs to their container output. The Helm chart default is plain console text, so set logging.operator.format=json, logging.webhooks.format=json and logging.metricServer.zapEncoder=json if you want structured fields. Run the Fluent Bit Helm chart as a DaemonSet with a tail input on /var/log/containers/keda-*.log (multiline parsers docker and cri), the kubernetes filter with Merge_Log On, and a tcp output with Format json_lines pointed at the Collector's JSON input port. Each log line becomes one JSON object per line; if you keep the console format, the text stays in the log field.",
     bridge: { name: "Fluent Bit (tail input, Kubernetes filter, TCP output)", url: "https://docs.fluentbit.io/manual/pipeline/outputs/tcp-and-tls", kind: "generic" },
     docs: "https://github.com/kedacore/charts/blob/main/keda/README.md",
+    logo: "keda.svg",
   },
   {
     id: "keepalived",
@@ -4503,6 +4614,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "No change needed. Keepalived sends its messages to syslog with the daemon facility by default, so they reach the system journal (journalctl -u keepalived). This includes virtual IP failover changes (entering MASTER, BACKUP or FAULT state) and health-check failures. The facility can be changed with the --log-facility (-S) start option if needed.",
     docs: "https://github.com/acassen/keepalived/blob/master/doc/man/man8/keepalived.8.in",
+    logo: "keepalivedproject.png",
   },
   {
     id: "keeper-advanced-reporting-alerts",
@@ -4546,6 +4658,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "The package writes to /var/log/keydb/keydb-server.log. In keydb.conf set syslog-enabled yes (optionally syslog-ident keydb), or set logfile \"\" so the output goes to the journal under systemd, then restart keydb-server. This covers startup, saves to disk, replication and errors, not individual commands.",
     docs: "https://raw.githubusercontent.com/Snapchat/KeyDB/main/keydb.conf",
+    logo: "snapinc.png",
   },
   {
     id: "keylime",
@@ -4556,6 +4669,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "security",
     note: "The Keylime verifier and registrar run as systemd services (keylime_verifier, keylime_registrar). With the default /etc/keylime/logging.conf they log at level INFO through consoleHandler to standard output, so their messages land in the systemd journal; keep that handler rather than replacing it with a file handler. Attestation failures are reported by the verifier, for example an IMA allowlist failure followed by a message that the agent failed and polling stopped, so install the UTMStack Linux agent on the verifier host, and on the registrar host if it is separate. The Keylime agent on each monitored machine is the Rust agent: it does not use logging.conf, its log level comes from RUST_LOG in the keylime_agent unit (info by default), and its output also goes to the journal.",
     docs: "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/security_hardening/assembly_ensuring-system-integrity-with-keylime_security-hardening",
+    logo: "keylime.png",
   },
   {
     id: "kibana",
@@ -4578,6 +4692,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Kiro real-time events need a Kiro profile in US East (N. Virginia) or Europe (Frankfurt) and an https collector address that is a domain name or public IP with a publicly trusted certificate (self-signed certificates and internal addresses are refused; AWS PrivateLink or VPC Lattice is the private option). Vector's opentelemetry source cannot check credentials, so put a reverse proxy (nginx or Caddy) in front that holds the certificate, rejects any request without your secret header (Authorization: Bearer followed by a long random value), and forwards to the source's HTTP listener on 127.0.0.1:4318; the source also requires a gRPC listener, so bind it to 127.0.0.1:4317, and do not list the secret header in http.headers so it never ends up in records. In AWS, in the same account and Region as the Kiro profile, create a customer managed KMS key and a dedicated Secrets Manager secret holding OTEL_EXPORTER_OTLP_ENDPOINT (the proxy https address; Kiro adds /v1/logs) and OTEL_EXPORTER_OTLP_HEADERS (Authorization=Bearer and the same value), with the key and resource policies from Kiro's Prepare credentials page. In the Kiro console open Controls, your policy, Edit, Rules and settings, Privacy and telemetry, Kiro real-time user activity events; on the OpenTelemetry real-time events tab choose Turn on, paste the secret's ARN, Save to draft, Test connection, then Publish. Kiro sends OTLP logs over HTTP/protobuf with gzip, one log record per event, and a retry can occasionally deliver an event twice. A Vector socket sink in TCP mode with JSON encoding and newline framing reads the source's logs output and sends it to the UTMStack Collector JSON input port over the internal network; you get one record per AI request (kiro.chat.message, with user email and model) and per finished tool call (kiro.tool.call).",
     bridge: { name: "Vector (opentelemetry source, socket sink)", url: "https://vector.dev/docs/reference/configuration/sources/opentelemetry/", kind: "generic" },
     docs: "https://kiro.dev/docs/enterprise/monitor-and-track/user-activity/real-time-events/",
+    logo: "amazonwebservices.svg",
   },
   {
     id: "knative-serving-on-google-cloud-knative-for-anthos",
@@ -4598,6 +4713,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "dns",
     note: "Knot DNS (the knotd service) logs to syslog, which on systemd systems means the system journal, so the UTMStack Linux agent collects server, zone and control messages with no change. If your knot.conf has a log section, keep a line with target: syslog (for example target: syslog, any: info). Without any log section only warnings and errors go to syslog, so add that line to also get info-level zone and control events.",
     docs: "https://www.knot-dns.cz/docs/latest/html/reference.html#log-section",
+    logo: "cznic.png",
   },
   {
     id: "knot-resolver",
@@ -4608,6 +4724,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "dns",
     note: "Knot Resolver runs as a systemd service (knot-resolver.service in version 6, kresd@N.service in version 5) and its logs go to the system journal by default, so the UTMStack Linux agent collects them with no change. Leave the logging target setting at its default. The default level is notice, which gives only a few lines a day; set logging level to info for more detail. Per-query traffic is not logged to the journal.",
     docs: "https://www.knot-resolver.cz/documentation/latest/config-logging-monitoring.html",
+    logo: "cznic.png",
   },
   {
     id: "kong-gateway",
@@ -4630,6 +4747,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "web-server",
     note: "In krakend.json under extra_config, add \"telemetry/logging\" with \"syslog\": true and optionally \"syslog_facility\" (local0 to local7, default local3). KrakenD writes to the machine's syslog daemon, so have rsyslog forward that facility to the Collector, for example local3.* @@<collector-ip>:7014 over TCP or local3.* @<collector-ip>:7014 over UDP. rsyslog's default forwarding sends RFC 3164 messages, each ending with a newline. 7014 is the Forwarder's default syslog port; use your own port if you changed it. Only application logs (errors, warnings, startup messages) go to syslog. The access log is written only to stdout, so it is not collected this way.",
     docs: "https://www.krakend.io/docs/logging/",
+    logo: "krakend.svg",
   },
   {
     id: "kubernetes",
@@ -4687,6 +4805,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "Start ktserver with -log <path> so it writes its log to a file; add -ls to filter out the verbose messages. Without -log it prints verbose messages to stdout. Read that file with rsyslog imfile and forward only that input to the Collector, for example module(load=\"imfile\"), input(type=\"imfile\" File=\"/var/data/ktserver.log\" Tag=\"ktserver:\" Ruleset=\"kt\") and ruleset(name=\"kt\"){ action(type=\"omfwd\" target=\"<collector-ip>\" port=\"7014\" protocol=\"tcp\") }. rsyslog's default forwarding sends RFC 3164 messages, each ending with a newline. 7014 is the Forwarder's default syslog port; use your own port if you changed it.",
     docs: "https://dbmx.net/kyototycoon/spex.html",
+    logo: "faltycoon.png",
   },
   {
     id: "lacework-forticnapp",
@@ -4719,6 +4838,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "identity",
     note: "Parts started by the LemonLDAP::NG FastCGI server already use syslog; Apache-hosted parts log to the Apache error log file instead. To be sure, in the [all] section of /etc/lemonldap-ng/lemonldap-ng.ini set logger = Lemonldap::NG::Common::Logger::Syslog and userLogger = Lemonldap::NG::Common::Logger::Syslog (userSyslogFacility = auth). Authentication and user events then reach the system journal.",
     docs: "https://lemonldap-ng.org/documentation/latest/logs.html",
+    logo: "lemonldapngproject.png",
   },
   {
     id: "libreswan",
@@ -4729,6 +4849,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "vpn",
     note: "Install the UTMStack Linux agent on the VPN gateway. Libreswan's pluto daemon logs negotiations, tunnel up and down events and authentication failures through the system log when the logfile= option in the config setup section of /etc/ipsec.conf is not set, which is the packaged default; the systemd journal receives these. If logfile= is set, remove it (or comment it out) and restart the ipsec service, otherwise logs go only to that file.",
     docs: "https://libreswan.org/man/ipsec.conf.5.html",
+    logo: "libreswanproject.png",
   },
   {
     id: "libvirt-kvm-qemu",
@@ -4739,6 +4860,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "virtualization",
     note: "Install the UTMStack Linux agent on the KVM host. On systemd hosts the libvirt daemon (libvirtd, or virtqemud on newer modular setups) writes to the system journal by default, but only warnings and errors. To also record guest start and stop and guest resource changes (disk, network, memory), send libvirt's audit messages to the journal. In /etc/libvirt/libvirtd.conf (or /etc/libvirt/virtqemud.conf for the modular daemon) set audit_logging = 1, log_filters=\"2:util.audit\" and log_outputs=\"2:journald\", then restart that service; libvirt does not reread logging settings on reload. Successful actions arrive as info messages starting \"success=yes\" and failed ones as warnings starting \"success=no\". Leave log_level at its default of 3, because libvirt warns that lower levels are far too verbose. Per-guest logs in /var/log/libvirt/qemu/*.log are files and are not collected.",
     docs: "https://libvirt.org/logging.html",
+    logo: "libvirtprojectredhat.png",
   },
   {
     id: "lighttpd",
@@ -4750,6 +4872,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In lighttpd.conf set accesslog.use-syslog = \"enable\" and server.errorlog-use-syslog = \"enable\". Lighttpd writes to the local syslog daemon, so configure rsyslog or syslog-ng to forward those messages to the Collector on port 7014.",
     bridge: { name: "rsyslog", url: "https://docs.rsyslog.com/doc/configuration/modules/omfwd.html", kind: "generic" },
     docs: "https://redmine.lighttpd.net/projects/lighttpd/wiki/Mod_accesslog",
+    logo: "lighttpd.svg",
   },
   {
     id: "linkerd",
@@ -4772,6 +4895,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "endpoint",
     note: "LKRG needs no change. It is a kernel module and writes to the kernel log, which the system journal collects by default, so the UTMStack Linux agent receives it. Detections and blocked actions start with \"LKRG: ALERT:\" and are always logged at critical priority, whatever the log level. Errors start with \"LKRG: FAULT:\" or \"LKRG: FATAL:\", and warnings start with \"LKRG: ISSUE:\"; the default lkrg.log_level of 3 includes them. Keep that default: levels 4 and above are for debugging only, are too verbose, and can expose details useful to an attacker.",
     docs: "https://github.com/lkrg-org/lkrg",
+    logo: "openwall.png",
   },
   {
     id: "linuxptp-ptp4l-phc2sys",
@@ -4782,6 +4906,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "monitoring",
     note: "ptp4l and phc2sys send their messages to the system log by default (use_syslog 1), so clock state changes, master clock changes and port faults land in the systemd journal. Keep use_syslog at 1 in the ptp4l configuration file (for example /etc/linuxptp/ptp4l.conf) and do not start the programs with -q, which turns syslog output off. The default log level is 6 (info), set by logging_level or -l.",
     docs: "https://manpages.debian.org/bookworm/linuxptp/ptp4l.8",
+    logo: "linuxptpproject.png",
   },
   {
     id: "lldpd",
@@ -4847,6 +4972,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "storage",
     note: "Install the UTMStack Linux agent on Lustre servers and clients. The Lustre kernel modules print their console messages to the kernel log, which the systemd journal collects by default. Notices start with \"Lustre:\". Errors start with \"LustreError:\", for example request timeouts and data checksum mismatches. Lustre's detailed debug log stays in its own kernel buffer (read with lctl debug_kernel) and is not collected. Repeated console messages are rate limited and replaced by a \"Skipped N previous similar message(s)\" line.",
     docs: "https://doc.lustre.org/lustre_manual.xhtml",
+    logo: "opensfslustrecommunity.png",
   },
   {
     id: "lvm2-dmeventd-lvm2-monitor",
@@ -4901,6 +5027,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "email-security",
     note: "MailScanner writes its results (viruses found, spam actions, blocked filenames and filetypes, phishing) to syslog with the identifier MailScanner and the facility set by \"Syslog Facility\" in /etc/MailScanner/MailScanner.conf (default mail); on systemd distributions these messages land in the journal, which the Linux agent reads. Per-message spam and clean-mail lines are off by default: set \"Log Spam = yes\" to log every spam message and \"Log Non Spam = yes\" to log every clean message (both add a lot of log traffic). Leave \"Syslog Socket Type\" blank. Restart MailScanner after editing the file and check with journalctl -t MailScanner.",
     docs: "https://github.com/MailScanner/v5/blob/master/common/etc/MailScanner/MailScanner.conf",
+    logo: "mailscannerproject.png",
   },
   {
     id: "marathon",
@@ -4911,6 +5038,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "container",
     note: "Install the UTMStack Linux agent on each Marathon host. Marathon's native packages run it as the marathon systemd service and Marathon writes its log to standard output, so on systemd distributions (Debian Jessie and Stretch, Ubuntu Xenial, CentOS 7) it lands in the system journal (journalctl -u marathon), which the agent reads. On CentOS 6 the package writes /var/log/marathon instead and on Ubuntu Trusty the log goes to Upstart, and the agent reads neither; if Marathon runs in a container, its output only reaches the journal when the container uses the journald logging driver. What arrives is Marathon's own operational log at the level set by --logging_level, not a record of who called its API. Marathon is archived and no longer maintained; DC/OS support ended on October 31, 2021.",
     docs: "https://github.com/d2iq-archive/marathon/blob/master/docs/docs/native-packages.md",
+    logo: "d2iqmesosphere.svg",
   },
   {
     id: "mariadb-maxscale",
@@ -4969,6 +5097,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Run Vector on a host reachable from the internet with a valid, publicly trusted HTTPS certificate (Material verifies certificates), using the http_server source with TLS enabled, JSON decoding, and auth strategy bearer with a long random token; Vector then rejects any request whose Authorization header does not carry that token, and it does not copy request headers into records unless you list them. In Material, a Super Admin or Tenant Admin opens Integrations, Create New Integration, Custom SIEM, sets method POST, the Vector HTTPS address and a header named Authorization whose value is the word Bearer, a space and the token, and adds the Issue Change event (plus audit log events if wanted). One integration can hold only one of each event type and all filters in an event must match, so create extra integrations if you need different filters. Set a Vector socket sink in TCP mode with JSON encoding and newline_delimited framing to the UTMStack Collector address and its JSON input port over the internal network. Save the integration, open an event and click Send Test Event to confirm the event reaches UTMStack as one record. Material retries failed deliveries but may disable events whose endpoint keeps failing, and payloads are not always deduplicated, so duplicates can appear.",
     bridge: { name: "Vector (http_server source, socket sink)", url: "https://vector.dev/docs/reference/configuration/sources/http_server/", kind: "generic" },
     docs: "https://docs.material.security/integrations/integration-fundamentals/siem-integrations",
+    logo: "materialsecurity.png",
   },
   {
     id: "matrix-synapse",
@@ -5015,6 +5144,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "storage",
     note: "Kernel messages about a failed or removed RAID disk (lines starting with 'md/raid' or 'md:') reach the journal with no change. For the RAID monitor's own events (Fail, DegradedArray, RebuildStarted, SparesMissing and others), mdadm --monitor must run with --syslog, and the upstream mdmonitor.service starts it as 'mdadm --monitor --scan' without it. Run 'systemctl cat mdmonitor'; if --syslog is missing, run 'systemctl edit mdmonitor', add a [Service] section with an empty 'ExecStart=' line followed by the existing ExecStart line plus --syslog, then restart the service. With --syslog the monitor runs even when no MAILADDR or PROGRAM is set in mdadm.conf, and udev starts the service only while a redundant array (RAID 1 or higher) is active. The events use the identifier mdadm and the daemon facility.",
     docs: "https://github.com/md-raid-utilities/mdadm/blob/main/systemd/mdmonitor.service",
+    logo: "linuxkernelmdproject.png",
   },
   {
     id: "mdaemon-email-server",
@@ -5047,6 +5177,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "Install the UTMStack Linux agent on the Memcached host. Memcached runs under systemd and its output goes to the journal; on Debian and Ubuntu the packaged wrapper ignores the logfile line in /etc/memcached.conf when started by systemd. With no -v option it logs almost nothing beyond startup errors, so add -v to log errors and warnings (a '-v' line in /etc/memcached.conf on Debian and Ubuntu, or in OPTIONS in /etc/sysconfig/memcached on Red Hat family systems) and restart memcached. Memcached keeps no access or login log, and -vv logs every client command, which is too heavy for production.",
     docs: "https://github.com/memcached/memcached/blob/master/scripts/memcached.service",
+    logo: "memcached.svg",
   },
   {
     id: "memgraph",
@@ -5057,6 +5188,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "By default Memgraph writes to /var/log/memgraph/memgraph.log and logs only warnings and above. To send the log to the system journal, add --also-log-to-stderr=true to /etc/memgraph/memgraph.conf (optionally --log-level=INFO) and restart memgraph.service. The Enterprise audit log is a separate file and does not reach the journal.",
     docs: "https://memgraph.com/docs/database-management/configuration",
+    logo: "memgraph.svg",
   },
   {
     id: "memorystore-for-redis",
@@ -5322,6 +5454,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "IIS writes W3C access logs to text files (default %SystemDrive%\\inetpub\\logs\\LogFiles\\W3SVC<site id>\\), which the Windows agent does not read. Install NXLog Community Edition on the server with an xm_syslog extension and an im_file input on those files whose Exec drops the header lines, builds the message and caps its size: if $raw_event =~ /^#/ drop(); else { $Message = $raw_event; to_syslog_ietf(); if size($raw_event) > 8000 $raw_event = substr($raw_event, 0, 8000); }. Add an om_tcp output with Host = Collector address, Port 7014 and OutputType Syslog_TLS, which only adds an octet-count prefix to each message (no TLS is involved) so every access line arrives as one RFC 5424 record. The size cap matters because the Collector refuses an octet-counted message over 8192 bytes and closes the connection, dropping messages still in flight, and a request with a huge User-Agent or Referer can produce such a line. W3C timestamps are always in UTC. Configuration changes go to the Microsoft-IIS-Configuration/Operational event log, which is off by default and not in the agent's fixed channel list.",
     bridge: { name: "NXLog Community Edition (im_file, xm_syslog to_syslog_ietf, om_tcp)", url: "https://docs.nxlog.co/ce/current/index.html", kind: "generic" },
     docs: "https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/sites/sitedefaults/logfile/",
+    logo: "microsoft.svg",
   },
   {
     id: "microsoft-intune-device-management",
@@ -5410,6 +5543,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Run Vector on a host Mimecast can reach over the internet, with a certificate from a public authority. Use the http_server source on port 443 (or another port Mimecast allows, such as 8443 or 8686, written into the endpoint URL), with newline_delimited framing, json decoding, and auth strategy bearer with a long random token so requests without it are refused. Allow inbound traffic only from the Mimecast source IP ranges listed in the Event Push article. In the Mimecast Administration Console go to Integrations, Integration Hub, Event Push, Configure New, and choose the Newline Delimited JSON (NDJSON) push type. Set Fetch from Duration if you want past events, enter the Vector HTTPS address as the event collector endpoint, add a header with key Authorization and value 'Bearer', a space, then the token, and tick Mark Header as Secret. Under Send from Mimecast pick the event types you need (for example URL Protection, Attachment Protection, Impersonation Protection, Data Leak Prevention or Content Examination, Audit, Message Rejection, Threat), and add up to 5 notification recipients for permanent errors. Mimecast posts batches with one event per line, each wrapped in an 'event' object with a mimecastEventType field, under the content type application/x-www-form-urlencoded, and retries temporary failures. Vector splits the batch by its framing setting, so each event becomes its own record. A Vector socket sink in TCP mode, with JSON encoding and newline framing, sends them over the internal network to the UTMStack Collector address on the port chosen for its JSON input (7015 is suggested); the Authorization header is not copied into records.",
     bridge: { name: "Mimecast Event Push (NDJSON) received by Vector (http_server source)", url: "https://vector.dev/docs/reference/configuration/sources/http_server/", kind: "generic" },
     docs: "https://mimecastsupport.zendesk.com/hc/en-us/articles/46199274657683-API-Integrations-Event-Push-Integration",
+    logo: "mimecast.svg",
   },
   {
     id: "minio",
@@ -5444,6 +5578,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "identity",
     note: "MIT Kerberos sends ticket requests and failures (for example PREAUTH_FAILED for wrong passwords) to the system log when no [logging] section exists, which is the Debian and Ubuntu default. Red Hat, Rocky, Alma and Fedora packages write to files instead: in /etc/krb5.conf under [logging] change the lines to 'kdc = SYSLOG:INFO:AUTH' and 'admin_server = SYSLOG:INFO:AUTH', then restart krb5kdc and kadmin. Look for journal entries from 'krb5kdc' and 'kadmind'.",
     docs: "https://web.mit.edu/kerberos/krb5-latest/doc/admin/conf_files/kdc_conf.html",
+    logo: "mit.png",
   },
   {
     id: "mlflow-tracking-server",
@@ -5478,6 +5613,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "On the Enterprise plan, the account admin opens Admin, Security, Audit, clicks Monitor by API and generates the audit log API token. Run Filebeat with an httpjson input that calls GET https://YOUR-ACCOUNT.monday.com/audit-api/get-logs. Send an Authorization header made of the word Bearer followed by the token, plus the query parameters page and per_page, and a filters parameter holding JSON with start_time (taken from the newest event timestamp saved in the httpjson cursor). Set response.split on body.data so each log entry becomes its own event, and use response.pagination to raise page until next_page comes back null. Choose the interval and per_page so you stay under 50 requests a minute. Filebeat has no TCP output, so send its output to Logstash (beats input) and use a Logstash tcp output with codec json_lines to the Collector's JSON input port. It sends logins, failed logins and logouts, board, dashboard and account exports, file downloads, user, team and permission changes, security setting changes and data loss prevention events.",
     bridge: { name: "Elastic Filebeat httpjson input plus Logstash tcp output", url: "https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-httpjson", kind: "generic" },
     docs: "https://support.monday.com/hc/en-us/articles/4406042650002-Audit-Log-API",
+    logo: "mondaycom.png",
   },
   {
     id: "mongodb",
@@ -5500,6 +5636,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "monitoring",
     note: "Distribution packages usually log to /var/log/monit.log (set log /var/log/monit.log in monitrc). Change that line in /etc/monit/monitrc (or /etc/monitrc) to set log syslog, then reload Monit. The journal then receives service failures, restarts, and file checksum or permission change alerts.",
     docs: "https://www.mmonit.com/monit/documentation/monit.html",
+    logo: "tildeslash.png",
   },
   {
     id: "mysql",
@@ -5543,6 +5680,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "monitoring",
     note: "In nagios.cfg set use_syslog=1, keep the logging options you want at 1 (for example log_notifications, log_external_commands, log_passive_checks), and restart Nagios. Nagios Core then writes host and service alerts, state changes, notifications and external commands to the local syslog under the program name nagios. Forward them with rsyslog, for example a rule if $programname == 'nagios' then @@COLLECTOR:7014 (two @ for TCP, one @ for UDP), replacing COLLECTOR with the UTMStack Collector address and 7014 with the syslog port set on your Forwarder if you changed it. rsyslog's default forwarding format is RFC 3164 and it ends each TCP message with a newline, which the Collector needs.",
     docs: "https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/configmain.html",
+    logo: "nagios.svg",
   },
   {
     id: "nats-server",
@@ -5553,6 +5691,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "messaging",
     note: "Run nats-server as a systemd service without a log file. By default it writes its log to standard error, which the journal keeps under the service name. At the default level this includes authentication errors, slow-consumer notices and other warnings and errors. Client connect and disconnect lines are debug messages, so they only appear if you set debug: true in the config, which makes the log much noisier. Do not set logfile (log_file) in the config or pass -l/--log, because that sends logs to a file instead. Setting syslog: true also works, because on a systemd host the local syslog messages reach the journal too.",
     docs: "https://docs.nats.io/reference/config/logfile",
+    logo: "nats.svg",
   },
   {
     id: "nebius-cloud",
@@ -5564,6 +5703,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Use Grafana LogCLI on a relay to export user-ingested project logs for a bounded time interval. Configure the Nebius service account with viewer access and an OBSERVABILITY static key. Set LOKI_BEARER_TOKEN to the key and LOKI_ADDR to https://read.logging.api.nebius.cloud/projects/<project_ID>. Run `logcli query --quiet --output=jsonl --forward --from=\"$FROM\" --to=\"$TO\" --limit=10000 '{__bucket__=\"default\"}'` with UTC timestamps. Write stdout to a temporary file. If it reaches the limit, split the interval and repeat. After the command succeeds, rename the completed file into a spool directory with a unique .jsonl name. Configure Fluent Bit tail with that file pattern, Read_from_Head On and a persistent DB, a JSON parser, and tcp output with Format json_lines to the Collector’s JSON input port. For backfill or periodic exports, record completed time ranges and reconcile source timestamps and counts.",
     bridge: { name: "Grafana LogCLI and Fluent Bit", url: "https://grafana.com/docs/loki/latest/query/logcli/getting-started/", kind: "generic" },
     docs: "https://docs.nebius.com/observability/logs/logcli",
+    logo: "nebius.svg",
   },
   {
     id: "nebius-cloud-compute",
@@ -5575,6 +5715,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Use Grafana LogCLI on a relay to export VM serial logs for a bounded time interval. Configure the Nebius service account with viewer access and an OBSERVABILITY static key. Set LOKI_BEARER_TOKEN to the key and LOKI_ADDR to https://read.logging.api.nebius.cloud/projects/<project_ID>. Run `logcli query --quiet --output=jsonl --forward --from=\"$FROM\" --to=\"$TO\" --limit=10000 '{__bucket__=\"sp_serial\"}'` with UTC timestamps. Write stdout to a temporary file. If it reaches the limit, split the interval and repeat. After the command succeeds, rename the completed file into a spool directory with a unique .jsonl name. Configure Fluent Bit tail with that file pattern, Read_from_Head On and a persistent DB, a JSON parser, and tcp output with Format json_lines to the Collector’s JSON input port. For backfill or periodic exports, record completed time ranges and reconcile source timestamps and counts.",
     bridge: { name: "Grafana LogCLI and Fluent Bit", url: "https://grafana.com/docs/loki/latest/query/logcli/getting-started/", kind: "generic" },
     docs: "https://docs.nebius.com/observability/logs/logcli",
+    logo: "nebius.svg",
   },
   {
     id: "nebius-cloud-kubernetes",
@@ -5586,6 +5727,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Use Grafana LogCLI on a relay to export managed Kubernetes audit logs for a bounded time interval. Configure the Nebius service account with viewer access and an OBSERVABILITY static key. Set LOKI_BEARER_TOKEN to the key and LOKI_ADDR to https://read.logging.api.nebius.cloud/projects/<project_ID>. Run `logcli query --quiet --output=jsonl --forward --from=\"$FROM\" --to=\"$TO\" --limit=10000 '{__bucket__=\"sp_mk8s_audit_logs\"}'` with UTC timestamps. Write stdout to a temporary file. If it reaches the limit, split the interval and repeat. After the command succeeds, rename the completed file into a spool directory with a unique .jsonl name. Configure Fluent Bit tail with that file pattern, Read_from_Head On and a persistent DB, a JSON parser, and tcp output with Format json_lines to the Collector’s JSON input port. For backfill or periodic exports, record completed time ranges and reconcile source timestamps and counts. Use sp_mk8s_control_plane in a separate query for control-plane logs.",
     bridge: { name: "Grafana LogCLI and Fluent Bit", url: "https://grafana.com/docs/loki/latest/query/logcli/getting-started/", kind: "generic" },
     docs: "https://docs.nebius.com/observability/logs/logcli",
+    logo: "nebius.svg",
   },
   {
     id: "nebius-cloud-postgresql",
@@ -5597,6 +5739,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Use Grafana LogCLI on a relay to export managed PostgreSQL logs for a bounded time interval. Configure the Nebius service account with viewer access and an OBSERVABILITY static key. Set LOKI_BEARER_TOKEN to the key and LOKI_ADDR to https://read.logging.api.nebius.cloud/projects/<project_ID>. Run `logcli query --quiet --output=jsonl --forward --from=\"$FROM\" --to=\"$TO\" --limit=10000 '{__bucket__=\"sp_postgres\"}'` with UTC timestamps. Write stdout to a temporary file. If it reaches the limit, split the interval and repeat. After the command succeeds, rename the completed file into a spool directory with a unique .jsonl name. Configure Fluent Bit tail with that file pattern, Read_from_Head On and a persistent DB, a JSON parser, and tcp output with Format json_lines to the Collector’s JSON input port. For backfill or periodic exports, record completed time ranges and reconcile source timestamps and counts.",
     bridge: { name: "Grafana LogCLI and Fluent Bit", url: "https://grafana.com/docs/loki/latest/query/logcli/getting-started/", kind: "generic" },
     docs: "https://docs.nebius.com/observability/logs/logcli",
+    logo: "nebius.svg",
   },
   {
     id: "nebula",
@@ -5607,6 +5750,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "vpn",
     note: "Run Nebula as a systemd service (the project's example nebula.service, or the unit from your distribution's package); its log goes to standard output and so into the system journal under the name nebula. In the Nebula config file set logging.level to info (the default) and, if you prefer structured records, logging.format to json. It logs handshakes, tunnel creation and certificate problems.",
     docs: "https://nebula.defined.net/docs/config/logging/",
+    logo: "slackdefinednetworking.svg",
   },
   {
     id: "neo4j",
@@ -5628,6 +5772,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "Nothing to change for basic coverage. Debian and Ubuntu start snmpd with -LOw (warnings and worse to standard output, which systemd puts in the journal). Red Hat family units start it with -LS0-6d (syslog, daemon facility, information and worse), which /etc/sysconfig/snmpd can override. Errors and warnings appear under the snmpd program name. On Debian and Ubuntu, which build snmpd with TCP wrappers, a request blocked by /etc/hosts.allow or /etc/hosts.deny is logged as \"Connection from ... REFUSED\". To also see accepted requests there, run systemctl edit snmpd, add an empty ExecStart= line, then the original ExecStart line with -LOw changed to -LOi; this writes one line per SNMP request, which is a lot with frequent pollers. Current Red Hat family packages are built without TCP wrappers and log no per-request lines.",
     docs: "https://net-snmp.sourceforge.io/docs/man/snmpcmd.html",
+    logo: "netsnmpproject.png",
   },
   {
     id: "netlify",
@@ -5651,6 +5796,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "cloud-security",
     note: "Use the Log Shipper module of Netskope Cloud Exchange with the Syslog plugin. In Settings > Plugin Store, add the Syslog plugin, keep the \"Syslog Default Mappings\" file and pick CEF as the format, not JSON (JSON output wrapped in a syslog header is not parsed as JSON by UTMStack). Set Syslog Server to the UTMStack Forwarder address, Syslog Port to its syslog port (7014), and Syslog Protocol to TCP or UDP; the plugin ends every TCP message with a newline, so no extra framing is needed. TLS also works if the Forwarder has its receiver certificate loaded and you paste the certificate that signed it into Syslog Certificate. Then, in Log Shipper > Log Delivery, add a delivery from the Netskope source plugin (and Netskope WebTx if you use it) to this Syslog destination with a business rule; the default rule sends all alerts and events.",
     docs: "https://docs.netskope.com/en/syslog-plugin-for-log-shipper",
+    logo: "netskope.svg",
   },
   {
     id: "network-device-enrollment-service-ndes-scep",
@@ -5683,6 +5829,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "monitoring",
     note: "Install the nut package and set MODE in /etc/nut/nut.conf (/etc/ups/nut.conf on Fedora and Red Hat systems): standalone or netserver on the computer the UPS is plugged into, netclient on computers that only watch a remote UPS. The default MODE=none starts nothing. Then run the nut-server (upsd) and nut-monitor (upsmon) systemd services, or only nut-monitor on a netclient. By default upsmon writes every power event (on battery, on line, low battery, forced shutdown, communication lost, battery needs replacing) to syslog, so it reaches the journal under the name upsmon, with upsd messages under upsd. If you add NOTIFYFLAG lines to upsmon.conf, keep SYSLOG in them, because a NOTIFYFLAG line without SYSLOG stops that event from being logged.",
     docs: "https://networkupstools.org/docs/man/upsmon.conf.html",
+    logo: "nut.svg",
   },
   {
     id: "networkmanager",
@@ -5786,6 +5933,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "dns",
     note: "Leave the logfile setting unset in nsd.conf, which is the packaged default. NSD then writes to the system log (daemon facility), so zone transfers, notify messages and errors reach the Linux agent. Set log-only-syslog: yes to avoid each line appearing twice in the journal. Set verbosity: 1 for zone transfer and notify messages, or verbosity: 2 to also log blocked addresses and rate limiting. NSD does not log individual DNS questions.",
     docs: "https://nsd.docs.nlnetlabs.nl/en/latest/manpages/nsd.conf.html",
+    logo: "nlnetlabs.svg",
   },
   {
     id: "ntopng",
@@ -5796,6 +5944,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "The ntopng service writes its own startup, error and status messages to the system log, which lands in the journal. Its security and traffic alerts stay in its own database until you add a syslog recipient. In Alerts > Notifications, add a Syslog connection (called an endpoint in older releases), choose the format (Text, Text RFC 5424 or Raw JSON; ECS needs an Enterprise M license) and leave Host, Port and Protocol empty, because those are only for a remote syslog server and an empty host writes to the local system log. Then add a Recipient that uses this connection and add it to a Policy with the minimum severity you want; a recipient in no policy receives nothing. Alerts then appear in the journal under the name ntopng.",
     docs: "https://www.ntop.org/guides/ntopng/user_interface/shared/alerts/available_endpoints.html",
+    logo: "ntop.png",
   },
   {
     id: "ntp-daemon-ntpd-ntpsec",
@@ -5806,6 +5955,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "ntpd (classic NTP or NTPsec) writes its messages, such as time source changes, large clock jumps and errors, to the system log unless a log file is set. Leave the \"logfile\" line out of /etc/ntp.conf or /etc/ntpsec/ntp.conf, do not start ntpd with -l, and keep any \"logconfig\" line from turning message classes off (all output is on by default). The messages then reach the systemd journal read by the UTMStack Linux agent.",
     docs: "https://docs.ntpsec.org/latest/ntpd.html",
+    logo: "networktimefoundationntpsec.png",
   },
   {
     id: "nvidia-gpu-data-center-driver",
@@ -5929,6 +6079,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Run Vector's http_server source (newline_delimited framing, json codec) behind a reverse proxy with a public address and a valid HTTPS certificate, and have the proxy reject any request without a long secret header and drop that header before passing it on (do not list it in Vector's headers option, so it is never stored). In the OneLogin Admin Portal go to Developers, Webhooks, New Webhook, choose Event Webhook for Log Management, set Format to SIEM (NDJSON), enter the HTTPS address as Listener URL and add the secret under Custom Headers as name:value. OneLogin posts a batch every 60 seconds or every 20 events, and each NDJSON line becomes its own event in Vector. The endpoint must answer HTTP 200; while it is unreachable OneLogin drops new batches and retries a single probe, and after about 12 hours it disables the webhook and records event 413 BROADCASTER_DISABLED, so set a notification for that event. Set Vector's socket sink (mode tcp, json codec, newline_delimited framing) to the UTMStack Collector address and its JSON input port. OneLogin sends every account event (sign-ins, user, app, role and policy changes) with no filtering on its side; the feature needs a OneLogin plan that includes Single Sign-On.",
     bridge: { name: "OneLogin event webhook into Vector (http_server source, socket sink)", url: "https://vector.dev/docs/reference/configuration/sources/http_server/", kind: "generic" },
     docs: "https://onelogin.service-now.com/support?id=kb_article&sys_id=d92fcba087d7361039effea9cebb353d",
+    logo: "oneidentity.svg",
   },
   {
     id: "open-liberty-websphere-liberty",
@@ -5939,6 +6090,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "application",
     note: "Run the server in the foreground under systemd with the command server run <serverName> (for example ExecStart=/opt/wlp/bin/server run defaultServer), not server start, which redirects the output to console.log. Console output then goes to the system journal. By default only AUDIT and higher messages reach the console, so set consoleLogLevel=\"INFO\" if you also want informational messages. To send more than messages, set consoleFormat=\"json\" and consoleSource=\"message,accessLog,ffdc,audit\" on the logging element in server.xml (or WLP_LOGGING_CONSOLE_FORMAT, WLP_LOGGING_CONSOLE_LOGLEVEL and WLP_LOGGING_CONSOLE_SOURCE in server.env); consoleSource only takes effect with the json format. The audit source needs the Audit feature (audit-1.0), and accessLog needs HTTP access logging turned on.",
     docs: "https://openliberty.io/docs/latest/log-trace-configuration.html",
+    logo: "ibm.svg",
   },
   {
     id: "open-policy-agent",
@@ -5950,6 +6102,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Turn on decision_logs.console in the OPA configuration so decisions are written as JSON to standard output. Collect that output with Fluent Bit and send it as newline-delimited JSON over TCP to a UTMStack JSON input listener.",
     bridge: { name: "Fluent Bit", url: "https://docs.fluentbit.io/manual/data-pipeline/outputs/tcp-and-tls", kind: "generic" },
     docs: "https://www.openpolicyagent.org/docs/latest/management-decision-logs/",
+    logo: "cloudnativecomputingfoundation.png",
   },
   {
     id: "open-iscsi-initiator-iscsid",
@@ -5981,6 +6134,8 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "An organization owner turns on audit logging in the OpenAI Platform under organization settings > Data controls > Data retention (nothing is recorded before that) and creates an Admin API key with Audit Logs set to Read, kept only on the collection host in a file readable by the script's account and never written to its output or logs. Run a small scheduled script, for example every minute, that calls GET https://api.openai.com/v1/organization/audit_logs?limit=100&effective_at[gte]=<saved time minus a few minutes> with the header Authorization: Bearer <Admin key>, and keeps requesting with after=<last_id> while has_more is true so no page is skipped. The script sends each item of the data list as one JSON object on its own line over TCP to the Collector's JSON input port, skips ids it already sent (keep the ids of the last hour in the state file, which covers the overlap), and only after a successful send saves the newest effective_at, so a restart, outage or late-arriving event does not lose entries. Do not use Vector's http_client source alone, because it cannot follow the after cursor, and Filebeat has no plain TCP output for the Collector. The events cover API keys, projects, users, roles, invites, service accounts, logins and organization settings.",
     bridge: { name: "Customer-run paginated poller script with saved state, sending JSON lines over TCP", url: "https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/audit_logs/methods/list", kind: "generic" },
     docs: "https://help.openai.com/en/articles/9687866-admin-and-audit-logs-api-for-the-api-platform",
+    logo: "openai.svg",
+    logoDark: "openai-dark.svg",
   },
   {
     id: "opencanary",
@@ -5991,6 +6146,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "security",
     note: "OpenCanary sends its alerts only to the handlers listed under logger > kwargs > handlers in /etc/opencanaryd/opencanary.conf. With the default \"console\" and \"file\" handlers, \"opencanaryd --start\" does not put alerts in the journal: the daemon throws away its standard output, and its --syslog option only covers Twisted's own messages such as HTTP request lines. Add a handler like the documented \"syslog-unix\" example (class logging.handlers.SysLogHandler, formatter syslog_rfc) but set \"address\": \"/dev/log\" so it writes to the local system log, then restart OpenCanary; alerts then appear in the journal as JSON lines that start with \"opencanaryd[\". Or run \"opencanaryd --dev\" in the foreground under your own systemd unit, so the journal captures the console handler's output. A Docker install reaches the host journal only with Docker's journald log driver.",
     docs: "https://opencanary.readthedocs.io/en/latest/starting/configuration.html",
+    logo: "thinkst.png",
   },
   {
     id: "openconnect-vpn-server-ocserv",
@@ -6031,6 +6187,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "identity",
     note: "slapd logs to the local syslog facility local4 by default. Set olcLogLevel (for example stats) and add an rsyslog rule that forwards local4 to the UTMStack Collector on port 7014.",
     docs: "https://www.openldap.org/doc/admin26/slapdconf2.html",
+    logo: "openldap.svg",
   },
   {
     id: "opennebula",
@@ -6052,6 +6209,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "web-server",
     note: "OpenResty writes to its own log files by default, so the agent sees nothing until you change nginx.conf. Set error_log syslog:server=unix:/dev/log; and access_log syslog:server=unix:/dev/log combined; then reload OpenResty; the lines then reach the system journal under the tag nginx. The log lines use the same format as NGINX.",
     docs: "https://nginx.org/en/docs/syslog.html",
+    logo: "openrestyinc.png",
   },
   {
     id: "opensearch",
@@ -6084,6 +6242,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "messaging",
     note: "The shipped /etc/opensips/opensips.cfg already sets stderror_enabled=no, syslog_enabled=yes and syslog_facility=LOG_LOCAL0, so routing, accounting and xlog() messages reach the system journal under the opensips program name. If your configuration was written from scratch, add syslog_enabled=yes, because the built-in default for that setting is off in version 3.4 and later.",
     docs: "https://docs.opensips.org/manual/3-4/script-coreparameters/",
+    logo: "opensipssolutions.jpg",
   },
   {
     id: "opensmtpd",
@@ -6094,6 +6253,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "mail",
     note: "Install the distribution's opensmtpd package and enable its service: opensmtpd on Debian, Ubuntu and Fedora, smtpd on Arch Linux. The packaged unit starts smtpd as a background daemon. In that mode smtpd logs to the system log under the mail facility, so incoming sessions, deliveries and relay results show up in the systemd journal with the identifier \"smtpd\". No setting needs to change.",
     docs: "https://man.openbsd.org/smtpd.8",
+    logo: "openbsdproject.png",
   },
   {
     id: "openssh-server-for-windows",
@@ -6138,6 +6298,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "devops",
     note: "Only the OpenVox agent is covered. The openvox-agent service (puppet.service) sends its messages to the system log by default, so catalog runs, changed resources and failures reach the systemd journal that the UTMStack Linux agent reads (journalctl -u puppet). Do not set logdest to a file path in /etc/puppetlabs/puppet/puppet.conf. The OpenVox server keeps Puppet Server's default of writing only to its own log file, so it is not covered.",
     docs: "https://man.archlinux.org/man/extra/openvox/puppet-agent.8.en",
+    logo: "voxpupuli.png",
   },
   {
     id: "openvpn",
@@ -6225,6 +6386,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Run Vector's http_server source (json decoding) behind a reverse proxy with a public address and a valid HTTPS certificate; have the proxy reject requests that do not carry your long secret and drop that header before passing them on. In Orca go to Settings, Connections, Integrations, Webhooks, Configure, Create, enter the HTTPS address as Trigger URL and put the secret in the API Key field (other vendors' Orca guides use this field as a bearer token, entered as Bearer, a space, then the secret). Send one test alert (Alerts, open an alert, Take Action, Notifications, Send to webhook) and confirm in the proxy log which header carries the key, normally Authorization, before you turn on the check. Then in Orca's Automations create an automation whose query selects the alerts you want (for example high and critical risk level) and whose action sends them to that webhook; each call carries one alert and becomes one event. Set Vector's socket sink (mode tcp, json codec, newline_delimited framing) to the UTMStack Collector address and its JSON input port.",
     bridge: { name: "Orca webhook integration and automation into Vector (http_server source, socket sink)", url: "https://vector.dev/docs/reference/configuration/sources/http_server/", kind: "generic" },
     docs: "https://docs.port.io/guides/all/ingest-vulnerability-alerts-from-orca-security-using-a-custom-webhook-integration/",
+    logo: "orcasecurity.svg",
   },
   {
     id: "osquery",
@@ -6235,6 +6397,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "endpoint",
     note: "osquery packages install the osqueryd systemd service, but by default results go only to files in /var/log/osquery. Add --logger_plugin=syslog (or --logger_plugin=filesystem,syslog to keep the files) to /etc/osquery/osquery.flags and restart osqueryd; query results and status lines are then sent to syslog and reach the journal under the identifier osqueryd. Warnings and errors already reach the journal through the service's standard error.",
     docs: "https://osquery.readthedocs.io/en/stable/deployment/logging/",
+    logo: "osquery.svg",
   },
   {
     id: "ossec",
@@ -6245,6 +6408,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "ids",
     note: "In ossec.conf on the OSSEC server, add a syslog_output block with server set to the UTMStack Collector address, port 7014, format cef and protocol tcp (UDP is the default and can cut long alerts). Then run ossec-control enable client-syslog and restart OSSEC.",
     docs: "https://www.ossec.net/docs/docs/manual/output/syslog-output.html",
+    logo: "ossecproject.png",
   },
   {
     id: "ovhcloud",
@@ -6256,6 +6420,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In the OVHcloud Console open Observability, Logs Explorer, pick your Logs Data Platform service and make sure the stream that receives your service and account logs has WebSocket streaming turned on. On the Live Tail tab select that stream, click Start and use Actions, Copy WebSocket address. That address carries an access token (tk=), so treat it as a password and keep it in a file only the service user can read. On a Linux host run Vector with an exec source in streaming mode that runs ldp-tail with --address set to that address and --raw, with json decoding and include_stderr set to false (ldp-tail writes its connection messages to standard error), so each output line (one log) becomes one event. Add a socket sink (mode tcp, json codec, newline_delimited framing) to the UTMStack Collector address and its JSON input port. ldp-tail reconnects after a dropped connection and Vector restarts it if it exits, but logs that arrive while it is down are not sent automatically; ldp-tail can fetch a past window by adding begin and end Unix timestamps to the address.",
     bridge: { name: "ldp-tail (OVHcloud Logs Data Platform live tail tool)", url: "https://github.com/ovh/ldp-tail", kind: "vendor" },
     docs: "https://docs.ovhcloud.com/en/guides/manage-and-operate/observability/logs-data-platform/ldp-tail",
+    logo: "ovhcloud.svg",
   },
   {
     id: "owncloud-server",
@@ -6278,6 +6443,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "monitoring",
     note: "Keep to_syslog: yes in the logging section of /etc/corosync/corosync.conf (the usual default). Pacemaker sends its notice-level and more serious messages to syslog with the facility set by PCMK_logfacility (default daemon) in /etc/sysconfig/pacemaker or /etc/default/pacemaker, so cluster membership changes, fencing and resource failover reach the system journal. The detailed log in /var/log/pacemaker/pacemaker.log is not collected.",
     docs: "https://clusterlabs.org/projects/pacemaker/doc/3.0/Pacemaker_Explained/html/local-options.html",
+    logo: "clusterlabs.png",
   },
   {
     id: "packetbeat",
@@ -6311,6 +6477,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "Run Patroni as a systemd service and leave log.dir unset in patroni.yml; Patroni then writes its own log, including leader elections, failovers and replica state changes at the default INFO level, to standard error, which the systemd journal keeps under the service's name: patroni where the package ships patroni.service, or patroni@VERSION-CLUSTER (for example patroni@16-main) with the Debian and Ubuntu template unit. If log.dir is set, Patroni writes to files there instead and nothing reaches UTMStack. The PostgreSQL server log is separate and follows PostgreSQL's own logging settings (the Debian package's generated configuration writes it to files under /var/log/postgresql).",
     docs: "https://patroni.readthedocs.io/en/latest/yaml_configuration.html#log",
+    logo: "zalandoopensource.png",
   },
   {
     id: "percona-server-for-mongodb",
@@ -6321,6 +6488,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "The mongod package writes to a log file by default. In /etc/mongod.conf set systemLog.destination: syslog and remove systemLog.path, so the server log reaches the system journal. For the audit trail set auditLog.destination: syslog; with no auditLog.filter it records every audited event type, such as logins, user and role changes and collection or database drops, but only failed authorization checks (logging successful ones needs auditAuthorizationSuccess, which slows the server). Add an auditLog.filter if you want fewer events, then restart the mongod service.",
     docs: "https://docs.percona.com/percona-server-for-mongodb/7.0/audit-logging.html",
+    logo: "percona.svg",
   },
   {
     id: "percona-server-for-mysql",
@@ -6331,6 +6499,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "By default the package writes the error log to a file (log-error, for example /var/log/mysql/error.log). To send it to the system log, run INSTALL COMPONENT 'file://component_log_sink_syseventlog' and set log_error_services = 'log_filter_internal; log_sink_syseventlog' (use SET PERSIST, or put it in my.cnf). For logins and queries, set audit_log_handler=SYSLOG on the Audit Log plugin; note Percona marks that plugin as deprecated in favor of the Audit Log Filter.",
     docs: "https://docs.percona.com/percona-server/8.0/audit-log-plugin.html",
+    logo: "percona.svg",
   },
   {
     id: "percona-xtradb-cluster",
@@ -6341,6 +6510,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "By default each node writes its error log (startup, crashes, cluster join and leave messages) to a file, not to the system journal. To send it to the journal, add log_error_services = 'log_filter_internal; log_sink_syseventlog' to the [mysqld] section of my.cnf. To also collect logins and queries, enable the Percona audit log plugin with audit_log_handler = SYSLOG (on 8.4 use the Audit Log Filter component with audit_log_filter.handler = SYSLOG), then restart each node one at a time.",
     docs: "https://docs.percona.com/percona-server/8.0/audit-log-plugin.html",
+    logo: "percona.svg",
   },
   {
     id: "pgbouncer",
@@ -6351,6 +6521,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "In pgbouncer.ini set syslog = 1, with syslog_ident and syslog_facility as needed. Then have the host's rsyslog forward to the UTMStack Collector on port 7014. Under systemd, the Linux agent can also read it from the journal.",
     docs: "https://www.pgbouncer.org/config.html",
+    logo: "pgbouncerproject.svg",
   },
   {
     id: "pgpool-ii",
@@ -6361,6 +6532,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "Pgpool-II logs to standard error by default (log_destination = 'stderr', logging_collector = off), and the packaged pgpool service runs in the foreground, so connection, failover and authentication messages land in the systemd journal. Keep logging_collector = off, or set log_destination = 'syslog' in pgpool.conf; both reach the journal.",
     docs: "https://www.pgpool.net/docs/latest/en/html/runtime-config-logging.html",
+    logo: "pgpoolglobaldevelopmentgroup.png",
   },
   {
     id: "php",
@@ -6394,6 +6566,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "web-server",
     note: "This applies to Passenger Standalone only. Run passenger start as a systemd service in the foreground (without --daemonize) with --log-file /dev/stdout (or \"log_file\": \"/dev/stdout\" in Passengerfile.json; supported since version 5.0.29). Passenger's own messages and the application's standard output and error then go to the system journal. Without that option Passenger Standalone writes to log/passenger.PORT.log in the application directory, which the agent does not collect. In Nginx or Apache mode, Passenger writes to the web server's error log (or the file set by passenger_log_file in Nginx or PassengerLogFile in Apache), which the agent does not collect either.",
     docs: "https://www.phusionpassenger.com/library/admin/standalone/log_file/",
+    logo: "phusion.svg",
   },
   {
     id: "pi-hole",
@@ -6417,6 +6590,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "identity",
     note: "Edit server/default/conf/log4j2.xml, uncomment the SecurityAuditToCEFSyslog appender and its failover appenders, and enable the SecurityAuditToCEFSyslog-FAILOVER reference in the audit loggers. Set the syslog host to the UTMStack Collector and the port to 7014, then restart PingFederate.",
     docs: "https://docs.pingidentity.com/pingfederate/13.1/administrators_reference_guide/pf_writin_audit_log_cef.html",
+    logo: "pingidentity.png",
   },
   {
     id: "pingone",
@@ -6428,6 +6602,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Run Vector on a host reachable from the internet over HTTPS, using a certificate from a trusted certificate authority. Give it an http_server source (tls on, auth strategy bearer with a long random token, framing newline_delimited, decoding json) and a socket sink (mode tcp, encoding json, framing newline_delimited) pointing at the UTMStack Collector JSON input port. In each PingOne environment go to Integrations, then Webhooks, and add a webhook with Protocol HTTPS (TCP/IP is still beta), the Vector address as Destination URL (add :port if it is not 443), and Authentication Method OAuth 2 Bearer Token with the same token and Auth Scheme Type Bearer. Under Payload Format choose NDJSON with Event Schema Ping Activity Format, tick Include IP address and Include User Agent, then pick the event types (sign-ons, user and admin changes, multi-factor events), and leave filters such as Populations empty unless needed, because all filters must match. PingOne posts up to 500 events per request, one JSON object per line, so each event becomes its own record; it retries until it gets 200 OK and drops events older than 7 days. Use Test Connection on the webhook's Overview tab to confirm delivery.",
     bridge: { name: "Vector (http_server source) receiving PingOne webhooks", url: "https://vector.dev/docs/reference/configuration/sources/http_server/", kind: "generic" },
     docs: "https://docs.pingidentity.com/pingone/integrations/p1_create_webhook.html",
+    logo: "pingidentity.png",
   },
   {
     id: "pingone-advanced-identity-cloud",
@@ -6439,6 +6614,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Run Vector with a splunk_hec source on an HTTPS address that Ping's cloud can reach (tls on, with a certificate from a trusted certificate authority), valid_tokens set to a long token you choose and store_hec_token left off, plus a socket sink (mode tcp, encoding json, framing newline_delimited) to the UTMStack Collector address and its JSON input port. Leave Vector acknowledgements off, because Ping requires indexer acknowledgment to be disabled. In Advanced Identity Cloud get an access token with the fr:idc:telemetry:* scope, for example through a service account. Send a PUT request with that bearer token to https://YOUR-TENANT-FQDN/environment/telemetry/splunk/YOUR-ID (YOUR-ID is a name you pick, such as utmstack) with a JSON body holding endpoint (the Vector HTTPS address ending in /services/collector/event), token (the Vector token) and sources (for example am-authentication, am-access, am-activity, idm-activity, idm-access). A tenant allows only one log-streaming setup, so check GET /environment/telemetry and delete any existing one first; logs start a few minutes later, and each event Ping posts becomes one record.",
     bridge: { name: "Vector (splunk_hec source) receiving PingOne Advanced Identity Cloud log streaming", url: "https://vector.dev/docs/reference/configuration/sources/splunk_hec/", kind: "generic" },
     docs: "https://docs.pingidentity.com/pingoneaic/tenants/audit-debug-logs-push-api.html",
+    logo: "pingidentity.png",
   },
   {
     id: "portsentry",
@@ -6470,6 +6646,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "mail",
     note: "Postfix writes its mail log through the local syslog service (mail facility). On the mail server, add a forwarding rule in rsyslog or syslog-ng that sends mail.* to the UTMStack Collector on port 7014 (TCP or UDP).",
     docs: "https://www.postfix.org/MAILLOG_README.html",
+    logo: "postfix.svg",
   },
   {
     id: "postgresql",
@@ -6491,6 +6668,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "email-security",
     note: "Postgrey writes its greylisting decisions (mail delayed, passed, client whitelisted) through the system log on the mail facility by default, so they land in the systemd journal that the UTMStack Linux agent reads. Install the agent on the mail server running Postgrey and look for entries with the program name postgrey. Leave the --syslog-facility option at its default (mail) or set it to another facility; any value still reaches the journal.",
     docs: "https://manpages.debian.org/bookworm/postgrey/postgrey.8.en.html",
+    logo: "davidschweikert.png",
   },
   {
     id: "postman-audit-logs",
@@ -6514,6 +6692,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Run Vector on a host reachable from the internet over HTTPS with a valid certificate, with an http_server source that decodes JSON and requires a username and password, and a socket sink (TCP, JSON lines) pointing at the UTMStack Collector JSON input port. Allow only Postmark's published webhook IP addresses through the firewall. In Postmark open each server, then the message stream, then Webhooks, add a webhook to that HTTPS address with the same username and password, and select bounce, spam complaint, delivery and subscription change events (open and click are optional and noisy).",
     bridge: { name: "Vector (http_server source) receiving Postmark webhooks", url: "https://vector.dev/docs/reference/configuration/sources/http_server/", kind: "generic" },
     docs: "https://postmarkapp.com/developer/webhooks/webhooks-overview",
+    logo: "activecampaign.png",
   },
   {
     id: "power-bi-report-server",
@@ -6535,6 +6714,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "dns",
     note: "No change needed for normal messages. The packaged pdns.service starts the server with --disable-syslog and the systemd journal collects its output directly, so the Linux agent receives it. To log every incoming DNS question, set log-dns-queries=yes and loglevel=5 (or higher) in pdns.conf. Expect a large volume; PowerDNS advises this mainly for debugging.",
     docs: "https://doc.powerdns.com/authoritative/running.html",
+    logo: "powerdns.svg",
   },
   {
     id: "powerdns-recursor",
@@ -6545,6 +6725,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "dns",
     note: "PowerDNS Recursor logs to the local syslog service, but the packaged systemd service starts it with syslog turned off (--disable-syslog), so its messages go to the systemd journal under the name pdns-recursor. If the UTMStack Linux agent runs on that host it already collects them. Otherwise make sure rsyslog receives journal messages (the imjournal module, or ForwardToSyslog=yes in journald.conf) and forward them to the UTMStack Collector with a line such as *.* @@COLLECTOR-IP:7014 for TCP (rsyslog ends each TCP message with a newline, as the Collector needs) or *.* @COLLECTOR-IP:7014 for UDP. Query logging is off by default (quiet=yes); set quiet=no in recursor.conf, or quiet: false under logging in the YAML settings, to also log each query, which can be very high volume.",
     docs: "https://doc.powerdns.com/recursor/settings.html",
+    logo: "powerdns.svg",
   },
   {
     id: "powershell-7",
@@ -6689,6 +6870,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "data-security",
     note: "This card covers only the on-premises edition (ITM On-Prem, formerly ObserveIT), not the SaaS edition. In the console go to Configuration, then Integrations, then Integrated SIEM, open the SIEM Log Integration tab, select Enable export to ArcSight format, keep Activity Alerts selected (add other data types if wanted), note the folder and file name (default Observeit_activity_log.cef in the Notification Service LogFiles\\ArcSight folder), set a cleanup schedule and save; it cannot be on together with the legacy ObserveIT Logs export. On that Windows server install NXLog Community Edition, read the file with im_file and send each CEF line with om_tcp (one event per line, newline-terminated, which is the om_tcp default) to the UTMStack Collector on port 7014, or the syslog port set on your Forwarder. UTMStack parses the CEF header and extensions; the event class ID in the header tells alerts (400) from user activity (100), DBA activity (200), system events (300), audit (500) and in-app elements (600).",
     docs: "https://prod.docs.oit.proofpoint.com/configuration_guide/configuring_cef_log_integration.htm",
+    logo: "proofpoint.png",
   },
   {
     id: "proofpoint-on-demand-email-security",
@@ -6700,6 +6882,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Ask Proofpoint support to enable the Remote Syslog Forwarding licence for your Proofpoint on Demand cluster; with it, Proofpoint's cloud sends a TLS syslog stream to a host you name. Receive it on a relay (rsyslog or Vector) on an internet-reachable host with a TLS syslog listener and a valid certificate, allow only your cluster's Proofpoint sending addresses through the firewall, and have the relay forward over TCP inside your network, one message per line, to the UTMStack Collector on port 7014 (or the syslog port set on your Forwarder); never expose the Collector itself. In the admin console go to System, then Logs and Reports, then Log Settings, and under Remote Log Settings set Syslog Host and Syslog Port to the relay, choose the TLS transport the licence adds (ask Proofpoint support if you do not see it), and set Syslog Filter Enable and Syslog MTA Enable to On. This sends the mail-flow (MTA) and filter logs, which include connections, deliveries, spam and virus verdicts and rule actions; it does not include TAP threat events.",
     bridge: { name: "Proofpoint Email Protection Remote Syslog Forwarding (MTA and Filter syslog)", url: "https://www.proofpoint.com/us/partners/rsa", kind: "vendor" },
     docs: "https://www.proofpoint.com/us/partners/rsa",
+    logo: "proofpoint.png",
   },
   {
     id: "proofpoint-targeted-attack-protection-tap",
@@ -6711,6 +6894,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In the TAP Threat Insight Dashboard go to Settings and create a service principal and secret. On a Linux host save Proofpoint's retrieve-tap-siem-logs.sh, fill in PRINCIPAL and SECRET, keep ACTION=\"all\" and FORMAT=\"syslog\", set LOGDIR to a fixed folder (by default it uses the folder the script starts in), make the script readable only by its owner because it holds the secret, and run it from cron every 5 minutes; it keeps its place in a lastretrieval file, catches up in one-hour requests and never looks back more than 12 hours. Each run writes a new <time>-tap-siem.log file holding one RFC 5424 event per line. Have rsyslog read LOGDIR/*-tap-siem.log with the imfile module and forward each line unchanged (an action template of just %rawmsg%, otherwise rsyslog adds a second syslog header) with omfwd over TCP to the UTMStack Collector on port 7014, or the syslog port set on your Forwarder. Add a cleanup job, because the script never deletes old files. This sends threat messages that were delivered or blocked and threat clicks that were permitted or blocked.",
     bridge: { name: "Proofpoint retrieve-tap-siem-logs.sh (vendor sample script) with rsyslog file forwarding", url: "https://help.proofpoint.com/Threat_Insight_Dashboard/API_Documentation/SIEM_API", kind: "vendor" },
     docs: "https://help.proofpoint.com/Threat_Insight_Dashboard/API_Documentation/SIEM_API",
+    logo: "proofpoint.png",
   },
   {
     id: "prosody",
@@ -6721,6 +6905,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "messaging",
     note: "By default the Debian package writes to /var/log/prosody/prosody.log and prosody.err, which the agent does not read. In /etc/prosody/prosody.cfg.lua set `log = { info = \"*syslog\" }` (or `log = \"*syslog\"`) and restart Prosody; client logins, failed sign-ins and server-to-server connections then go to syslog and the journal. The syslog output needs the posix module; on older versions add \"posix\" to modules_enabled if it is not already loaded.",
     docs: "https://prosody.im/doc/logging",
+    logo: "prosodyimopensource.svg",
   },
   {
     id: "protected-users-and-authentication-policy-failures",
@@ -6777,6 +6962,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "ProxySQL writes its error log as plain text to a file (errorlog, default proxysql.log in the data directory, usually /var/lib/proxysql/proxysql.log). The audit log (set mysql-auditlog_filename; client and admin logins, failed logins and disconnects) is written as JSON. The query events log (mysql-eventslog_filename) is binary by default, so set mysql-eventslog_format=2 to get JSON before you ship it. Both audit and events files get an 8-digit number added to the name, so match them with a wildcard. On the ProxySQL host, read these files with rsyslog's imfile module (give each a tag such as proxysql-audit) and forward them with omfwd to the UTMStack Collector syslog port 7014 over TCP or UDP. rsyslog's default forwarding format is RFC 3164 and its TCP output ends each message with a newline; an error log entry that spans several lines arrives as several records unless you set imfile's startmsg.regex to the date at the start of each entry.",
     bridge: { name: "rsyslog imfile input with omfwd forwarding", url: "https://docs.rsyslog.com/doc/configuration/modules/imfile.html", kind: "generic" },
     docs: "https://proxysql.com/documentation/error-log/",
+    logo: "proxysqlllc.png",
   },
   {
     id: "psad-port-scan-attack-detector",
@@ -6787,6 +6973,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "ids",
     note: "psad reads the firewall's LOG messages and writes port-scan detections and automatic blocks to syslog by default (ALERTING_METHODS ALL; identity psad, facility LOG_LOCAL7), so the UTMStack Linux agent collects them from the journal without changes. Make sure the firewall has LOG rules (for example iptables -A INPUT -j LOG). psad 2.4.0 and later reads the firewall lines from journalctl on its own on systemd hosts (AUTO_DETECT_JOURNALCTL Y in /etc/psad/psad.conf). If that setting is turned off and the host has no /var/log/messages or /var/log/syslog file, set ENABLE_FW_MSG_READ_CMD Y instead. Do not set ALERTING_METHODS to nosyslog.",
     docs: "https://github.com/mrash/psad/blob/master/psad.conf",
+    logo: "cipherdyne.png",
   },
   {
     id: "pub-sub",
@@ -6842,6 +7029,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "storage",
     note: "Pure-FTPd logs to syslog by default with the ftp facility, covering successful logins, failed logins (\"Authentication failed for user\"), and uploads, downloads and deletions, so the UTMStack Linux agent collects them from the journal with no change. Make sure SyslogFacility is not set to none, because that turns logging off. Set VerboseLog to yes if you also want every client command recorded. These settings live in pure-ftpd.conf, or on Debian and Ubuntu as one file per setting in /etc/pure-ftpd/conf (for example /etc/pure-ftpd/conf/SyslogFacility).",
     docs: "https://github.com/jedisct1/pure-ftpd/blob/master/pure-ftpd.conf.in",
+    logo: "pureftpdproject.png",
   },
   {
     id: "push-security",
@@ -6853,6 +7041,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In the Push Security admin console go to Settings, open the Webhooks tab and click +Webhook. Enter an HTTPS address with a valid certificate that a Vector host exposes to the internet, add a custom header with a long random secret, pick the event types, and click Generate Webhook. Keep the signing secret Push then shows. Configure Vector with an http_server source (TLS on, JSON decoding) whose custom auth checks that header, and do not list that header in the source's headers option, so the secret never ends up in the records. Add a socket sink in TCP mode with newline-delimited JSON pointed at the UTMStack Collector's JSON input port. Push then sends activity (logins, file uploads and downloads), audit, control (blocked or warned actions), detection and entity events as one JSON object per line.",
     bridge: { name: "Vector (http_server source to socket sink) receiving Push Security webhooks", url: "https://vector.dev/docs/reference/configuration/sources/http_server/", kind: "generic" },
     docs: "https://help.pushsecurity.com/articles/6800068009",
+    logo: "pushsecurity.svg",
   },
   {
     id: "python",
@@ -6886,6 +7075,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "Run QuestDB with the systemd unit from the vendor's 'Launch QuestDB with systemd' guide (questdb.service, with SyslogIdentifier=questdb). The default log.conf writes to standard output as well as a file, so the logs land in the journal. If you start it with questdb.sh instead, logs go only to files in the log folder and do not reach UTMStack.",
     docs: "https://questdb.com/docs/deployment/systemd/",
+    logo: "questdb.svg",
   },
   {
     id: "rabbitmq",
@@ -6918,6 +7108,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In the Rapid7 Command Platform go to Administration > User API Keys and create a user key for an account with read-only InsightIDR access (a user key inherits that user's rights; an organization key can do everything and is not needed). On a host, run Filebeat with an httpjson input that calls GET https://REGION.api.insight.rapid7.com/idr/v2/investigations every few minutes (REGION is us, us2, us3, eu, ca, au or ap), with the headers X-Api-Key and Accept-version: investigations-preview and the parameters size=100 and sort=created_time,ASC. Set start_time from a cursor that stores the created_time of the last investigation received (without start_time the API returns the last 28 days), use response.split on body.data so each investigation becomes its own record, and page by adding 1 to the index parameter (it starts at 0) until it reaches metadata.total_pages. Filebeat has no plain TCP output, so send its output to Logstash and forward from there with a tcp output and the json_lines codec to the UTMStack Collector's JSON input port. This brings in new investigations (title, priority, status, source, assignee); later status changes to existing ones are not sent again.",
     bridge: { name: "Elastic Filebeat httpjson input polling the InsightIDR Investigations API, sent through Logstash tcp output", url: "https://www.elastic.co/guide/en/beats/filebeat/current/filebeat-input-httpjson.html", kind: "generic" },
     docs: "https://help.rapid7.com/insightidr/en-us/api/v2/docs.html",
+    logo: "rapid7.svg",
   },
   {
     id: "rasdaemon-hardware-error-reporting",
@@ -6938,6 +7129,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "On a Debian or Ubuntu package install, RavenDB 6.x writes its server logs to /var/log/ravendb/logs and its audit log to /var/log/ravendb/audit; the ravendb service unit sets these with RAVEN_Logs_Path and RAVEN_Security_AuditLog_FolderPath. Other installs use the Logs folder next to the server, or whatever folder Logs.Path names in settings.json. RavenDB has no syslog output, so add an rsyslog imfile input on the server that reads only the *.log files in those folders, with a tag such as ravendb. Then forward them with an omfwd action, protocol tcp (or udp), to the UTMStack Collector on port 7014. rsyslog's TCP forwarding ends each message with a newline, which the Collector needs. At the default log level (Logs.Mode Operations), RavenDB logs only high-level operational messages.",
     docs: "https://docs.ravendb.net/6.0/server/configuration/logs-configuration",
+    logo: "ravendbhibernatingrhinos.png",
   },
   {
     id: "ray",
@@ -6959,6 +7151,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "identity",
     note: "realmd joins a Linux machine to an Active Directory or FreeIPA domain (realm join, realm leave, realm permit, realm deny). It is a systemd service started on demand. It writes what each operation does to the system journal with the identifier realmd and the auth facility: the commands it runs (lines starting with *), their output, and errors (lines starting with !). The UTMStack Linux agent collects these from the journal. To check, run journalctl -t realmd after a realm command. No setting needs to change.",
     docs: "https://gitlab.freedesktop.org/realmd/realmd/-/blob/master/service/realm-daemon.c",
+    logo: "freedesktoporgrealmdproject.png",
   },
   {
     id: "realvnc-server-on-linux",
@@ -6969,6 +7162,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "application",
     note: "When RealVNC Server runs in Service Mode (the vncserver-x11-serviced service), it logs to syslog by default, with the USER facility (syslog's 'user programs' message category). Connections that sign in with the system's own passwords are also logged to AUTHPRIV, syslog's category for login and security messages. On systemd distributions both arrive in the journal, which the UTMStack Linux agent reads, so no change is needed. User Mode and Virtual Mode sessions write to files in the user's ~/.vnc folder instead, so only Service Mode and the Virtual Mode daemon are covered. The parameters Log and SyslogFacility control the destination.",
     docs: "https://help.realvnc.com/hc/en-us/articles/360002254238-All-About-Logging",
+    logo: "realvnc.png",
   },
   {
     id: "realvnc-server-on-windows",
@@ -6980,6 +7174,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "application",
     note: "RealVNC Server in Service Mode writes each connection to the Windows Application log, source VNC Server, event ID 256, as one line of text. It records connected, authenticated or disconnected, the remote address and port, the Windows account used, and the disconnect reason, for example AuthFailure. Do not rely on the UTMStack Windows agent for this. The v12 agent keeps only named event data fields, and RealVNC stores this text in an unnamed field, so it arrives without those details. Instead, install NXLog Community Edition on that computer. Add an im_msvistalog input whose Query selects the Application log for the provider named VNC Server, build the message with to_syslog_bsd() from xm_syslog, and send it with om_udp to the UTMStack Collector on port 7014. Leave logging at default in RealVNC Server, Options, Troubleshooting, or make sure a custom Log value includes *:EventLog:10. In User Mode, RealVNC Server logs only to a file, not to the Event Log.",
     docs: "https://help.realvnc.com/hc/en-us/articles/360016126211-Reviewing-logs-of-connections-to-RealVNC-Server",
+    logo: "realvnc.png",
   },
   {
     id: "recorded-future",
@@ -6991,6 +7186,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "An Enterprise Administrator creates an API token in the Recorded Future portal. The licence must include the Alert API (classic alerts); Playbook Alerts use a separate API that this card does not cover. On a host, run Filebeat with an httpjson input that calls GET https://api.recordedfuture.com/alert/v3 every few minutes. Send the header X-RFToken and the parameters orderby=triggered, direction=asc and limit=1000. Fill the triggered parameter from the input's cursor: store log.triggered of the last alert received and send it as a range whose lower end excludes that time and whose upper end is open, for example (2026-12-09T10:00:00.000Z,]. Use [-1d,] as the first-run default. Set response.split on body.data so each alert becomes its own event. No paging is needed while fewer than 1000 alerts trigger between polls, because results come oldest first and the cursor moves forward; the API returns at most 1000 results per search. Filebeat has no plain TCP output, so send to Logstash with a beats input. Add a json filter on the message field to turn the alert text back into fields, then use a tcp output with codec json_lines to the UTMStack Collector's JSON input port. Each line then holds one alert: rule, hits and entities, log with the triggered time, and url.portal.",
     bridge: { name: "Elastic Filebeat httpjson input polling the Recorded Future Alert API v3, sent through Logstash tcp output (json_lines)", url: "https://www.elastic.co/guide/en/beats/filebeat/current/filebeat-input-httpjson.html", kind: "generic" },
     docs: "https://docs.recordedfuture.com/reference/get-started",
+    logo: "recordedfuturemastercard.png",
   },
   {
     id: "red-hat-ansible-automation-platform-containerized",
@@ -7048,6 +7244,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "messaging",
     note: "On Linux package installs (deb or rpm), Redpanda runs as the systemd service redpanda and writes its broker log to the systemd journal; Redpanda's own readiness checks read it with journalctl -u redpanda. Install the UTMStack Linux agent on each Redpanda node. It reads the whole journal, including the redpanda and redpanda-tuner units. No Redpanda setting needs to change. This card covers package installs only; in Docker or Kubernetes the broker log goes to the container runtime, not the host journal.",
     docs: "https://docs.redpanda.com/streaming/current/deploy/redpanda/manual/production/production-readiness/",
+    logo: "redpandadata.png",
   },
   {
     id: "remote-desktop-connection-broker",
@@ -7092,6 +7289,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "application",
     note: "RT logs to syslog by default with the tag RT: $LogToSyslog is info in RT_Config.pm. Failed logins (logged as FAILED LOGIN for the user name from the client address), permission errors and other application messages therefore reach the systemd journal on the RT server, where the UTMStack Linux agent collects them. Look for entries tagged RT. Do not set $LogToSyslog to undef in RT_SiteConfig.pm; $LogToFile can stay off. This applies when RT runs directly on the host. If RT runs in a container without the host's /dev/log, its messages stay inside the container.",
     docs: "https://docs.requesttracker.com/rt/latest/RT_Config.html",
+    logo: "bestpracticalsolutions.png",
   },
   {
     id: "resend",
@@ -7115,6 +7313,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "web-server",
     note: "In Resin 4.0 on Unix, open resin.xml, declare the namespace xmlns:resin as urn:java:com.caucho.resin, and add a resin:SyslogHandler inside a logger element, for example with level warning and facility local0. Resin then sends its server log to the local syslog daemon. In rsyslog, forward that facility (local0.*) with an omfwd action, protocol tcp (or udp), to the UTMStack Collector on port 7014; rsyslog's TCP forwarding ends each message with a newline, as the Collector requires. Access logs cannot go to syslog, because their path can only be a file, stdout or stderr. Read the access log file with an rsyslog imfile input and forward it the same way. Resin documents the SyslogHandler for Unix only.",
     docs: "https://www.caucho.com/resin-4.0/admin/logging.xtp",
+    logo: "cauchotechnology.png",
   },
   {
     id: "rethinkdb",
@@ -7126,6 +7325,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "RethinkDB writes its log to the file set by the log-file option, by default log_file inside the server's data directory (packaged installs keep the data directory under /var/lib/rethinkdb/, one folder per instance). On the same host, have rsyslog read that file with the imfile module and forward it with omfwd to the UTMStack Collector on port 7014, over UDP or TCP. rsyslog's default TCP framing ends every message with a newline, which the Collector needs to split records. Each RethinkDB log line then arrives as one syslog record.",
     bridge: { name: "rsyslog", url: "https://docs.rsyslog.com/doc/configuration/modules/omfwd.html", kind: "generic" },
     docs: "https://rethinkdb.com/docs/config-file/",
+    logo: "rethinkdb.svg",
   },
   {
     id: "riak",
@@ -7136,6 +7336,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "In riak.conf set log.syslog = on (optionally log.syslog.ident, log.syslog.facility and log.syslog.level) so Riak logs to the local syslog daemon, then have rsyslog or syslog-ng forward those messages to the UTMStack Collector on port 7014.",
     docs: "https://docs.riak.com/riak/kv/latest/configuring/reference/index.html",
+    logo: "riak.svg",
   },
   {
     id: "rippling",
@@ -7147,6 +7348,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In Rippling, open Developer, API credentials and create an API token on the current REST API version with the activity-log.read scope; the token owner must be a full admin or Activity Log admin to see company-wide events, and Rippling revokes a token left unused for 30 days. On a host, run Filebeat with an httpjson input that calls GET https://rest.ripplingapis.com/activity-log/ with the header Authorization: Bearer and the token, limit=100, order_by=occurred_at asc and filter=occurred_at ge followed by the saved cursor time in YYYY-MM-DDTHH:MM:SS form; Rippling keeps only the last 90 days, so the first run must start inside that window. The reply holds the events in results and the next page as a full URL in next_link: set response.split on body.results so each event becomes its own record, set response.pagination to put [[.last_response.body.next_link]] into url.value with fail_on_template_error on so paging stops when next_link is null, and keep the newest occurred_at in the httpjson cursor for the next run (the ge filter can repeat the boundary event once). Send Filebeat output to Logstash and use a Logstash tcp output with the line codec and format %{message}, so each original Rippling event goes as one JSON line to the UTMStack Collector's JSON input port. It brings in the Rippling Activity Log, whose event_type codes (such as USER_LOGIN_SUCCESS) cover sign-ins and account and access changes; if the call is refused, check the token owner's admin role and ask Rippling whether your account includes API access.",
     bridge: { name: "Elastic Filebeat httpjson input polling the Rippling Activity Log API, sent through a Logstash tcp output", url: "https://www.elastic.co/guide/en/beats/filebeat/current/filebeat-input-httpjson.html", kind: "generic" },
     docs: "https://developer.rippling.com/documentation/rest-api/reference/list-activity-log",
+    logo: "rippling.svg",
   },
   {
     id: "rocket-chat",
@@ -7235,6 +7437,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "email-security",
     note: "By default the package writes to /var/log/rspamd/rspamd.log, which the agent does not read. Create /etc/rspamd/local.d/logging.inc with type = \"syslog\"; and facility = \"mail\"; (or type = \"console\"; together with systemd = true;), then restart rspamd. Scan results (action, score, symbols, sender, IP address) then reach the systemd journal. Keep level at \"notice\" or \"info\", because scan results are logged at the notice level.",
     docs: "https://docs.rspamd.com/configuration/logging/",
+    logo: "rspamdproject.png",
   },
   {
     id: "rsync-daemon",
@@ -7256,6 +7459,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "data-security",
     note: "In Rubrik Security Cloud open the app tray, Settings, Notifications, Syslogs, select the clusters and click Add Syslog Export Rule. Enter the UTMStack Collector address, choose UDP as the protocol and 7014 as the port, then pick the facility and the lowest severity to send (the cluster sends that severity and higher) and click Add. For UDP the cluster cannot confirm the connection, so check that its test message appears in UTMStack. Rubrik sends its cluster events, the same messages shown in its Activity Log, in RFC 5424 syslog format. Use UDP because Rubrik does not document how it separates messages on TCP; the TLS option also needs a separate certificate for each cluster.",
     docs: "https://docs.rubrik.com/en-us/saas/saas/adding_a_syslog_export_rule.html",
+    logo: "rubrik.png",
   },
   {
     id: "ruby",
@@ -7289,6 +7493,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In Account Manager, create an API client (client ID and secret); in Business Manager, go to Administration, Organization, WebDAV Client Permissions and give that client the read operation on the /logs path. On a Linux host with Node.js 22.19 or newer, install the Salesforce B2C command line tool (npm install -g @salesforce/b2c-cli), put SFCC_SERVER, SFCC_CLIENT_ID and SFCC_CLIENT_SECRET in the service's protected environment file, and run it as a service: b2c logs tail --json --source webdav --last 0 --filter error --filter customerror --filter warn (each --filter adds one log file type and together they replace the default of error and customerror; --source webdav reads the files in the Logs folder directly). The tail prints one JSON object per line; pipe it to the UTMStack Collector's JSON input port, for example with Vector (stdin source with JSON decoding, socket sink in TCP mode with newline framing). Because --last 0 skips old lines at start, lines written while the service is down are lost; a small --last value gives a short overlap instead. It sends the instance's system error, custom script error and warning log lines. Business Manager logins are in the separate security log in the Securitylogs WebDAV folder, which this command does not read.",
     bridge: { name: "Salesforce B2C CLI (b2c logs tail --json)", url: "https://salesforcecommercecloud.github.io/b2c-developer-tooling/cli/logs.html", kind: "vendor" },
     docs: "https://developer.salesforce.com/docs/commerce/b2c-commerce/guide/b2c-log-files-overview.html",
+    logo: "salesforce.svg",
   },
   {
     id: "salesforce-platform",
@@ -7310,6 +7515,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In Salesforce, create an integration user with API Enabled, View Event Log Files, View Setup and Configuration and Monitor Login History, then an External Client App (Setup, External Client App Manager) with the JWT bearer flow: upload the certificate whose private key Filebeat will hold, choose the api and refresh_token (offline_access) scopes, and pre-authorize the integration user. On a Linux host, run Filebeat with one salesforce input per source, at most five inputs per app because Salesforce keeps only five tokens per user per app: the event_log_file method for EventLogFile (for example EventType = 'Login') and the object method for SetupAuditTrail and LoginHistory. The input splits the replies itself: each row of a downloaded event log file and each record a SOQL query returns becomes its own event, and the saved cursor (CreatedDate for EventLogFile and SetupAuditTrail, LoginTime for LoginHistory) goes into the next query so nothing is read twice. Send Filebeat to Logstash, and give Logstash a tcp output with the json_lines codec pointed at the UTMStack Collector's JSON input port. Without Salesforce Shield or the Event Monitoring add-on, only Login, Logout and a few other event log types exist and are kept for one day, so keep the input running continuously.",
     bridge: { name: "Elastic Filebeat salesforce input with Logstash", url: "https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-salesforce", kind: "generic" },
     docs: "https://www.elastic.co/docs/reference/integrations/salesforce",
+    logo: "salesforce.svg",
   },
   {
     id: "salesforce-real-time-event-monitoring",
@@ -7341,6 +7547,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "storage",
     note: "Samba writes its logs to files under /var/log/samba/ by default. In the [global] section of smb.conf set logging = systemd file so smbd, nmbd and winbindd messages also reach the system journal (use logging = syslog file if your Samba build lacks the systemd backend); do not put an @level on the journal backend, because a backend with a level only receives messages up to that level and would miss the sign-in records below. For file access auditing add vfs objects = full_audit to a share with full_audit:success and full_audit:failure lists (both are empty by default; for example open, renameat and unlinkat); full_audit writes to syslog by default, which also lands in the journal. To record sign-ins, add auth_json_audit:3 to the log level (for example log level = 1 auth_json_audit:3), which logs failed (level 2) and successful (level 3) authentications as JSON on a domain controller, and NTLM, SMB and RPC authentication on a file server. Reload or restart the Samba services afterwards.",
     docs: "https://www.samba.org/samba/docs/current/man-html/smb.conf.5.html",
+    logo: "sambateam.png",
   },
   {
     id: "samba-winbind",
@@ -7351,6 +7558,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "identity",
     note: "By default winbindd writes to /var/log/samba/log.winbindd and sends only level 0 messages (its most serious errors) to the system log. In /etc/samba/smb.conf under [global] add logging = syslog@2 file, which keeps the files and sends levels 0 to 2 to the journal as errors, warnings and notices, and also set log level = 1 winbind:2, because with the default log level of 0 winbindd creates no level 1 or 2 messages for the journal to receive. Restart winbind, then look for journal entries from the winbindd program. User logons through pam_winbind already reach UTMStack through the Linux agent's normal login records.",
     docs: "https://www.samba.org/samba/docs/current/man-html/smb.conf.5.html",
+    logo: "sambateam.png",
   },
   {
     id: "samhain",
@@ -7451,6 +7659,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "devops",
     note: "Semaphore writes its server log to standard output, and the documented way to run it as a service is a unit file you create at /etc/systemd/system/semaphore.service, so the journal gets the log with no change (journalctl -u semaphore.service). This covers task messages \"Task added to queue\" and \"Task started\" with task_id, task_name and, in current versions, username fields, plus server errors. Sign-ins, failed sign-ins and user, role or API token changes are NOT in this log: they go to the audit log, which is off by default (audit.enabled), stays in the Semaphore database, and only Semaphore Pro can send it out. If Semaphore runs in Docker, its log goes to docker logs instead of the journal unless the container uses the journald logging driver.",
     docs: "https://semaphoreui.com/docs/admin-guide/logs",
+    logo: "semaphore.svg",
   },
   {
     id: "sendmail",
@@ -7461,6 +7670,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "mail",
     note: "Sendmail logs every message, connection and error through syslog with the mail facility by default (LogLevel 9), so on systemd systems the entries reach the system journal and the UTMStack Linux agent collects them with no change. Do not lower the LogLevel option in sendmail.cf below 9 if you want per-message and connection records.",
     docs: "https://www.sendmail.org/~ca/email/doc/op-sh-2.html",
+    logo: "proofpointsendmailopensource.png",
   },
   {
     id: "serv-u-mft-server",
@@ -7483,6 +7693,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In ServiceNow, create an integration user (web service access only, time zone GMT) and give it read access, through roles or read rules, to sysevent (login events), sys_audit (record changes) and syslog_transaction (transactions); these tables are usually admin-only by default. On a Linux host, run Filebeat with one httpjson input per table calling the Table API, for example GET https://<instance>.service-now.com/api/now/table/sysevent with sysparm_limit=1000, basic or OAuth login, and a request transform that sets sysparm_query to nameSTARTSWITHlogin^sys_created_on>[[.cursor.created]]^sys_created_on<[[formatDate (now (parseDuration \"-5m\")) \"2006-01-02 15:04:05\"]]^ORDERBYsys_created_on, with the transform's default set to the same query from a fixed start time for the first run. Because each run reads only rows at least five minutes old, every row of a given second already exists when that second is read, so the strict > cursor does not skip same-second rows and does not read the last row again on every run. Set response.split on body.result so every row becomes its own record, follow [[ getRFC5988Link \"next\" .last_response.header.Link ]] while one exists, and save the last row's sys_created_on (.last_event.sys_created_on) as cursor.created. This is not exactly-once: after a Filebeat restart some rows can be sent again (use sys_id to spot repeats), and records in flight when the TCP connection to the Collector drops can be lost, so check for gaps after an outage. Filebeat has no TCP output, so send its output to Logstash (beats input), whose tcp output with the json_lines codec delivers one JSON line per record to the UTMStack Collector's JSON input port.",
     bridge: { name: "Filebeat (httpjson input) with Logstash (beats input, tcp json_lines output)", url: "https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-httpjson", kind: "generic" },
     docs: "https://www.servicenow.com/docs/r/api-reference/rest-apis/c_TableAPI.html",
+    logo: "servicenow.png",
   },
   {
     id: "services-for-nfs-nfs-server",
@@ -7505,6 +7716,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "storage",
     note: "The SFTPGo Linux packages install /lib/systemd/system/sftpgo.service, which sets SFTPGO_LOG_FILE_PATH to empty, so logs go to standard output and the journal captures them under unit sftpgo.service. These logs are JSON lines covering logins (sender login), failed connections (sender connection_failed), uploads and downloads, file commands and REST API requests. Do not set SFTPGO_LOG_FILE_PATH in /etc/sftpgo/sftpgo.env, because that file is read after the unit's setting and overrides it. Keep SFTPGO_LOG_LEVEL at debug (the default), because failed connections are logged at debug level.",
     docs: "https://docs.sftpgo.com/latest/logs/",
+    logo: "sftpgonicolamurino.png",
   },
   {
     id: "shopify",
@@ -7526,6 +7738,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "firewall",
     note: "Shorewall builds iptables LOG rules, and logged packets (for example dropped or rejected connections) go to the kernel log, which the journal keeps, with the prefix 'Shorewall:<chain>:<action>:'. Make sure the policy or rule has a log level (for example 'info' in the LOG LEVEL column of /etc/shorewall/policy) and leave LOG_BACKEND at the default LOG; NFLOG or ULOG sends packets to a separate daemon instead of the journal. Shorewall is no longer actively developed.",
     docs: "https://shorewall.org/shorewall_logging.html",
+    logo: "shorewallproject.png",
   },
   {
     id: "sidekiq",
@@ -7548,6 +7761,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "identity",
     note: "In config/config.php keep 'logging.handler' => 'syslog' (the shipped default; not file, errorlog or stderr) and 'logging.level' => SimpleSAML\\Logger::NOTICE or more verbose. Messages go through PHP syslog() under the 'logging.processname' name (simplesamlphp in the shipped config, facility LOCAL5), and on a systemd host they land in the journal that the UTMStack Linux agent reads. At NOTICE, sign-in results of username and password sources are logged (successful logins with the user name and client address, failed ones with the client address), along with errors. SAML single sign-on statistics (saml:idp:Response, AuthnRequest, logout) are not logged by default; to include them add ['class' => 'core:Log', 'level' => 'notice'] to 'statistics.out'. If SimpleSAMLphp runs in a container there is usually no /dev/log, so nothing reaches the host journal; after a test sign-in, check with journalctl -t followed by the process name.",
     docs: "https://github.com/simplesamlphp/simplesamlphp/blob/master/config/config.php.dist",
+    logo: "simplesamlphpproject.svg",
   },
   {
     id: "singlestore-self-managed",
@@ -7572,6 +7786,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "cloud-security",
     note: "Install the Skyhigh Cloud Connector on premises. From a browser on the same network as the Cloud Connector, sign in to Skyhigh CASB, go to Settings > Infrastructure > CC Configuration, pick the Cloud Connector host and open the SIEM Integration tab. Set SIEM Server Host to the UTMStack Collector, SIEM Server Port to 7014, SIEM Protocol to UDP (Skyhigh does not document how it separates messages over TCP), Data Export Format Type to Common Event Format, and the Anomaly, Incident and Audit Log export types to New Only (All also resends older items). Messages arrive as a syslog header followed by CEF:0 with vendor Skyhigh Security and product Skyhigh CASB, covering anomalies, threats, DLP and configuration-audit incidents and the dashboard audit log. Each export job runs every four hours by default (14400000 milliseconds under Show Advanced Settings), so events arrive in batches, not live.",
     docs: "https://success.skyhighsecurity.com/docs/cloud-connector-config-siem-integration-saas",
+    logo: "skyhighsecurity.png",
   },
   {
     id: "skyhigh-secure-web-gateway",
@@ -7582,6 +7797,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "web-security",
     note: "This applies to Skyhigh Hybrid Appliance clusters only. In the Skyhigh console, go to Settings > Hybrid Appliance Management, click the more options icon beside the cluster and choose Syslog Configuration, enter the UTMStack Collector's IP address as Syslog Host and 7014 as Syslog Port, and save; every healthy node in the cluster takes the setting. Skyhigh does not document whether it sends over UDP or TCP or which syslog header it adds, so enable both UDP and TCP on port 7014 on the Forwarder and confirm in Log Explorer that each access log line arrives as its own record before relying on it. Access logs arrive as pipe-delimited text (request ID, source IP, URL, user name, action and more), not CEF, so UTMStack keeps the text without splitting it into fields. If the Collector is unreachable, the appliance buffers up to two days of logs.",
     docs: "https://success.skyhighsecurity.com/docs/syslog-configuration",
+    logo: "skyhighsecurity.png",
   },
   {
     id: "skype-for-business-server-lync-server",
@@ -7605,6 +7821,8 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "This needs a Slack Enterprise organization: create a Slack app with the auditlogs:read user token scope, have the organization Owner install it on the organization (not a single workspace), and copy the user token. Run Filebeat with an httpjson input that calls GET https://api.slack.com/audit/v1/logs with that token as a Bearer header, limit up to 9999 and oldest in Unix seconds. Set response.split on the entries field so each audit entry becomes its own record, page with response_metadata.next_cursor sent as the cursor parameter, and save the newest date_create (entries come newest first) as the next oldest value. Send Filebeat output to Logstash, and use a Logstash tcp output with codec json_lines to the Collector's JSON input port. It sends organization audit events such as logins, file downloads and shares, app installs, and admin and permission changes.",
     bridge: { name: "Elastic Filebeat httpjson input plus Logstash tcp output", url: "https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-httpjson", kind: "generic" },
     docs: "https://docs.slack.dev/admins/audit-logs-api",
+    logo: "slack.svg",
+    logoDark: "slack-dark.svg",
   },
   {
     id: "slurm-workload-manager",
@@ -7615,6 +7833,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "devops",
     note: "Leave SlurmctldLogFile and SlurmdLogFile unset in slurm.conf so the Slurm daemons log through the local syslog and journal; SlurmctldSyslogDebug and SlurmdSyslogDebug set the level. The UTMStack Linux agent on each Slurm node then collects them.",
     docs: "https://slurm.schedmd.com/slurm.conf.html",
+    logo: "schedmd.png",
   },
   {
     id: "smartmontools-smartd",
@@ -7625,6 +7844,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "storage",
     note: "No change needed on most physical servers. The smartd disk health service (smartd.service, installed as smartmontools.service on Debian and Ubuntu) logs SMART errors, failing health checks and changes in SMART attributes through syslog to the daemon facility by default, so they reach the journal under the identifier smartd (check with journalctl -t smartd). Many packaged service files include ConditionVirtualization=no, so on a virtual machine the service does not start and nothing is logged; check systemctl status first. Which disks and checks are used is set in smartd.conf (/etc/smartd.conf on Debian and Ubuntu, /etc/smartmontools/smartd.conf on the Red Hat family); the default DEVICESCAN line checks every disk it finds. An -l option in the service options only moves the messages to another syslog facility, and they still reach the journal.",
     docs: "https://manpages.debian.org/bookworm/smartmontools/smartd.8.en.html",
+    logo: "smartmontoolsproject.png",
   },
   {
     id: "smartsheet-event-reporting",
@@ -7636,6 +7856,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Needs the Event Reporting premium add-on (Enterprise or Advanced Work Management plans) and an API token of a System Admin with the READ_EVENTS scope; send it as an Authorization: Bearer header through a request.transforms set on header.Authorization, and keep the token in the Filebeat keystore rather than in the config file. Run a Filebeat httpjson input on GET https://api.smartsheet.com/2.0/events (api.smartsheet.eu or api.smartsheet.au for those regions) with maxCount=10000; in request.transforms set url.params.streamPosition from the cursor and set url.params.since to a start time only while the cursor is empty, using [[if not .cursor.position]]...[[end]], because the API needs exactly one of the two. Set response.split target body.data so each event is its own record, page with a response.pagination set of url.params.streamPosition to [[if .last_response.body.moreAvailable]][[.last_response.body.nextStreamPosition]][[end]] with fail_on_template_error true (an empty value ends paging) plus a delete of url.params.since, and store [[.last_response.body.nextStreamPosition]] as cursor.position so a restart continues where it stopped. Filebeat has no TCP output, so send it to a Logstash beats input and use a Logstash tcp output with codec line and format %{message}, which sends each Smartsheet event as one JSON object per line to the port of a Collector json-input listener. Events include sign-ins (AUTHENTICATION LOGIN and LOGOUT), sheet, report and dashboard access and changes, sharing, exports, user add, remove and deactivate, and account admin actions. This chain is built from the Smartsheet and Filebeat references rather than a vendor guide, so confirm on a test poll that a multi-page result arrives once and in full.",
     bridge: { name: "Elastic Filebeat httpjson input plus Logstash tcp output", url: "https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-httpjson", kind: "generic" },
     docs: "https://developers.smartsheet.com/api/smartsheet/openapi/events/list-events",
+    logo: "smartsheet.png",
   },
   {
     id: "smb-server",
@@ -7703,6 +7924,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "SonarQube Server writes plain-text log files in <sonarqubeHome>/logs: sonar.log (main process), web.log (web server and HTTP request handling), ce.log (background tasks), es.log (search engine), access.log (HTTP access log) and deprecation.log. It has no syslog output and the log layout cannot be changed. On the SonarQube host, load rsyslog's imfile module, add one input per file you need with its own Tag (for example \"sonarqube-web\"), and forward them with an omfwd action to the UTMStack Collector on port 7014 with protocol tcp, keeping rsyslog's default forwarding template, which sends RFC 3164 headers and ends each TCP message with a newline. Error entries span several lines (Java stack traces), so on sonar.log, web.log, ce.log and es.log set startmsg.regex=\"^[0-9]{4}[.][0-9]{2}[.][0-9]{2} \" so each entry, which starts with a date such as 2026.12.09, stays one record; imfile's escapeLF (on by default) keeps the joined lines safe over TCP. access.log is written only while sonar.web.accessLogs.target is file or both (file is the default).",
     bridge: { name: "rsyslog imfile and omfwd", url: "https://docs.rsyslog.com/doc/configuration/modules/imfile.html", kind: "generic" },
     docs: "https://docs.sonarsource.com/sonarqube-server/server-update-and-maintenance/troubleshooting/server-logs",
+    logo: "sonarqube.svg",
   },
   {
     id: "sonrai-security",
@@ -7714,6 +7936,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Run Vector on a host Sonrai's cloud can reach at an HTTPS address with a valid certificate (Vector's tls settings or a reverse proxy), with an http_server source that decodes JSON and requires a username and password (auth strategy basic), plus a socket sink in TCP mode with JSON encoding and newline framing pointed at the UTMStack Collector's JSON input port. Using a Sonrai API token, register the webhook in Cloud Permissions Firewall with the SonraiWebhookCreate mutation in the Sonrai GraphQL API: url set to that HTTPS address, method POST, authed true, auth { basicAuth { username, password } } with the same login, and filters such as {eventName: \"jit.*\"} and {eventName: \"pond.*\"} (just-in-time access and permissions-on-demand events; Sonrai's Available Webhook Events page, which needs a Sonrai login, lists the rest). Vector keeps the Authorization header only if you list it, so the password never ends up in the logs. Sonrai's public pages do not describe the request body, batching or retries; Vector's JSON decoder turns a JSON array body into one event per element, so after setup trigger a test just-in-time request and check it appears in UTMStack as its own record. List webhooks with the IntegrationRegistrations query, and delete one with SonraiWebhookRemove.",
     bridge: { name: "Vector (http_server source, socket sink)", url: "https://vector.dev/docs/reference/configuration/sources/http_server/", kind: "generic" },
     docs: "https://docs.sonraisecurity.com/cpf-public/developer/webhook-reference/cpf-webhook-intro/",
+    logo: "sonraisecurity.svg",
   },
   {
     id: "spanner",
@@ -7779,6 +8002,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "web-security",
     note: "In squid.conf add an access_log line such as \"access_log syslog:local4.info squid\", which sends each access log record to the local syslog with that facility and priority; the systemd journal stores it under the name squid. The existing file access_log line can stay or be removed. Squid copies its important cache.log messages to syslog only when started with the -s option; the systemd unit shipped with Squid already runs \"squid --foreground -sYC\", so check your distribution's unit with \"systemctl cat squid\" before adding it. Reload Squid, confirm records with \"journalctl -t squid\", and the UTMStack Linux agent collects them from the journal.",
     docs: "https://www.squid-cache.org/Doc/config/access_log/",
+    logo: "squidcacheproject.png",
   },
   {
     id: "sshguard",
@@ -7789,6 +8013,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "ids",
     note: "Once sshguard is working (a firewall BACKEND and a log source set in its configuration file), nothing more is needed. When it blocks an address it writes a syslog line under the name sshguard (facility auth), such as \"Blocking \"203.0.113.5/32\" for 120 secs (3 attacks in 5 secs, after 1 abuses over 5 secs.)\", which on systemd systems lands in the journal; check with \"journalctl -t sshguard\". The block time and thresholds (BLOCK_TIME, THRESHOLD, DETECTION_TIME) are set in /etc/sshguard.conf, or /etc/sshguard/sshguard.conf on Debian and Ubuntu.",
     docs: "https://bitbucket.org/sshguard/sshguard/src/master/examples/sshguard.conf.sample",
+    logo: "sshguardproject.png",
   },
   {
     id: "sssd-system-security-services-daemon",
@@ -7809,6 +8034,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "security",
     note: "Run step-ca as a systemd service by creating /etc/systemd/system/step-ca.service with the contents given in Smallstep's production guide, then \"systemctl enable --now step-ca\". step-ca logs each API request (signing, renewal, revocation and provisioner calls, with remote address, path and status) to standard error, which systemd stores in the journal under the unit step-ca; check with \"journalctl --unit=step-ca\". For easier parsing, set \"logger\": {\"format\": \"json\"} in ca.json; the default is plain text.",
     docs: "https://smallstep.com/docs/step-ca/certificate-authority-server-production/",
+    logo: "stepca.svg",
   },
   {
     id: "storage-spaces-storage-spaces-direct",
@@ -7854,6 +8080,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Strimzi's operators and the Kafka pods it runs log through a log4j2 console appender to container standard output, so their logs are in each node's container log files. Run Fluent Bit as a DaemonSet in the cluster (tail input on /var/log/containers/*.log, limited to the Strimzi namespace if you like, with multiline.parser docker, cri, plus the kubernetes filter). Add a syslog output with mode tcp, host set to the UTMStack Collector, port 7014, syslog_format rfc5424 and syslog_message_key set to the key that holds the log line (log with that tail setup); syslog_message_key is required, otherwise the message arrives empty. In tcp mode Fluent Bit ends each message with a newline, which is the framing the Collector expects. Its default maximum message size for rfc5424 is 2048 bytes, so raise syslog_maxsize if long lines are cut.",
     bridge: { name: "Fluent Bit (syslog output)", url: "https://docs.fluentbit.io/manual/pipeline/outputs/syslog", kind: "generic" },
     docs: "https://docs.fluentbit.io/manual/pipeline/outputs/syslog",
+    logo: "strimzicncf.png",
   },
   {
     id: "stripe",
@@ -7887,6 +8114,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "stunnel logs through syslog by default (syslog = yes, daemon facility, level notice), so accepted connections, certificate checks and connection errors reach the system journal with no change. Keep syslog = yes and leave debug at notice (5) or higher; setting output = FILE adds a file copy but should not be the only destination.",
     docs: "https://manpages.debian.org/bookworm/stunnel4/stunnel4.8.en.html",
+    logo: "michaltrojnara.png",
   },
   {
     id: "sublime-security",
@@ -7898,6 +8126,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "This needs Sublime Enterprise (Cloud or AWS CloudFormation deployment). Create a dedicated S3 bucket and apply the permissions from Sublime's guide (the bucket policy that lets Sublime's AWS account write to it, plus the KMS key policy if the bucket's default encryption is SSE-KMS), then as an admin go to Admin > Account, fill in Audit Log and Message Events Export (S3 bucket name, S3 region, optional prefix), tick JSON Line formatting and click Apply. Each export is one JSON object per 10-minute batch that holds the events in an \"events\" list (null when nothing happened), so the batch must be split before it reaches UTMStack. In AWS, send the bucket's new-object notifications to an SQS queue and give Vector s3:GetObject on the bucket plus sqs:ReceiveMessage and sqs:DeleteMessage on the queue. Run Vector with an aws_s3 source on that queue (decoding codec json, default newline framing), a remap transform that sets . = .events when events is a list, drops the record when events is null and passes other records unchanged, and a socket sink (mode tcp, encoding json, newline framing) to the Collector's JSON input port. You get audit log events (user actions such as viewing, trashing or quarantining messages) and message events (flagged messages with the matching rules and actions); the first export can take up to 20 minutes, then one runs every 10 minutes.",
     bridge: { name: "Vector (aws_s3 source, remap, socket sink)", url: "https://vector.dev/docs/reference/configuration/sources/aws_s3/", kind: "generic" },
     docs: "https://docs.sublime.security/docs/export-audit-logs-and-message-events",
+    logo: "sublimesecurity.png",
   },
   {
     id: "supabase",
@@ -7953,6 +8182,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "endpoint",
     note: "Install the sysmonforlinux package from the Microsoft package repository and start it with 'sudo sysmon -accepteula -i <config.xml>', which registers the sysmon systemd service. Every event (process start, network connection, file creation and so on) is written as XML to syslog, so it reaches the journal under the identifier sysmon with no further change. Use the configuration file to choose which events are recorded.",
     docs: "https://github.com/microsoft/SysmonForLinux",
+    logo: "microsoft.svg",
   },
   {
     id: "system-center-data-protection-manager-dpm",
@@ -8022,6 +8252,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "endpoint",
     note: "In the Tanium Console go to Modules > Connect > Overview and, under Connections, click Create Connection. Pick a source such as a saved question, question log or audit source, then for Destination choose Socket Receiver (its default format is Syslog RFC 5424), select TCP and enter the Collector address and port 7014; select Secure only if that Forwarder listener uses TLS. Under Format keep Syslog RFC 5424, clear BSD Syslog, set the separator to \\n and choose the columns to send. Tanium's documented RFC 5424 output starts each message with an octet count, which the Collector accepts over TCP up to 8192 bytes per message, so leave out wide columns you do not need. Set a schedule and save. Syslog RFC 5424 (like CEF and LEEF) cannot be selected for Event sources, so event-driven connections are not covered by this syslog path.",
     docs: "https://help.tanium.com/bundle/ug_connect_onprem/page/connect/siem.html",
+    logo: "tanium.svg",
   },
   {
     id: "teamcity",
@@ -8057,6 +8288,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "monitoring",
     note: "No change needed if the logfile setting in the [agent] section of /etc/telegraf/telegraf.conf is empty (the default). Telegraf then writes its messages (plugin errors, output write failures, start and stop) to standard error, which the system journal keeps under the telegraf service. If logfile is set to a path, clear it and restart the service.",
     docs: "https://docs.influxdata.com/telegraf/v1/configuration/agent/",
+    logo: "influxdata.svg",
   },
   {
     id: "teleport",
@@ -8068,6 +8300,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Self-hosted only: with the dir audit backend the Auth Service writes one JSON event per line under /var/lib/teleport/log. Have Fluent Bit tail those files and send them with the tcp output in json_lines format to a Collector json-input listener. Teleport Cloud is not covered this way.",
     bridge: { name: "Fluent Bit", url: "https://docs.fluentbit.io/manual/data-pipeline/outputs/tcp-and-tls", kind: "generic" },
     docs: "https://goteleport.com/docs/reference/deployment/monitoring/audit/",
+    logo: "teleport.svg",
   },
   {
     id: "temporal",
@@ -8092,6 +8325,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Nessus writes its logs only to files: the log.json reporters are of type file, and Tenable documents no syslog sender. On Linux they are in /opt/nessus/var/nessus/logs: backend.log (system log with info, warn and error messages), www_server.log (web server requests in combined format) and nessusd.messages (scanner log). Use rsyslog's imfile module to read the files you want (one input per file with its own tag) and an omfwd action to the Collector address, port 7014, protocol tcp or udp. rsyslog's default forwarding format is RFC 3164 and its TCP sender ends each message with a newline, as the Collector expects; restart rsyslog after the change. On Windows the logs are in C:\\ProgramData\\Tenable\\Nessus\\nessus\\logs and need a different shipper.",
     bridge: { name: "rsyslog", url: "https://docs.rsyslog.com/doc/configuration/modules/omfwd.html", kind: "generic" },
     docs: "https://docs.tenable.com/nessus/Content/ManageLogs.htm",
+    logo: "tenable.svg",
   },
   {
     id: "tenable-vulnerability-management-tenable-io",
@@ -8133,6 +8367,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "messaging",
     note: "The EMS server writes trace output to a file only when the logfile parameter is set in tibemsd.conf, and log_trace chooses what goes into it: the DEFAULT set includes ACL (unauthorized actions), ADMIN (administration actions) and CONNECT_ERROR, and adding +CONNECT records every connection attempt (for example log_trace=DEFAULT,+CONNECT). Restart the server after changing these. Use a host log shipper such as rsyslog imfile, syslog-ng or NXLog Community Edition to read that file and forward it to the Collector on port 7014 over UDP or TCP; these shippers end each TCP message with a newline by default, which the Collector needs.",
     docs: "https://docs.tibco.com/pub/ems/10.2.1/doc/html/users-guide/server-tracing-optio.htm",
+    logo: "tibcocloudsoftwaregroup.png",
   },
   {
     id: "tidb",
@@ -8156,6 +8391,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "A tenant admin, or a user with the AUDIT_LOG_READ tenant permission, creates a Tines API key (for a service API key, give AUDIT_LOG_READ to the service account user named after the key). Run Filebeat with an httpjson input that polls GET https://YOUR_TENANT_DOMAIN/api/v1/audit_logs every few minutes with the header Authorization: Bearer YOUR_API_KEY; in request.transforms set url.params.per_page (for example 500) and set url.params.after from the cursor, with a default of 24 hours ago. Set response.split with target body.audit_logs so each log becomes its own event. In response.pagination set url.params.page from .last_response.body.meta.next_page_number with fail_on_template_error true, so paging stops when there is no next page, and set url.params.after again from the after value of .last_response.url.params, so every page keeps the same time window. Tines does not document the sort order, so store the cursor as the current time minus two minutes (formatDate of now with parseDuration -2m) instead of a record's created_at; the overlap may repeat a few events. Send the Filebeat output to Logstash, and from Logstash use a tcp output with codec json_lines to the Collector's JSON input port. It sends every change a user makes to tenant data, such as story, credential and team changes, with user, request address and user agent.",
     bridge: { name: "Elastic Filebeat httpjson input plus Logstash tcp output", url: "https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-httpjson", kind: "generic" },
     docs: "https://www.tines.com/api/audit-logs/list/",
+    logo: "tines.png",
   },
   {
     id: "tinyproxy",
@@ -8176,6 +8412,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "ai",
     note: "TorchServe (marked by its project as no longer actively maintained) writes access_log.log (each request with method, path and client) and ts_log.log (server and model worker output) through log4j2 into the folder set by LOG_LOCATION (default logs). Forward those files with a host log shipper such as rsyslog imfile or syslog-ng to the Collector on port 7014 over UDP or TCP (both tools end each TCP message with a newline). Or copy the default log4j2.xml, add a Syslog appender with the Collector as host, port 7014, protocol TCP, format RFC5424 and newLine=\"true\" (without it, messages sent over TCP are not separated), attach it to the loggers you want, and start TorchServe with --log-config pointing to that file, or set vmargs=-Dlog4j.configurationFile=file:///PATH/log4j2.xml in config.properties.",
     docs: "https://docs.pytorch.org/serve/logging.html",
+    logo: "pytorch.svg",
   },
   {
     id: "traefik-mesh",
@@ -8212,6 +8449,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "endpoint",
     note: "This needs on-premises ePO 5.10 Service Pack 1 or later. In UTMStack, set the Collector's syslog listener on port 7014 to TLS and load the receiver certificate on the Forwarder, because ePO sends syslog only over TCP with TLS 1.2 and a plain TCP listener rejects it. Earlier ePO 5.10 builds (up to CU15) offer only DHE and RSA cipher suites, which the Forwarder's TLS listener does not accept. In ePO go to Menu, Configuration, Registered Servers, New Server, choose Syslog Server, enter the Collector address and TCP port 7014, select Enable event forwarding, click Test Connection and save. ePO does not need the certificate imported, but the certificate must be valid. The ePO server and every Agent Handler connect to the Collector directly, so allow all of them through the firewall. ePO forwards the threat events it receives, including Endpoint Security events, in RFC 5424 format. The Collector accepts at most 8192 bytes per message over TLS; a larger event is dropped and the connection is closed, so check the Forwarder log for 'exceeds maximum' errors after setup. Some product fields, such as DLP, stay encrypted. ePO SaaS is not covered.",
     docs: "https://support.trellix.com/s/article/KB91194",
+    logo: "trellix.svg",
   },
   {
     id: "trend-micro-email-security",
@@ -8257,6 +8495,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "ids",
     note: "Check that /etc/tripwire/twcfg.txt contains SYSLOGREPORTING=true (the documented default; any other value turns syslog reporting off). If you change it, rebuild the signed configuration with twadmin --create-cfgfile -S /etc/tripwire/site.key /etc/tripwire/twcfg.txt and enter the site passphrase. Tripwire then writes a syslog message (program tripwire, facility user, level notice) when a database is initialized, an integrity check completes, the database is updated or the policy is updated; on systemd hosts these go into the journal, where the UTMStack Linux agent reads them. The check message contains only counts (violations, highest severity, files added, removed and changed); the names of changed files stay in the report file. Messages appear only when tripwire actually runs, for example from a scheduled cron job.",
     docs: "https://github.com/Tripwire/tripwire-open-source/blob/master/man/man4/twconfig.4",
+    logo: "tripwireinc.svg",
   },
   {
     id: "twemproxy",
@@ -8278,6 +8517,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In the Twilio Console create a Standard API key (or use the Account SID and Auth Token). On a Linux host run Vector with an http_client source that polls https://monitor.twilio.com/v1/Events every 5 minutes (scrape_interval_secs = 300), with basic authentication (key SID as user, secret as password), PageSize=1000, and StartDate and EndDate as query values of type vrl that cover the last 15 minutes in GMT ISO 8601, built from now(), so each window overlaps the previous ones. Add a remap step with . = array!(.events) so each event becomes its own record, a dedupe transform matching on the sid field to drop the copies the overlap creates, and a socket sink in TCP mode with JSON encoding and newline_delimited framing pointed at the UTMStack Collector's JSON input port. This is best-effort collection, not a complete audit trail: Vector does not follow meta.next_page_url or keep a saved position, so events are lost if one window holds more than 1000 events or Vector is down longer than the window. Twilio keeps 30 days of events (13 months on Administration, Security or Enterprise editions), so a gap can be re-queried by hand. It sends Twilio's account audit trail: Console and API changes such as API keys created, phone numbers provisioned, security settings changed and recordings deleted.",
     bridge: { name: "Vector (http_client source)", url: "https://vector.dev/docs/reference/configuration/sources/http_client/", kind: "generic" },
     docs: "https://www.twilio.com/docs/usage/monitor-events",
+    logo: "twilio.svg",
   },
   {
     id: "twingate",
@@ -8288,6 +8528,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "vpn",
     note: "On each Linux host that runs a Twingate Connector as a systemd service, add TWINGATE_LOG_ANALYTICS=v3 to /etc/twingate/connector.conf and restart the connector. Each network connection is then written to the system journal (unit twingate-connector) as single lines starting with 'ANALYTICS' followed by JSON, one when the connection is established and one when it closes, mixed in with the connector's own service log. Install the UTMStack Linux agent on that host; it reads the whole journal, so no rsyslog rule is needed. Connectors run in Docker or Kubernetes write the same lines to container output instead and need a separate log shipper. Each line carries the user email and id, device id, client address, resource address, IP and port, and bytes received and sent.",
     docs: "https://www.twingate.com/docs/connector-real-time-logs",
+    logo: "twingate.svg",
   },
   {
     id: "tyk-api-gateway",
@@ -8298,6 +8539,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "application",
     note: "Tyk Gateway writes its application log to standard error, and the packaged tyk-gateway systemd service (which runs /opt/tyk-gateway/tyk --conf /opt/tyk-gateway/tyk.conf) leaves it to the journal: startup, API loading, errors, key and rate-limit warnings. Per-request access logs are off by default. Turn them on with \"access_logs\": { \"enabled\": true } in /opt/tyk-gateway/tyk.conf, or put TYK_GW_ACCESSLOGS_ENABLED=true in /etc/default/tyk-gateway (or /etc/sysconfig/tyk-gateway), which the service loads, then restart it. Keep log_level at info, because access logs are written at info level and a warn or error level hides them. Traffic analytics go to Redis, not the journal.",
     docs: "https://tyk.io/docs/api-management/logs",
+    logo: "tyktechnologies.svg",
   },
   {
     id: "typo3-cms",
@@ -8319,6 +8561,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "dns",
     note: "Unbound sends its messages to the system log by default (use-syslog: yes, name \"unbound\"), so the Linux agent receives start-up, error and validation messages. To also get one line per DNS question and answer, add log-queries: yes and log-replies: yes in the server: section of unbound.conf. To log blocked or redirected names, add log-local-actions: yes. To log failed lookups, add log-servfail: yes. Keep use-syslog: yes, because a logfile setting is ignored while it is on.",
     docs: "https://unbound.docs.nlnetlabs.nl/en/latest/manpages/unbound.conf.html",
+    logo: "unbound.svg",
   },
   {
     id: "usb-and-plug-and-play-devices",
@@ -8340,6 +8583,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "endpoint",
     note: "USBGuard allows or blocks USB devices. The packaged usbguard.service starts the daemon with -s (log to syslog), and with the default AuditBackend=FileAudit in /etc/usbguard/usbguard-daemon.conf every device decision (allow, block, reject) and policy change is written both to /var/log/usbguard/usbguard-audit.log and to the system log, where the UTMStack Linux agent collects it. Do not set AuditBackend=LinuxAudit, because those decisions then go only to the Linux audit log (auditd), which the agent does not read.",
     docs: "https://github.com/USBGuard/usbguard/blob/main/usbguard.service.in",
+    logo: "usbguardprojectredhat.png",
   },
   {
     id: "uvicorn",
@@ -8350,6 +8594,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "web-server",
     note: "Run Uvicorn as a systemd service and leave its logging at the default. Uvicorn writes its error and startup log to standard error and its access log to standard output, and systemd puts both in the journal, where the UTMStack Linux agent reads them. Do not pass --no-access-log if you want request lines, and do not point --log-config at a file-only configuration.",
     docs: "https://uvicorn.dev/settings/",
+    logo: "encodeopensource.png",
   },
   {
     id: "uwsgi",
@@ -8360,6 +8605,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "web-server",
     note: "uWSGI writes requests, errors and status messages to standard output and standard error unless logto, logto2 or daemonize is set. Either run it as a systemd service without those options, or add logger = syslog (optionally logger = syslog:uwsgi,local6) to the uWSGI .ini file. Distribution packages often set logto to /var/log/uwsgi/app/<name>.log, so remove that line, or add the syslog logger.",
     docs: "https://uwsgi-docs.readthedocs.io/en/latest/Logging.html",
+    logo: "uwsgi.svg",
   },
   {
     id: "valkey",
@@ -8370,6 +8616,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "database",
     note: "Distribution packages usually write to /var/log/valkey/valkey-server.log. In valkey.conf set syslog-enabled yes (optionally syslog-ident valkey), or set logfile \"\" with supervised systemd so the output goes to the journal, then restart valkey-server. This covers startup, saves to disk, replication and errors, not individual commands.",
     docs: "https://raw.githubusercontent.com/valkey-io/valkey/unstable/valkey.conf",
+    logo: "linuxfoundationvalkeyproject.png",
   },
   {
     id: "varnish-cache",
@@ -8380,6 +8627,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "web-server",
     note: "Run varnishncsa in the background writing to a file (-D -a -w /var/log/varnish/varnishncsa.log). Each line is one client request in NCSA combined format, or in your own format set with -F (add -j when that format is JSON). Forward the file with rsyslog: load the imfile module, add an imfile input on that path with a Tag such as varnishncsa, and an omfwd action to the Collector address on its syslog port (7014 unless you changed it on the Forwarder), over UDP or TCP. rsyslog sends each line as one RFC 3164 message and ends each message with a newline over TCP, which is the framing the Collector needs. When you rotate the file, send SIGHUP to varnishncsa so it reopens the file.",
     docs: "https://www.varnish.org/docs/reference/varnishncsa/",
+    logo: "varnishsoftware.png",
   },
   {
     id: "vaultwarden",
@@ -8413,6 +8661,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "ids",
     note: "In the Vectra (Brain) web interface, log in as an admin, go to Configuration > Response > Notifications, scroll to the Syslog section and click Edit (up to three destinations are allowed). Set Destination to the Collector address, Port to the Forwarder's syslog port (7014 by default), Protocol to UDP and Format to CEF. Select the log types to send (Host Scoring, Account Scoring, Host Detection, Account Detection, Account Lockdown, Campaigns, Audit, Health), click Save, then click Test. TCP and SSL are also offered, but Vectra does not document how it frames TCP messages; if several events arrive merged into one record, switch back to UDP. For SSL, load the receiver certificate on the Forwarder and upload the CA that signed it, in PEM format, as the Server CA Certificate in Vectra.",
     docs: "https://docs.vectra.ai/configuration/response/notifications/syslog-guide-qux",
+    logo: "vectraai.png",
   },
   {
     id: "veeam-agent-for-microsoft-windows",
@@ -8448,6 +8697,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Velero runs as the velero Deployment in the velero namespace (plus node-agent pods when file-system backup is on) and writes its log to the container output; optionally add --log-format=json to the velero server arguments (Helm value configuration.logFormat: json) so each line is already JSON. Run Fluent Bit as a DaemonSet with a tail input on /var/log/containers/*_velero_*.log and the docker and cri multiline parsers, so each container log line becomes one record. Send it with the tcp output (Format json_lines, Host the Collector address, Port the json-input port you opened, 7015 suggested) to a Collector json-input listener; json_lines writes each record as one JSON object on its own line. The records carry backup, restore and schedule progress, warnings and errors.",
     bridge: { name: "Fluent Bit", url: "https://docs.fluentbit.io/manual/data-pipeline/outputs/tcp-and-tls", kind: "generic" },
     docs: "https://docs.fluentbit.io/manual/pipeline/outputs/tcp-and-tls",
+    logo: "velero.svg",
   },
   {
     id: "velocloud-sd-wan",
@@ -8459,6 +8709,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "In the VeloCloud Orchestrator go to Configure, Profiles, open the profile's Device tab, and under Telemetry, Syslog select Enable Syslog. Then click + ADD with the UTMStack Collector's IP, protocol UDP, port 7014 and role EDGE AND FIREWALL EVENT, and set Syslog Level to INFO or lower, because firewall logs are sent at INFO. Set Facility (local0 to local7) on the Global Segment, and tick All Segments if you want firewall logs from every segment. The Edge sends from an interface with Advertise turned on, and Arista says Cloud VPN must be set up for the Edge so it has a path to the collector. For firewall logs, also turn on Syslog Forwarding on the Firewall tab of the profile or Edge (it is off by default), and turn on Log in each firewall rule you want recorded. Firewall log messages are RFC 3164 with the tag velocloud.sdwan.",
     docs: "https://www.arista.com/en/admin-guide-vc-6-4/sd-wan-6-4-configure-device-settings-for-profiles",
+    logo: "aristavelocloud.png",
   },
   {
     id: "vercel-audit-logs",
@@ -8509,6 +8760,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "messaging",
     note: "VerneMQ's log.syslog = on does not write to the system journal: its syslog library sends UDP packets to 127.0.0.1 port 514, so send them straight to the Collector instead, which needs VerneMQ 2.2.1 or later. In /etc/vernemq/vernemq.conf set log.syslog = on, log.syslog.remote.host = the Collector address, log.syslog.remote.port = 7014 (or the syslog port set on that Forwarder), log.syslog.remote.protocol = udp and log.syslog.format = rfc5424, then restart VerneMQ. TCP is also offered but uses octet counting, which the Collector accepts only up to 8192 bytes per message, so long crash reports can be refused; TLS needs rfc5424, log.syslog.remote.tls.cafile set to the CA of the Forwarder certificate, and that certificate loaded on the Forwarder. It sends VerneMQ's own log messages (the events also written to console.log and error.log) with facility daemon. On older versions, a local syslog daemon must listen on UDP 127.0.0.1:514 and forward to the Collector.",
     docs: "https://github.com/vernemq/vernemq/blob/2.2.1/files/vmq.schema",
+    logo: "vernemq.svg",
   },
   {
     id: "vertica",
@@ -8566,6 +8818,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Volt Active Data (VoltDB) writes its server log through Log4J to log/volt.log inside the database root directory, for example ~/db/voltdbroot/log/volt.log. The only outputs Volt documents are the console and this file. On each server, add an rsyslog imfile input for that file with Tag \"voltdb\" and startmsg.regex \"^[0-9]{4}-[0-9]{2}-[0-9]{2}\" so a Java stack trace stays in one record (escapeLF, on by default, turns its line breaks into #012). Then add an omfwd action to the Collector address with port 7014 and protocol tcp; rsyslog's default forwarding format is RFC 3164 and its default TCP framing ends each message with a newline, as the Collector requires. Volt rolls the file daily, so point imfile at volt.log itself, not the dated copies.",
     bridge: { name: "rsyslog imfile and omfwd", url: "https://docs.rsyslog.com/doc/configuration/modules/imfile.html", kind: "generic" },
     docs: "https://docs.voltactivedata.com/AdminGuide/LogConfig.php",
+    logo: "voltactivedata.png",
   },
   {
     id: "volume-shadow-copy-service-vss",
@@ -8608,6 +8861,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "firewall",
     note: "In Fireware Web UI go to System > Logging and open the Syslog Server tab (in Policy Manager: Setup > Logging). Select 'Send log messages to these syslog servers', click Add, and enter the Collector IP address, port 7014 and a Log Format. IBM LEEF is parsed field by field, but with it the Firebox sends only messages that have a msg-id and no Performance messages; also select 'The syslog header' so each message has a standard header. Choose the Syslog format instead to send every message type as plain syslog text. The Firebox sends syslog over UDP without encryption, so the Collector's port 7014 must accept UDP, and the path should stay on an internal or VPN network.",
     docs: "https://www.watchguard.com/help/docs/help-center/en-US/Content/en-us/Fireware/logging/send_logs_to_syslog_c.html",
+    logo: "watchguard.png",
   },
   {
     id: "wazuh",
@@ -8619,6 +8873,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "security",
     note: "On the Wazuh manager add a syslog_output block to /var/ossec/etc/ossec.conf with the Collector address as server, port 7014 and format cef, then restart the manager. Alerts are sent over UDP.",
     docs: "https://documentation.wazuh.com/current/user-manual/reference/ossec-conf/syslog-output.html",
+    logo: "wazuh.svg",
   },
   {
     id: "web-application-proxy",
@@ -8914,6 +9169,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "devops",
     note: "Install the official DEB or RPM package, which creates the woodpecker-server and woodpecker-agent systemd services. Leave WOODPECKER_LOG_FILE at its default (stderr) so the logs go to the systemd journal, where the agent reads them under the units woodpecker-server and woodpecker-agent. If you run Woodpecker in Docker instead, set the container log driver to journald.",
     docs: "https://woodpecker-ci.org/docs/administration/configuration/server",
+    logo: "woodpeckerci.svg",
   },
   {
     id: "workato",
@@ -8935,6 +9191,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In Workday run Edit Tenant Setup - System and select Enable User Activity Logging. Create an integration system user in an Integration System Security Group (Unconstrained), give that group Get access to the User Activity Logging domain and run Activate Pending Security Policy Changes. Then run Register API Client for Integrations with the System scope and Non-Expiring Refresh Tokens, save the client ID and secret, and use Manage Refresh Tokens for Integrations to generate a refresh token for that user. On a host run standalone Filebeat 8.19 or 9.1 or later with a cel input that uses the program from Elastic's Workday integration (packages/workday/data_stream/activity/agent/stream/cel.yml.hbs), filling in its placeholders: URL https://<host>/ccx/api/privacy/v1/<tenant>, token URL https://<host>/ccx/oauth2/<tenant>/token, client ID, secret, refresh token, interval, batch size and initial interval. That program renews the access token, pulls activityLogging by time window with offset paging, and puts each log entry as a JSON string in the message field (add a decode_json_fields processor on message to expand it). Send Filebeat output to a Logstash beats input on the same host, and give Logstash a tcp output (codec json_lines) that points at the UTMStack Collector's JSON input port, so each entry arrives as one JSON object per line showing who ran which task, from which IP address, device type and browser, and when.",
     bridge: { name: "Elastic Filebeat (CEL input with Elastic's Workday program) with Logstash tcp output", url: "https://github.com/elastic/integrations/tree/main/packages/workday", kind: "generic" },
     docs: "https://developer.workday.com/documentation/mhr1626995534900/UserActivityLoggingRESTAPI",
+    logo: "workday.png",
   },
   {
     id: "xenserver-formerly-citrix-hypervisor",
@@ -8946,6 +9203,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "virtualization",
     note: "On each host run xe host-param-set uuid=HOST_UUID logging:syslog_destination=COLLECTOR_IP:7014, using the Forwarder's syslog port if it is not 7014. Then run xe host-syslog-reconfigure host-uuid=HOST_UUID to apply the change. Without a port the host sends to 514. The host's rsyslog forwards all messages over UDP in the traditional syslog format, so the UTMStack syslog input must listen on UDP.",
     docs: "https://docs.xenserver.com/en-us/xenserver/8/troubleshoot",
+    logo: "cloudsoftwaregroupxenserver.png",
   },
   {
     id: "xl2tpd-l2tp",
@@ -8966,6 +9224,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "network",
     note: "No change is needed on a standard install. The shipped xrdp.ini and sesman.ini have EnableSyslog=true under [Logging], so remote desktop connections, logins and login failures go to the system journal under the names xrdp and xrdp-sesman. If someone set EnableSyslog=false, set it back to true in both files and restart the xrdp and xrdp-sesman services.",
     docs: "https://github.com/neutrinolabs/xrdp/blob/devel/xrdp/xrdp.ini.in",
+    logo: "neutrinolabs.png",
   },
   {
     id: "zabbix-agent-on-linux",
@@ -8976,6 +9235,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "monitoring",
     note: "By default the Zabbix agent writes to its own file in /var/log/zabbix/, which the UTMStack agent does not read. In /etc/zabbix/zabbix_agentd.conf (or /etc/zabbix/zabbix_agent2.conf for Zabbix agent 2) set LogType=system and restart the agent service, so its messages go to syslog and the system journal.",
     docs: "https://www.zabbix.com/documentation/current/en/manual/appendix/config/zabbix_agentd",
+    logo: "zabbix.svg",
   },
   {
     id: "zabbix-agent-on-windows",
@@ -8997,6 +9257,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "monitoring",
     note: "By default Zabbix server writes to its own file (/var/log/zabbix/zabbix_server.log), which the agent does not read. In /etc/zabbix/zabbix_server.conf set LogType=system and restart the zabbix-server service, so its messages go to syslog and the system journal. The same setting works for Zabbix proxy in zabbix_proxy.conf. This covers the service's operational log (startup, database and poller errors), not the user audit log, which Zabbix keeps in its database.",
     docs: "https://www.zabbix.com/documentation/current/en/manual/appendix/config/zabbix_server",
+    logo: "zabbix.svg",
   },
   {
     id: "zeek",
@@ -9008,6 +9269,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "Zeek writes log files on the sensor. Turn on JSON output (LogAscii::use_json=T), then use Fluent Bit or Vector to tail the Zeek log folder and send each line as JSON over TCP to a UTMStack Collector json-input listener.",
     bridge: { name: "Fluent Bit", url: "https://docs.fluentbit.io/manual/data-pipeline/outputs/tcp-and-tls", kind: "generic" },
     docs: "https://docs.zeek.org/en/master/log-formats.html",
+    logo: "zeek.png",
   },
   {
     id: "zendesk",
@@ -9032,6 +9294,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     note: "In the Zero Networks portal go to Settings > Integrations > API, click Add new token and choose Read only access. Run Filebeat with an httpjson input built like the audit stream of Elastic's Zero Networks integration: every minute call https://portal.zeronetworks.com/api/v1/audit with the raw token as the Authorization header (no 'Bearer' word), _limit=400, from = the saved position (first run, a past time) and to = now, both in Unix milliseconds. Split the response on items with ignore_empty_value set to true, page by sending scrollCursor back as _cursor while it is returned, keeping the same from and to on every page, and save that to value as the cursor, which Filebeat keeps across restarts, so bursts above 400 events are read in full and nothing is skipped after a restart. Add the decode_json_fields processor on message with target \"\" so each audit event becomes the record, and send Filebeat output to Logstash (beats input) with a tcp output, codec json_lines, to the UTMStack Collector's JSON input port. This sends Zero Networks audit events such as machines added to or removed from protection, rule and policy changes, admin role changes and multi-factor authentication setting changes.",
     bridge: { name: "Elastic Filebeat httpjson input plus Logstash tcp output", url: "https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-httpjson", kind: "generic" },
     docs: "https://github.com/zeronetworks/Community/blob/master/Segment/Segmentation%20Server/Get-AuditLogByTimeRange.ps1",
+    logo: "zeronetworks.svg",
   },
   {
     id: "zimbra-collaboration",
@@ -9042,6 +9305,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "mail",
     note: "Install the UTMStack Linux agent on each Zimbra server. Zimbra's mail transfer part (its bundled Postfix, including SMTP sign-in results) and Amavis spam and virus checks log through the system logger. Zimbra's syslog setup copies them to /var/log/zimbra.log, and on systemd distributions the journal receives the same messages, so the agent collects them with no change. To confirm, send a test mail and check that the Postfix lines appear in journalctl on the same host. Web and admin console sign-ins (/opt/zimbra/log/audit.log), mailbox.log, clamd.log and the web proxy logs (nginx.log, nginx.access.log) are written only to files, so they are not collected.",
     docs: "https://wiki.zimbra.com/wiki/Log_Files",
+    logo: "zimbra.svg",
   },
   {
     id: "zitadel",
@@ -9052,6 +9316,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "identity",
     note: "ZITADEL writes structured JSON logs to standard output. The vendor's Linux binary guide does not work for ZITADEL 4 and points to Docker Compose. With Docker, add `logging: driver: journald` to the zitadel service (or set \"log-driver\": \"journald\" in /etc/docker/daemon.json). If you run the binary under your own systemd unit, its output reaches the journal with no change. To also log every web and API request, set LogStore.Access.Stdout.Enabled to true (environment variable ZITADEL_LOGSTORE_ACCESS_STDOUT_ENABLED=true).",
     docs: "https://zitadel.com/docs/self-hosting/manage/production",
+    logo: "zitadel.svg",
   },
   {
     id: "znuny-otrs-community-edition",
@@ -9062,6 +9327,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "application",
     note: "Znuny's default LogModule is Kernel::System::Log::SysLog, with the facility taken from LogModule::SysLog::Facility (default user), so its messages reach the system journal and the Linux agent collects them. However, the default MinimumLogLevel is error, which drops sign-in records. In Admin, System Configuration, Core::Log, set MinimumLogLevel to notice and deploy the change. Sign-in results are then logged at notice level, for example 'User: NAME authentication ok' with the method and REMOTE_ADDR, 'authentication with wrong Pw', and 'doesn't exist or is invalid'. Do not switch LogModule to File, or nothing reaches the journal.",
     docs: "https://github.com/znuny/Znuny/blob/dev/Kernel/Config/Files/XML/Framework.xml",
+    logo: "znuny.png",
   },
   {
     id: "zoom-activity-logs",
@@ -9085,6 +9351,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "security",
     note: "In the Deception Admin Portal go to Orchestrate, SIEM Integrations, Add Integration, Syslog, and select Enabled. Pick the Service Connector that should send the logs and set Type of logs to Events; add a second integration with Audit Logs if you want those too. Set Host to the UTMStack Collector and Port to the Forwarder's syslog port (7014 by default). Set App Name to one word without spaces, such as ZscalerDeception, because a space breaks the RFC 5424 header. Transport offers only TCP or UDP. Zscaler recommends TCP, but its TCP message framing is not documented, and UTMStack needs each TCP message to end with a newline, so use UDP unless a TCP test shows each event as its own record. Messages are RFC 5424 with a JSON event body.",
     docs: "https://help.zscaler.com/deception/siem-configuration-guide-syslog-server",
+    logo: "zscaler.png",
   },
   {
     id: "zscaler-internet-access",
@@ -9095,6 +9362,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "web-security",
     note: "Needs an on-premises NSS virtual machine, because Cloud NSS sends only over HTTPS; web logs need an NSS for Web server and firewall logs an NSS for Firewall server. In the Zscaler Admin Console go to Data Explorer > Log Streaming > Internet Log Streaming - Nanolog Streaming Service, open the NSS Feeds tab and click Add TCP NSS Feed. Select the NSS server, enter the UTMStack Collector address as the SIEM IP address or FQDN and 7014 as the SIEM TCP Port, and set Feed Output Type to Arcsight CEF, which fills in a CEF format string. NSS sends plain TCP only (no TLS) and ends each record with a line feed, which matches the Collector's TCP framing. Add a separate feed for each log type you want.",
     docs: "https://help.zscaler.com/zia/adding-tcp-nss-feeds-web-logs",
+    logo: "zscaler.png",
   },
   {
     id: "zscaler-private-access",
@@ -9105,6 +9373,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     category: "vpn",
     note: "Needs deployed App Connectors, because they deliver the logs. In the Zscaler Admin Console go to Data Explorer > Log Streaming > Log Receivers and click Add. Enter the UTMStack Collector address and its json-input TCP port (for example 7015), leave TLS Encryption off, and pick App Connector groups that can reach the Collector on that port. On the Log Stream tab choose a Log Type and set Log Template to JSON. Keep the default Log Stream Content: it writes one JSON object per record and ends it with a newline, and if you edit it you must keep a \\n after the last field. Create one receiver per log type (for example User Activity, User Status, App Connector Status, Audit Logs).",
     docs: "https://help.zscaler.com/zpa/configuring-log-receiver",
+    logo: "zscaler.png",
   },
 ]
 

@@ -250,7 +250,7 @@ export function IntegrationsPage() {
   }
 
   return (
-    <div className="w-full px-6 py-6">
+    <div className="flex h-full w-full flex-col px-6 pt-6">
       {/* Loading overlay */}
       {(integrations.isLoading || !isReady) && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-card/60 backdrop-blur-sm">
@@ -261,9 +261,11 @@ export function IntegrationsPage() {
         </div>
       )}
 
-      <IntegrationsHeader />
+      <div className="shrink-0">
+        <IntegrationsHeader />
+      </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2">
+      <div className="mt-5 flex shrink-0 flex-wrap items-center gap-2">
         <div className="relative min-w-[300px] flex-1">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -308,32 +310,34 @@ export function IntegrationsPage() {
         </button>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-        {filtered.map((i) => (
-          <div key={i.id} className="group/card relative">
-            <IntegrationCard integration={i} onOpen={() => setOpen(i)} />
-            {!i.systemOwner && (
-              <CustomEditButton onClick={() => setEditing(i)} />
-            )}
-            {!i.systemOwner && (
-              <CustomDeleteButton
-                pending={integrations.deleteIntegration.isPending}
-                onConfirm={() =>
-                  integrations.deleteIntegration.mutate(i.id, {
-                    onSuccess: () => toast.success(t('integrations.delete.deleted')),
-                    onError: () => toast.error(t('integrations.delete.error')),
-                  })
-                }
-              />
-            )}
-          </div>
-        ))}
-        <AddCustomIntegrationCard onClick={() => setCreateDrawerOpen(true)} />
-        {filtered.length === 0 && (
-          <div className="col-span-full rounded-xl border border-dashed border-border bg-card px-6 py-16 text-center text-sm text-muted-foreground">
-            {t('integrations.noMatch')}
-          </div>
-        )}
+      <div className="-mx-6 mt-5 min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-4">
+          {filtered.map((i) => (
+            <div key={i.id} className="group/card relative">
+              <IntegrationCard integration={i} onOpen={() => setOpen(i)} />
+              {!i.systemOwner && (
+                <CustomEditButton onClick={() => setEditing(i)} />
+              )}
+              {!i.systemOwner && (
+                <CustomDeleteButton
+                  pending={integrations.deleteIntegration.isPending}
+                  onConfirm={() =>
+                    integrations.deleteIntegration.mutate(i.id, {
+                      onSuccess: () => toast.success(t('integrations.delete.deleted')),
+                      onError: () => toast.error(t('integrations.delete.error')),
+                    })
+                  }
+                />
+              )}
+            </div>
+          ))}
+          <AddCustomIntegrationCard onClick={() => setCreateDrawerOpen(true)} />
+          {filtered.length === 0 && (
+            <div className="col-span-full rounded-xl border border-dashed border-border bg-card px-6 py-16 text-center text-sm text-muted-foreground">
+              {t('integrations.noMatch')}
+            </div>
+          )}
+        </div>
       </div>
 
       {openLive && (

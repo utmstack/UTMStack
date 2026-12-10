@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Building2, ChevronDown, Plus } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { useAuth } from '@/features/auth'
+import { useBilling } from '@/features/billing'
 import { authHttpService } from '@/features/auth/services/auth-http.service'
 import type { TenantMembership } from '@/features/auth/types/auth.types'
 import { storeTokens } from '@/shared/lib/api-client'
@@ -24,12 +25,14 @@ import { CreateTenantDialog } from './CreateTenantDialog'
  * were before, and a soft navigation would leave them on screen next to the
  * other tenant's data.
  *
- * Shown only when there is something to switch to, or for the platform, which
- * can also create tenants from here.
+ * Shown only on an instance with the multitenancy licence, and then only when
+ * there is something to switch to, or for the platform, which can also create
+ * tenants from here.
  */
 export function TenantSwitcher() {
   const { t } = useTranslation()
   const { isPlatformAdmin } = useAuth()
+  const { license } = useBilling()
   const support = useSupportTenant()
   const [tenants, setTenants] = useState<TenantMembership[]>([])
   const [open, setOpen] = useState(false)
@@ -59,7 +62,7 @@ export function TenantSwitcher() {
     return () => document.removeEventListener('mousedown', onDoc)
   }, [open])
 
-  if (IS_FEDERATION || (tenants.length <= 1 && !isPlatformAdmin)) return null
+  if (IS_FEDERATION || license?.mssp !== true || (tenants.length <= 1 && !isPlatformAdmin)) return null
 
   // Reload in place so the target tenant's data replaces ours, but bounce off
   // /tenants first: entering a tenant strips access to that page, so staying

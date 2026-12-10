@@ -525,6 +525,12 @@ function SettingsSidebar({
   const items = settingsItems.filter((item) => {
     if (item.to === '/settings/data-retention')
       return storageEnabled && isPlatformAdmin && supportTenant === null
+    if (item.to === '/settings/branding')
+      return (
+        isPlatformAdmin &&
+        supportTenant === null &&
+        (license?.edition === 'enterprise' || license?.mssp === true)
+      )
     if (item.platformOnly) return isPlatformAdmin && supportTenant === null
     if (item.tenantOnly) return isAdmin && !isPlatformAdmin && license?.mssp === true
     if (item.to === '/settings/data-retention') return storageEnabled
