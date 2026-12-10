@@ -86,6 +86,102 @@ func execCurlF(containerID string, method, url, data string) error {
 	return err
 }
 
+const (
+	clusterMaxShardsPerNode = 30000
+	indexTotalFieldsLimit   = 50000
+)
+
+func clusterMaxShardsSettingsBody() string {
+	return fmt.Sprintf(`{"persistent":{"cluster.max_shards_per_node":%d}}`, clusterMaxShardsPerNode)
+}
+
+func baseIndexesTemplateBody() string {
+	return fmt.Sprintf(
+		`{"index_patterns":["v11-*",".utm-*",".utmstack-*"],"template":{"settings":{"index.number_of_shards":1,"index.number_of_replicas":0,"index.mapping.total_fields.limit":%d}}}`,
+		indexTotalFieldsLimit,
+	)
+}
+
+func logEventMappingsTemplateBody() string {
+	return fmt.Sprintf(
+		`{"index_patterns":["v11-log-*"],"priority":10,"template":{"settings":{"index.number_of_shards":1,"index.number_of_replicas":0,"index.mapping.total_fields.limit":%d},"mappings":{"dynamic":false,"properties":%s}}}`,
+		indexTotalFieldsLimit, logIndexMappings,
+	)
+}
+
+func alertEventMappingsTemplateBody() string {
+	return fmt.Sprintf(
+		`{"index_patterns":["v11-alert-*"],"priority":10,"template":{"settings":{"index.number_of_shards":1,"index.number_of_replicas":0,"index.mapping.total_fields.limit":%d},"mappings":{"dynamic":false,"properties":%s}}}`,
+		indexTotalFieldsLimit, alertIndexMappings,
+	)
+}
+
+func existingIndicesSettingsBody(singleNode bool) string {
+	if singleNode {
+		return fmt.Sprintf(`{"index.number_of_replicas":0,"index.mapping.total_fields.limit":%d}`, indexTotalFieldsLimit)
+	}
+	return fmt.Sprintf(`{"index.mapping.total_fields.limit":%d}`, indexTotalFieldsLimit)
+}
+
+func waitForOpenSearchReady(containerID string) error {
+	var lastErr error
+	for attempt := 0; attempt < 12; attempt++ {
+		if err := execCurlF(containerID, "GET", "https://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=10s", ""); err == nil {
+			return nil
+		} else {
+			lastErr = err
+		}
+		time.Sleep(5 * time.Second)
+	}
+	return fmt.Errorf("opensearch not ready: %w", lastErr)
+}
+
+func isSingleNodeCluster(containerID string) bool {
+	cnf := config.GetConfig()
+	nodes, err := utils.RunCmdWithOutput("docker", "exec", containerID, "curl", "-sf", "-k",
+		"-u", "admin:"+cnf.OpenSearchPassword, "https://localhost:9200/_cat/nodes?h=name")
+	if err != nil {
+		// Default to single-node (UTMStack's installer only deploys node1).
+		return true
+	}
+	return len(nodes) <= 1
+}
+
+func applyClusterAndTemplateSettings(containerID string) error {
+	// Set persistent cluster-wide shard ceiling. OpenSearch rejects the legacy
+	// index-level "index.max_shards" setting with HTTP 400; the valid setting is
+	// cluster.max_shards_per_node applied via /_cluster/settings.
+	if err := execCurlF(containerID, "PUT", "https://localhost:9200/_cluster/settings", clusterMaxShardsSettingsBody()); err != nil {
+		return fmt.Errorf("failed to set cluster.max_shards_per_node: %w", err)
+	}
+
+	// Clean up legacy priority-0 utmstack_log_indexes template if present so it
+	// cannot collide with utmstack_indexes (404 is expected on clean clusters).
+	_ = execCurl(containerID, "DELETE", "https://localhost:9200/_index_template/utmstack_log_indexes", "")
+
+	// Base settings template (priority 0) for all v11-*, .utm-*, and .utmstack-*
+	// indices (including v11-statistics-*, v11-api-access-logs-*, v11-soc-ai, etc.).
+	if err := execCurlF(containerID, "PUT", "https://localhost:9200/_index_template/utmstack_indexes", baseIndexesTemplateBody()); err != nil {
+		return fmt.Errorf("failed to upsert utmstack_indexes template: %w", err)
+	}
+
+	// Canonical log mapping template (priority 10, v11-log-* only). OpenSearch
+	// composable index templates do NOT merge across priorities (highest priority
+	// wins outright), so this template must carry number_of_shards,
+	// number_of_replicas, and total_fields.limit directly.
+	if err := execCurlF(containerID, "PUT", "https://localhost:9200/_index_template/utmstack_log_event_mappings", logEventMappingsTemplateBody()); err != nil {
+		return fmt.Errorf("failed to upsert utmstack_log_event_mappings template: %w", err)
+	}
+
+	// Canonical alert mapping template (priority 10, v11-alert-* only). Carries
+	// its own shard, replica, and total_fields.limit settings for the same reason.
+	if err := execCurlF(containerID, "PUT", "https://localhost:9200/_index_template/utmstack_alert_event_mappings", alertEventMappingsTemplateBody()); err != nil {
+		return fmt.Errorf("failed to upsert utmstack_alert_event_mappings template: %w", err)
+	}
+
+	return nil
+}
+
 func InitOpenSearch() error {
 	containerID, err := getOpenSearchContainerID()
 	if err != nil {
@@ -112,39 +208,9 @@ func InitOpenSearch() error {
 		return err
 	}
 
-	// Create index template
-	templateData := `{"index_patterns":["v11-alert-*","v11-log-*",".utm-*",".utmstack-*"],"template":{"settings":{"index.number_of_shards":1,"index.number_of_replicas":0,"index.mapping.total_fields.limit":50000}}}`
-	if err := execCurl(containerID, "PUT", "https://localhost:9200/_index_template/utmstack_indexes", templateData); err != nil {
+	if err := applyClusterAndTemplateSettings(containerID); err != nil {
 		return err
 	}
-
-	// v11 settings-only template (covers log + alert) — unchanged from v11.
-	logTemplateData := `{"index_patterns":["v11-log-*","v11-alert-*"],"template":{"settings":{"index.max_shards":30000}}}`
-	if err := execCurl(containerID, "PUT", "https://localhost:9200/_index_template/utmstack_log_indexes", logTemplateData); err != nil {
-		return err
-	}
-
-	// Canonical log mapping template: scoped to v11-log-* ONLY (alert docs
-	// carry severity as an integer — they must not inherit the log-side text
-	// type). Pins EVERY standardized field so a field is never inferred
-	// differently across log indices. Priority 10 so it composes with the
-	// settings-only utmstack_indexes template (priority 0).
-	eventMappingsData := `{"index_patterns":["v11-log-*"],"priority":10,"template":{"settings":{"index.mapping.total_fields.limit":50000},"mappings":{"dynamic":false,"properties":` + logIndexMappings + `}}}`
-	if err := execCurl(containerID, "PUT", "https://localhost:9200/_index_template/utmstack_log_event_mappings", eventMappingsData); err != nil {
-		return err
-	}
-
-	// Canonical alert mapping template: pins every standardized Alert field
-	// (numeric severity/status/impact) + the embedded Event copies (lastEvent,
-	// events[*]) with the same deterministic types as the log family, so a
-	// field is typed identically in log and alert indices. The alert mapping
-	// exceeds OpenSearch's 1000-field template-validation default, so it
-	// carries the 50000 total_fields.limit in its own settings.
-	alertMappingsData := `{"index_patterns":["v11-alert-*"],"priority":10,"template":{"settings":{"index.mapping.total_fields.limit":50000},"mappings":{"dynamic":false,"properties":` + alertIndexMappings + `}}}`
-	if err := execCurl(containerID, "PUT", "https://localhost:9200/_index_template/utmstack_alert_event_mappings", alertMappingsData); err != nil {
-		return err
-	}
-
 
 	// Restore geoip snapshot
 	restoreData := `{"indices":".utm-geoip","include_global_state":false}`
@@ -155,29 +221,17 @@ func InitOpenSearch() error {
 	return nil
 }
 
-func UpdateOpenSearch() error{
-
+func UpdateOpenSearch() error {
 	containerID, err := getOpenSearchContainerID()
 	if err != nil {
 		return err
 	}
 
-	// (Re)create the v11 settings-only log template (covers log + alert).
-	logTemplateData := `{"index_patterns":["v11-log-*","v11-alert-*"],"template":{"settings":{"index.max_shards":30000}}}`
-	if err := execCurl(containerID, "PUT", "https://localhost:9200/_index_template/utmstack_log_indexes", logTemplateData); err != nil {
+	if err := waitForOpenSearchReady(containerID); err != nil {
 		return err
 	}
 
-	// (Re)create the canonical log mapping template (v11-log-* only), so
-	// indices created during an upgrade get the full predefined schema.
-	eventMappingsData := `{"index_patterns":["v11-log-*"],"priority":10,"template":{"settings":{"index.mapping.total_fields.limit":50000},"mappings":{"dynamic":false,"properties":` + logIndexMappings + `}}}`
-	if err := execCurl(containerID, "PUT", "https://localhost:9200/_index_template/utmstack_log_event_mappings", eventMappingsData); err != nil {
-		return err
-	}
-
-	// (Re)create the canonical alert mapping template (v11-alert-*).
-	alertMappingsData := `{"index_patterns":["v11-alert-*"],"priority":10,"template":{"settings":{"index.mapping.total_fields.limit":50000},"mappings":{"dynamic":false,"properties":` + alertIndexMappings + `}}}`
-	if err := execCurl(containerID, "PUT", "https://localhost:9200/_index_template/utmstack_alert_event_mappings", alertMappingsData); err != nil {
+	if err := applyClusterAndTemplateSettings(containerID); err != nil {
 		return err
 	}
 
@@ -188,7 +242,7 @@ func UpdateOpenSearch() error{
 	// all-or-nothing wildcard PUT 400, and that index is expected to converge
 	// on its next reindex/roll-off (same behavior as before the utm pin).
 	if err := execCurl(containerID, "PUT", "https://localhost:9200/v11-log-*/_mapping?allow_no_indices=true",
-		`{"properties":` + newBagMappings + `}`); err != nil {
+		`{"properties":`+newBagMappings+`}`); err != nil {
 		return err
 	}
 
@@ -203,7 +257,7 @@ func UpdateOpenSearch() error{
 		"-u", "admin:"+cnf.OpenSearchPassword, "https://localhost:9200/_cat/indices/v11-log-*?h=index"); err == nil {
 		for _, idx := range indices {
 			if err := execCurlF(containerID, "PUT", "https://localhost:9200/"+idx+"/_mapping",
-				`{"properties":{"utm":` + utmPin + `}}`); err != nil {
+				`{"properties":{"utm":`+utmPin+`}}`); err != nil {
 				fmt.Printf("  [warn] utm pin skipped for %s (existing conflicting mapping; converges on reindex): %v\n", idx, err)
 			}
 		}
@@ -214,19 +268,29 @@ func UpdateOpenSearch() error{
 	// Retro-map already-existing v11-alert-* indices with alertRetroMappings
 	// (the embedded event bags pinned flat_object — new/untyped fields only).
 	if err := execCurl(containerID, "PUT", "https://localhost:9200/v11-alert-*/_mapping?allow_no_indices=true",
-		`{"properties":` + alertRetroMappings + `}`); err != nil {
+		`{"properties":`+alertRetroMappings+`}`); err != nil {
 		return err
 	}
 
-	// updated already existing index (update case)
-	if err := execCurl(containerID, "PUT", "https://localhost:9200/v11-log-*,v11-alert-*/_settings?allow_no_indices=true", `{"index.max_shards":30000}`); err != nil {
-		return err
+	// Update settings on already-existing UTMStack indices. On single-node
+	// deployments, setting number_of_replicas=0 drops unassigned replica shards
+	// left behind by the previous priority-10 template shadowing bug and
+	// immediately recovers ~50% of the node's shard budget.
+	settingsBody := existingIndicesSettingsBody(isSingleNodeCluster(containerID))
+	if err := execCurlF(containerID, "PUT", "https://localhost:9200/v11-*,.utm-*,.utmstack-*/_settings?allow_no_indices=true&expand_wildcards=open", settingsBody); err != nil {
+		fmt.Printf("  [warn] wildcard index settings update failed, falling back per-index: %v\n", err)
+		if indices, listErr := utils.RunCmdWithOutput("docker", "exec", containerID, "curl", "-sf", "-k",
+			"-u", "admin:"+cnf.OpenSearchPassword, "https://localhost:9200/_cat/indices/v11-*,.utm-*,.utmstack-*?h=index&expand_wildcards=open"); listErr == nil {
+			for _, idx := range indices {
+				if idxErr := execCurlF(containerID, "PUT", "https://localhost:9200/"+idx+"/_settings", settingsBody); idxErr != nil {
+					fmt.Printf("  [warn] index settings update skipped for %s: %v\n", idx, idxErr)
+				}
+			}
+		} else {
+			fmt.Printf("  [warn] could not list indices for settings retro: %v\n", listErr)
+		}
 	}
 
-	if err := execCurl(containerID, "PUT", "https://localhost:9200/v11-alert-*,v11-log-*,.utm-*,.utmstack-*/_settings?allow_no_indices=true", `{"index.mapping.total_fields.limit":50000}`); err != nil {
-		return err
-	}
 	return nil
-
 }
 

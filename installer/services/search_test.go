@@ -2,6 +2,7 @@ package services
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -285,5 +286,155 @@ func TestAlertIndexMappingsValidJSON(t *testing.T) {
 	}
 	if ev2Type, _ := ev2["event"].(map[string]any); ev2Type["type"] != "flat_object" {
 		t.Fatalf("events.event should be flat_object (OpenSearch): %v", ev2["event"])
+	}
+}
+
+func TestClusterMaxShardsSettingsBody(t *testing.T) {
+	body := clusterMaxShardsSettingsBody()
+	if strings.Contains(body, "index.max_shards") {
+		t.Fatalf("cluster settings must not use invalid index.max_shards: %s", body)
+	}
+	var m map[string]any
+	if err := json.Unmarshal([]byte(body), &m); err != nil {
+		t.Fatalf("clusterMaxShardsSettingsBody is not valid JSON: %v", err)
+	}
+	persistent, ok := m["persistent"].(map[string]any)
+	if !ok {
+		t.Fatalf("expected persistent block in cluster settings, got %v", m)
+	}
+	got, ok := persistent["cluster.max_shards_per_node"].(float64)
+	if !ok || int(got) != clusterMaxShardsPerNode {
+		t.Fatalf("expected persistent.cluster.max_shards_per_node=%d, got %v", clusterMaxShardsPerNode, persistent["cluster.max_shards_per_node"])
+	}
+}
+
+// TestIndexTemplateBodiesCarryExplicitShardAndReplicaSettings verifies that
+// every composable _index_template explicitly sets number_of_shards=1,
+// number_of_replicas=0, and total_fields.limit=50000 (because OpenSearch does
+// not merge composable index templates across priorities — highest priority
+// wins outright) and never includes the invalid index.max_shards setting.
+func TestIndexTemplateBodiesCarryExplicitShardAndReplicaSettings(t *testing.T) {
+	cases := []struct {
+		name             string
+		body             string
+		wantPriority     int
+		wantPatterns     []string
+		wantMappings     bool
+		wantSeverityType string
+	}{
+		{
+			name:         "utmstack_indexes",
+			body:         baseIndexesTemplateBody(),
+			wantPriority: 0,
+			wantPatterns: []string{"v11-*", ".utm-*", ".utmstack-*"},
+			wantMappings: false,
+		},
+		{
+			name:             "utmstack_log_event_mappings",
+			body:             logEventMappingsTemplateBody(),
+			wantPriority:     10,
+			wantPatterns:     []string{"v11-log-*"},
+			wantMappings:     true,
+			wantSeverityType: "text",
+		},
+		{
+			name:             "utmstack_alert_event_mappings",
+			body:             alertEventMappingsTemplateBody(),
+			wantPriority:     10,
+			wantPatterns:     []string{"v11-alert-*"},
+			wantMappings:     true,
+			wantSeverityType: "long",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if strings.Contains(tc.body, "index.max_shards") {
+				t.Fatalf("%s must not contain invalid index.max_shards setting", tc.name)
+			}
+			var doc map[string]any
+			if err := json.Unmarshal([]byte(tc.body), &doc); err != nil {
+				t.Fatalf("%s is not valid JSON: %v", tc.name, err)
+			}
+			if tc.wantPriority > 0 {
+				prio, ok := doc["priority"].(float64)
+				if !ok || int(prio) != tc.wantPriority {
+					t.Fatalf("%s priority = %v, want %d", tc.name, doc["priority"], tc.wantPriority)
+				}
+			}
+			rawPatterns, ok := doc["index_patterns"].([]any)
+			if !ok || len(rawPatterns) != len(tc.wantPatterns) {
+				t.Fatalf("%s index_patterns = %v, want %v", tc.name, doc["index_patterns"], tc.wantPatterns)
+			}
+			for i, want := range tc.wantPatterns {
+				if rawPatterns[i] != want {
+					t.Fatalf("%s index_patterns[%d] = %v, want %q", tc.name, i, rawPatterns[i], want)
+				}
+			}
+
+			tmpl, ok := doc["template"].(map[string]any)
+			if !ok {
+				t.Fatalf("%s missing template object", tc.name)
+			}
+			settings, ok := tmpl["settings"].(map[string]any)
+			if !ok {
+				t.Fatalf("%s missing template.settings", tc.name)
+			}
+			if got, ok := settings["index.number_of_shards"].(float64); !ok || int(got) != 1 {
+				t.Fatalf("%s index.number_of_shards = %v, want 1", tc.name, settings["index.number_of_shards"])
+			}
+			if got, ok := settings["index.number_of_replicas"].(float64); !ok || int(got) != 0 {
+				t.Fatalf("%s index.number_of_replicas = %v, want 0", tc.name, settings["index.number_of_replicas"])
+			}
+			if got, ok := settings["index.mapping.total_fields.limit"].(float64); !ok || int(got) != indexTotalFieldsLimit {
+				t.Fatalf("%s index.mapping.total_fields.limit = %v, want %d", tc.name, settings["index.mapping.total_fields.limit"], indexTotalFieldsLimit)
+			}
+
+			if tc.wantMappings {
+				mappings, ok := tmpl["mappings"].(map[string]any)
+				if !ok {
+					t.Fatalf("%s missing template.mappings", tc.name)
+				}
+				if mappings["dynamic"] != false {
+					t.Fatalf("%s mappings.dynamic = %v, want false", tc.name, mappings["dynamic"])
+				}
+				props, _ := mappings["properties"].(map[string]any)
+				sev, _ := props["severity"].(map[string]any)
+				if sev["type"] != tc.wantSeverityType {
+					t.Fatalf("%s severity.type = %v, want %q", tc.name, sev["type"], tc.wantSeverityType)
+				}
+			}
+		})
+	}
+}
+
+func TestExistingIndicesSettingsBody(t *testing.T) {
+	// Single-node: drops unassigned replicas and keeps total_fields.limit.
+	singleBody := existingIndicesSettingsBody(true)
+	if strings.Contains(singleBody, "index.max_shards") {
+		t.Fatalf("single-node settings must not contain invalid index.max_shards: %s", singleBody)
+	}
+	var single map[string]any
+	if err := json.Unmarshal([]byte(singleBody), &single); err != nil {
+		t.Fatalf("single-node settings not valid JSON: %v", err)
+	}
+	if got, ok := single["index.number_of_replicas"].(float64); !ok || int(got) != 0 {
+		t.Fatalf("single-node index.number_of_replicas = %v, want 0", single["index.number_of_replicas"])
+	}
+	if got, ok := single["index.mapping.total_fields.limit"].(float64); !ok || int(got) != indexTotalFieldsLimit {
+		t.Fatalf("single-node index.mapping.total_fields.limit = %v, want %d", single["index.mapping.total_fields.limit"], indexTotalFieldsLimit)
+	}
+
+	// Multi-node: preserves existing replica configuration.
+	multiBody := existingIndicesSettingsBody(false)
+	var multi map[string]any
+	if err := json.Unmarshal([]byte(multiBody), &multi); err != nil {
+		t.Fatalf("multi-node settings not valid JSON: %v", err)
+	}
+	if _, exists := multi["index.number_of_replicas"]; exists {
+		t.Fatalf("multi-node settings must not overwrite index.number_of_replicas: %v", multi)
+	}
+	if got, ok := multi["index.mapping.total_fields.limit"].(float64); !ok || int(got) != indexTotalFieldsLimit {
+		t.Fatalf("multi-node index.mapping.total_fields.limit = %v, want %d", multi["index.mapping.total_fields.limit"], indexTotalFieldsLimit)
 	}
 }
