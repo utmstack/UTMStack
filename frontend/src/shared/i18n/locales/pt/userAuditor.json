@@ -67,6 +67,12 @@
         "disabled": "Desativada",
         "deleted": "Excluída"
     },
+    "anomalies": {
+        "active": "Alerta de anomalia ativo",
+        "unavailable": "Não foi possível carregar os alertas de anomalia.",
+        "loading": "Carregando alertas de anomalia…",
+        "loadMore": "Carregar alertas de anomalia anteriores"
+    },
     "badge": {
         "service": "serviço",
         "stale": "inativa"

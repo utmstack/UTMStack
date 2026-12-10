@@ -19,7 +19,7 @@ import { AccountAvatar } from '../components/account-avatar'
 export const TH = 'whitespace-nowrap px-3 py-2 text-left align-middle font-medium'
 const TD = 'whitespace-nowrap px-3 py-2.5 align-middle'
 
-export function buildUserColumns(t: TFunction): ColumnDef<ADUserWithIdentity>[] {
+export function buildUserColumns(t: TFunction, activeAnomalies: ReadonlySet<string>): ColumnDef<ADUserWithIdentity>[] {
   const muted = `${TD} font-mono text-[11px] text-muted-foreground`
   return [
     {
@@ -29,7 +29,7 @@ export function buildUserColumns(t: TFunction): ColumnDef<ADUserWithIdentity>[] 
       minSize: 52,
       enableResizing: false,
       meta: { headerClassName: TH, cellClassName: TD },
-      cell: ({ row }) => <AccountAvatar user={row.original} />,
+      cell: ({ row }) => <AccountAvatar user={row.original} activeAnomaly={activeAnomalies.has(row.original.id)} />,
     },
     {
       id: 'account',

@@ -67,6 +67,12 @@
         "disabled": "Disabled",
         "deleted": "Deleted"
     },
+    "anomalies": {
+        "active": "Active anomaly alert",
+        "unavailable": "Anomaly alerts could not be loaded.",
+        "loading": "Loading anomaly alerts…",
+        "loadMore": "Load older anomaly alerts"
+    },
     "badge": {
         "service": "service",
         "stale": "stale"

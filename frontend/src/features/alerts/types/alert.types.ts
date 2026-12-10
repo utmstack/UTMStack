@@ -50,6 +50,7 @@ export interface IncidentDetail {
 /** An alert document (_source of v11-alert-*). Subset of the ~100-field model. */
 export interface Alert {
   id: string
+  tenantId?: string
   '@timestamp'?: string
   name?: string
   category?: string
