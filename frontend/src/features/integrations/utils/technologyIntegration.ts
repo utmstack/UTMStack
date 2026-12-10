@@ -20,6 +20,7 @@ interface ChannelMeta {
 export const CHANNEL_META: Record<TechnologyChannel, ChannelMeta> = {
   syslog: { dataType: 'syslog', ingestType: 'forwarder', kind: 'other', logFilterField: 'dataSource' },
   'json-tcp': { dataType: 'json-input', ingestType: 'forwarder', kind: 'other', logFilterField: 'dataSource' },
+  'application-json': { dataType: 'json-input', ingestType: 'forwarder', kind: 'other' },
   netflow: { dataType: 'netflow', ingestType: 'forwarder', kind: 'other', logFilterField: 'log.exporter' },
   'windows-agent': { dataType: 'wineventlog', ingestType: 'agent', kind: 'agents & syslog' },
   'linux-agent': { dataType: 'linux', ingestType: 'agent', kind: 'agents & syslog' },

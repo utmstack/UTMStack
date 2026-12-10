@@ -52,6 +52,7 @@ export type IntegrationGuideChannel = 'syslog' | 'netflow' | 'windows-agent' | '
 export type TechnologyChannel =
   | 'syslog'
   | 'json-tcp'
+  | 'application-json'
   | 'netflow'
   | 'windows-agent'
   | 'linux-agent'

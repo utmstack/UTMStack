@@ -1112,7 +1112,7 @@
                 },
                 "step2": {
                     "title": "Crea un profilo server Syslog",
-                    "body": "In PAN-OS, vai su <hl>Device → Server Profiles → Syslog</hl> e aggiungi un profilo. Imposta l'indirizzo del server su <hl>{{host}}</hl>, trasporto <hl>UDP</hl>, porta <hl>{{port}}</hl> e formato <hl>BSD</hl>."
+                    "body": "In PAN-OS, vai su <hl>Device → Server Profiles → Syslog</hl> e aggiungi un profilo. Imposta l'indirizzo del server su <hl>{{host}}</hl>, trasporto <hl>{{transport}}</hl>, porta <hl>{{port}}</hl> e formato <hl>BSD</hl>."
                 },
                 "step3": {
                     "title": "Invia log e applica le modifiche",
@@ -1963,7 +1963,8 @@
             "linux-agent": "Archivia i log di {{name}} dal journal di Linux tramite l'agente UTMStack.",
             "aws": "Archivia i log di {{name}} da CloudWatch Logs tramite l'integrazione AWS.",
             "azure": "Archivia i log di {{name}} da un Event Hub di Azure tramite l'integrazione Azure.",
-            "gcp": "Legge gli eventi di {{name}} da una sottoscrizione Google Cloud Pub/Sub."
+            "gcp": "Legge gli eventi di {{name}} da una sottoscrizione Google Cloud Pub/Sub.",
+            "application-json": "Invia gli eventi JSON dal backend al servizio HTTPS o a un Forwarder locale. In alternativa scrivi nel registro di sistema raccolto dall’agente host. Scegli un percorso per flusso."
         },
         "format": {
             "cef": "CEF",
@@ -2902,7 +2903,28 @@
             "zoom-activity-logs": "Nell'App Marketplace Zoom, come amministratore di account, creare un'app generale e aggiungere un abbonamento ad un evento per eventi di attività utente come user.signed_in, user.signed_out e user.updated, più eventi di impostazione dell'account. Scegliere Autenticazione di base come intestazione di autenticazione con un lungo nome utente e password casuali e copiare il token segreto dell'applicazione. Eseguire Filebeat su un host con un indirizzo pubblico HTTPS: un nome pienamente qualificato, una catena di certificati da un'autorità pubblica di certificato, e TLS 1.2 o successivamente, utilizzando Filebeat impostazioni ssl o una proxy inversa HTTPS. Utilizzare un input http_endpoint con basic_auth turned on con quel nome utente e quella password, crc.provider: zoom e crc.secret impostato sul token segreto in modo che Filebeat risponda alla verifica dell'indirizzo di Zoom, che si ripete ogni 72 ore. Imposta anche content_type: \"\", perché Zoom invia applicazione/json; charset=utf-8 e Filebeat altrimenti lo rifiuta, e lascia include_headers off in modo che la password non venga mai memorizzata. Invia l'output Filebeat ad un Logstash locale (beats input) il cui output tcp con the json_lines punti codec alla porta di ingresso UTMStack Collector JSON, in modo che ogni evento Zoom diventi una linea JSON.",
             "zscaler-deception": "Nel Portale di Amministrazione di Deception vai a Orchestrate, SIEM Integrazioni, Aggiungi integrazione, Syslog, e seleziona Abilitato. Scegliere il Connettore di Servizio che dovrebbe inviare i registri e impostare Tipo di registri agli Eventi; aggiungere una seconda integrazione con i registri di audit se si desidera anche questi. Set Host alla UTMStack Collector e Port alla Forwarder della porta syslog di 7014 per impostazione predefinita. Imposta il nome dell'applicazione ad una parola senza spazi, come ZscalerDeception, perché uno spazio rompe l'intestazione RFC 5424. Il trasporto offre solo TCP o UDP. Zscaler raccomanda TCP, ma il suo TCP inquadramento del messaggio non è documentato, e UTMStack ha bisogno che ogni messaggio TCP finisca con una nuova linea, quindi usa UDP a meno che un test TCP non mostri ogni evento come proprio record. I messaggi sono RFC 5424 con un corpo di evento JSON.",
             "zscaler-internet-access": "Necessita an on-premies NSS macchina virtuale, perché Cloud NSS invia solo oltre HTTPS; i registri web hanno bisogno di un NSS per il server Web e i registri firewall un NSS per il Server Firewall. Nella Zscaler Console amministrativa vai a Data Explorer > Log Streaming > Logstreaming Internet - Nanolog Streaming Service, apri la scheda Feeds NSS e fai clic su Aggiungi TCP NSS Feed. Selezionare il server NSS, inserire l'indirizzo UTMStack Collector come indirizzo SIEM IP o FQDN e 7014 come porto SIEM TCP e impostare il tipo di uscita di feed ad Arcsight CEF, che riempie una stringa di formato CEF. NSS invia unicamente una semplice TCP (no TLS) e termina ogni record con un feed di linea, che corrisponde al Collector TCP inquadramento. Aggiungere un feed separato per ogni tipo di registro che si desidera.",
-            "zscaler-private-access": "Ha bisogno di App Connectors dislocate, perché consegnano i registri. Nella Zscaler Console amministrativa vai a Data Explorer > Log Streaming > Ricevitori di log e fai clic su Aggiungi. Inserire l'indirizzo UTMStack Collector e la sua porta json-input TCP (ad esempio 7015), lasciare TLS la crittografia spenta e scegliere i gruppi App Connector che possono raggiungere la Collector su quella porta. Nella scheda Log Stream scegliere un tipo di registro e impostare il modello di registro a JSON. Mantenere il contenuto di Log Stream predefinito: scrive un oggetto JSON per record e lo termina con una nuova linea, e se lo editi devi mantenere un \\n dopo l'ultimo campo. Crea un ricevitore per tipo di registro (ad esempio Attività utente, Stato utente, Stato del connettore dell'applicazione, Registro di audit)."
+            "zscaler-private-access": "Ha bisogno di App Connectors dislocate, perché consegnano i registri. Nella Zscaler Console amministrativa vai a Data Explorer > Log Streaming > Ricevitori di log e fai clic su Aggiungi. Inserire l'indirizzo UTMStack Collector e la sua porta json-input TCP (ad esempio 7015), lasciare TLS la crittografia spenta e scegliere i gruppi App Connector che possono raggiungere la Collector su quella porta. Nella scheda Log Stream scegliere un tipo di registro e impostare il modello di registro a JSON. Mantenere il contenuto di Log Stream predefinito: scrive un oggetto JSON per record e lo termina con una nuova linea, e se lo editi devi mantenere un \\n dopo l'ultimo campo. Crea un ricevitore per tipo di registro (ad esempio Attività utente, Stato utente, Stato del connettore dell'applicazione, Registro di audit).",
+            "custom-application": "Invia gli eventi JSON dal backend al servizio HTTPS o a un Forwarder locale. In alternativa scrivi nel registro di sistema raccolto dall’agente host. Scegli un percorso per flusso."
         }
+    },
+    "ai": {
+        "setup": "Configura con IA",
+        "client": "Agente di programmazione",
+        "paste": "Apri {{client}} nel progetto da configurare e incolla queste istruzioni.",
+        "connect": "Collegati a UTMStack MCP",
+        "endpoint": "Usa l’endpoint Streamable HTTP integrato in questa istanza.",
+        "check": "Verifica con la mia sessione",
+        "checking": "Verifica in corso…",
+        "ready": "La sessione ha accesso al server MCP.",
+        "unavailable": "Server MCP non raggiungibile. Controlla la sessione e verifica che MCP_ENABLED sia attivo.",
+        "auth": "Autenticazione",
+        "key": "Chiave API",
+        "token": "Token di accesso",
+        "keys": "Gestisci chiavi API",
+        "setKey": "Imposta {{variable}} sulla chiave API UTMStack nell’ambiente che avvia il client.",
+        "setToken": "Imposta {{variable}} su un token di accesso valido nell’ambiente del client. Rinnovalo alla scadenza.",
+        "merge": "Aggiungi questa voce a {{file}} mantenendo i server esistenti.",
+        "verify": "Riavvia {{client}} e chiedi di elencare le risorse del server utmstack. Scegli una guida in mcp://utmstack/guides/.",
+        "asaTcp": "Con TCP, ASA può bloccare le nuove connessioni se il server syslog è irraggiungibile. Verifica la politica di disponibilità prima di attivarlo."
     }
 }

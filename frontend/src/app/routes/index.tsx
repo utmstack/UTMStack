@@ -64,6 +64,8 @@ const AlertCountLayout = () => {
 };
 
 
+const McpPage = lazy(() => import('@/features/integrations/pages/McpPage')
+  .then(({ McpPage }) => ({ default: McpPage })))
 const IntegrationsPage = lazy(() => import('@/features/integrations/pages/IntegrationsPage')
   .then(({ IntegrationsPage }) => ({ default: IntegrationsPage })))
 
@@ -174,6 +176,7 @@ export function AppRoutes() {
 
         {/* Configure */}
         <Route path="datasources" element={<DataSourcesPage />} />
+        {!IS_FEDERATION && <Route path="mcp" element={<Suspense fallback={<p role="status">{t('integrations.loading')}</p>}><McpPage /></Suspense>} />}
         <Route path="integrations" element={
           <Suspense fallback={<p role="status" className="p-6">{t('integrations.loading')}</p>}>
             <IntegrationsPage />

@@ -120,6 +120,7 @@ const sections: Section[] = [
           { to: '/soar/interactive-console', label: 'nav.interactiveConsole', icon: Terminal },
         ],
       },
+      ...(!IS_FEDERATION ? [{ to: '/mcp', label: 'nav.mcp', icon: Plug }] : []),
       { to: '/log-explorer', label: 'nav.logExplorer', icon: ScrollText },
       { to: '/user-auditor', label: 'nav.userAuditor', icon: UserCheck },
       {

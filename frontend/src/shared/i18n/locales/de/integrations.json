@@ -1112,7 +1112,7 @@
                 },
                 "step2": {
                     "title": "Syslog-Serverprofil erstellen",
-                    "body": "Navigieren Sie in PAN-OS zu <hl>Device → Server Profiles → Syslog</hl> und fügen Sie ein Profil hinzu. Setzen Sie die Serveradresse auf <hl>{{host}}</hl>, Transport auf <hl>UDP</hl>, Port auf <hl>{{port}}</hl> und Format auf <hl>BSD</hl>."
+                    "body": "Navigieren Sie in PAN-OS zu <hl>Device → Server Profiles → Syslog</hl> und fügen Sie ein Profil hinzu. Setzen Sie die Serveradresse auf <hl>{{host}}</hl>, Transport auf <hl>{{transport}}</hl>, Port auf <hl>{{port}}</hl> und Format auf <hl>BSD</hl>."
                 },
                 "step3": {
                     "title": "Protokolle weiterleiten und übernehmen",
@@ -1963,7 +1963,8 @@
             "linux-agent": "Speichert {{name}}-Protokolle aus dem Linux-Journal über den UTMStack-Agenten.",
             "aws": "Speichert {{name}}-Protokolle aus CloudWatch Logs über die AWS-Integration.",
             "azure": "Speichert {{name}}-Protokolle aus einem Azure Event Hub über die Azure-Integration.",
-            "gcp": "Liest Ereignisse von {{name}} aus einem Google Cloud Pub/Sub-Abo."
+            "gcp": "Liest Ereignisse von {{name}} aus einem Google Cloud Pub/Sub-Abo.",
+            "application-json": "Senden Sie JSON-Ereignisse vom Anwendungsserver an den HTTPS-Eingang oder den lokalen Forwarder. Alternativ kann der Host-Agent das Systemprotokoll erfassen. Wählen Sie einen Weg pro Ereignisstrom."
         },
         "format": {
             "cef": "CEF",
@@ -2902,7 +2903,28 @@
             "zoom-activity-logs": "In der Zoom App Marketplace erstellen Sie als Account-Admin eine allgemeine App und fügen Sie ein Event-Abonnement für Benutzeraktivitäten wie user.signed_in, user.signed_out und user.updated hinzu, plus Kontoeinstellungen. Wählen Sie Basic Authentifizierung als Authentifizierungskopf mit einem langen zufälligen Benutzernamen und Passwort und kopieren Sie das geheime Token der App. Führen Sie Filebeat auf einem Host mit einer öffentlichen HTTPS Adresse aus: einem voll qualifizierten Namen, einer Zertifikatskette einer öffentlichen Bescheinigungsbehörde und TLS 1.2 oder später, unter Verwendung von Filebeat ssl-Einstellungen oder einem HTTPS Reverse Proxy. Verwenden Sie eine http_endpoint-Eingabe mit basic_auth turned on mit diesem Benutzernamen und diesem Passwort, crc.provider: zoom und crc.secret auf das geheime Token gesetzt, so Filebeat antwortet Zooms Adressprüfung, die alle 72 Stunden wiederholt. Legen Sie auch content_type fest: \"\", da Zoom die Anwendung/Json sendet; charset=utf-8 und Filebeat lehnt sie ansonsten ab und lässt include_headers off, so dass das Passwort nie gespeichert wird. Senden Sie die Filebeat-Ausgabe an einen lokalen Logstash (beats input), dessen tcp-Ausgabe mit the json_lines Codec-Punkten am UTMStack Collectors JSON-Eingangsport liegt, so dass jedes Zoom-Ereignis zu einer JSON-Zeile wird.",
             "zscaler-deception": "Im Deception Admin Portal gehen Sie zu Orchestrate, SIEM Integrationen, Integration hinzufügen, Syslog und wählen Sie Aktiviert. Wählen Sie den Service Connector aus, der die Protokolle senden und Type of logs an Events setzen soll; fügen Sie eine zweite Integration mit Audit Logs hinzu, wenn Sie diese auch möchten. Setzen Sie Host auf UTMStack Collector und Port auf den Forwarder syslog Port (standardmäßig7014). Setzen Sie App Name auf ein Wort ohne Leerzeichen, wie ZscalerDeception, weil ein Leerzeichen den RFC 5424 Header bricht. Der Transport bietet nur TCP oder UDP an. Zscaler empfiehlt TCP, aber sein TCP Nachrichtenrahmen ist nicht dokumentiert, und UTMStack benötigt jede TCP Nachricht, um mit einer neuen Zeile zu enden, also verwenden Sie UDP, es sei denn, ein TCP Test zeigt jedes Ereignis als seinen eigenen Datensatz an. Nachrichten sind RFC 5424 mit einem JSON Ereigniskörper.",
             "zscaler-internet-access": "Benötigt an on-lokale NSS virtuelle Maschine, da Cloud NSS nur über HTTPS sendet; Webprotokolle benötigen eine NSS für Webserver und Firewallprotokolle eine NSS für Firewallserver. In der Zscaler Admin Console gehen Sie zu Data Explorer > Log Streaming > Internet Log Streaming - Nanolog Streaming Service, öffnen Sie die Registerkarte NSS Feeds und klicken Sie auf Hinzufügen TCP NSS Feed. Wählen Sie den NSS Server, geben Sie die UTMStack Collector-Adresse als SIEM IP-Adresse oder FQDN und 7014 als SIEM TCP Port ein und setzen Sie Feed Output Type auf Arcsight CEF, das einen CEF Formatstring ausfüllt. NSS sendet nur TCP (nein TLS) und beendet jeden Datensatz mit einem Zeilenvorschub, der dem TCP-Framing des Sammlers entspricht. Fügen Sie für jeden gewünschten Logtyp einen separaten Feed hinzu.",
-            "zscaler-private-access": "Benötigt bereitgestellte App Connectors, weil sie die Protokolle liefern. In der Zscaler Admin Console gehen Sie zu Data Explorer > Protokoll Streaming > Protokoll Empfänger und klicken Sie auf Hinzufügen. Geben Sie die UTMStack Collector-Adresse und ihren json-input TCP-Port (z. B. 7015) ein, lassen Sie TLS-Verschlüsselung aus und wählen Sie App Connector-Gruppen aus, die die Collector auf diesem Port erreichen können. Wählen Sie auf der Registerkarte Protokoll Stream einen Protokolltyp aus und setzen Sie die Protokollvorlage auf JSON. Behalten Sie den Standard-Log Stream Content: Es schreibt ein JSON Objekt pro Datensatz und beendet es mit einer neuen Zeile, und wenn Sie es bearbeiten, müssen Sie ein \\n nach dem letzten Feld behalten. Erstellen Sie pro Protokolltyp einen Empfänger (zum Beispiel Benutzeraktivität, Benutzerstatus, App Connector Status, Audit Logs)."
+            "zscaler-private-access": "Benötigt bereitgestellte App Connectors, weil sie die Protokolle liefern. In der Zscaler Admin Console gehen Sie zu Data Explorer > Protokoll Streaming > Protokoll Empfänger und klicken Sie auf Hinzufügen. Geben Sie die UTMStack Collector-Adresse und ihren json-input TCP-Port (z. B. 7015) ein, lassen Sie TLS-Verschlüsselung aus und wählen Sie App Connector-Gruppen aus, die die Collector auf diesem Port erreichen können. Wählen Sie auf der Registerkarte Protokoll Stream einen Protokolltyp aus und setzen Sie die Protokollvorlage auf JSON. Behalten Sie den Standard-Log Stream Content: Es schreibt ein JSON Objekt pro Datensatz und beendet es mit einer neuen Zeile, und wenn Sie es bearbeiten, müssen Sie ein \\n nach dem letzten Feld behalten. Erstellen Sie pro Protokolltyp einen Empfänger (zum Beispiel Benutzeraktivität, Benutzerstatus, App Connector Status, Audit Logs).",
+            "custom-application": "Senden Sie JSON-Ereignisse vom Anwendungsserver an den HTTPS-Eingang oder den lokalen Forwarder. Alternativ kann der Host-Agent das Systemprotokoll erfassen. Wählen Sie einen Weg pro Ereignisstrom."
         }
+    },
+    "ai": {
+        "setup": "Mit KI einrichten",
+        "client": "Programmieragent",
+        "paste": "Öffnen Sie {{client}} im gewünschten Projekt und fügen Sie diese Anleitung ein.",
+        "connect": "Mit UTMStack MCP verbinden",
+        "endpoint": "Verwenden Sie den integrierten Streamable-HTTP-Endpunkt dieser Instanz.",
+        "check": "Mit meiner Sitzung prüfen",
+        "checking": "Wird geprüft…",
+        "ready": "Ihre Sitzung kann auf den MCP-Server zugreifen.",
+        "unavailable": "MCP-Server nicht erreichbar. Prüfen Sie Ihre Sitzung und fragen Sie, ob MCP_ENABLED aktiviert ist.",
+        "auth": "Authentifizierung",
+        "key": "API-Schlüssel",
+        "token": "Zugriffstoken",
+        "keys": "API-Schlüssel verwalten",
+        "setKey": "Setzen Sie {{variable}} in der Startumgebung des Clients auf Ihren UTMStack-API-Schlüssel.",
+        "setToken": "Setzen Sie {{variable}} in der Startumgebung des Clients auf ein gültiges Zugriffstoken. Erneuern Sie es nach Ablauf.",
+        "merge": "Ergänzen Sie {{file}} um diesen Eintrag. Behalten Sie vorhandene Server bei.",
+        "verify": "Starten Sie {{client}} neu und lassen Sie die Ressourcen des Servers utmstack auflisten. Wählen Sie eine Anleitung unter mcp://utmstack/guides/.",
+        "asaTcp": "Bei TCP kann ein unerreichbarer Syslog-Server dazu führen, dass ASA neue Verbindungen blockiert. Prüfen Sie vorher Ihre Verfügbarkeitsrichtlinie."
     }
 }

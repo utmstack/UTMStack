@@ -1112,7 +1112,7 @@
                 },
                 "step2": {
                     "title": "Crear un perfil de servidor Syslog",
-                    "body": "En PAN-OS, ve a <hl>Device → Server Profiles → Syslog</hl> y agrega un perfil. Establece la dirección del servidor en <hl>{{host}}</hl>, transporte <hl>UDP</hl>, puerto <hl>{{port}}</hl> y formato <hl>BSD</hl>."
+                    "body": "En PAN-OS, ve a <hl>Device → Server Profiles → Syslog</hl> y agrega un perfil. Establece la dirección del servidor en <hl>{{host}}</hl>, transporte <hl>{{transport}}</hl>, puerto <hl>{{port}}</hl> y formato <hl>BSD</hl>."
                 },
                 "step3": {
                     "title": "Reenviar logs y confirmar",
@@ -1963,7 +1963,8 @@
             "linux-agent": "Guarda los logs de {{name}} del journal de Linux a través del agente de UTMStack.",
             "aws": "Guarda los logs de {{name}} de CloudWatch Logs a través de la integración de AWS.",
             "azure": "Guarda los logs de {{name}} de un Azure Event Hub a través de la integración de Azure.",
-            "gcp": "Lee eventos de {{name}} de una suscripción de Google Cloud Pub/Sub."
+            "gcp": "Lee eventos de {{name}} de una suscripción de Google Cloud Pub/Sub.",
+            "application-json": "Envía los eventos JSON desde el servidor de la aplicación al servicio HTTPS o a un Forwarder local. También puedes escribir en el registro del sistema que recoge el agente del host. Elige una ruta para cada flujo."
         },
         "format": {
             "cef": "CEF",
@@ -2902,7 +2903,28 @@
             "zoom-activity-logs": "En el Zoom App Marketplace, como administrador de cuenta, crea una aplicación general y añade una suscripción a eventos de actividad de usuario como user.signed_in, user.signed_out y user.updated, más eventos de configuración de cuenta. Elija autenticación básica como cabecera de autenticación con un largo nombre de usuario aleatorio y contraseña, y copie el símbolo secreto de la aplicación. Ejecutar Filebeat en un anfitrión con una dirección pública HTTPS: un nombre plenamente cualificado, una cadena de certificados de una autoridad pública de certificación, y TLS 1.2 o posterior, utilizando Filebeat ajustes ssl o un HTTPS proxy inverso. Utilice una entrada http_endpoint con basic_auth turned on con ese nombre de usuario y contraseña, crc.provider: zoom, y crc.secret configurado al símbolo secreto para que Filebeat responda a la verificación de dirección de Zoom, que se repite cada 72 horas. También establece content_type: \"\", porque Zoom envía aplicación/json; charset=utf-8 y Filebeat lo rechaza de otra manera, y deje include_headers off para que la contraseña nunca sea almacenada. Enviar salida Filebeat a un Logstash local (mete entrada) cuya salida tcp con the json_lines puntos de códec en el puerto de entrada de UTMStack Collector JSON, por lo que cada evento Zoom se convierte en una línea JSON.",
             "zscaler-deception": "En el Portal de Administración de Decepción vaya a Orchestra, SIEM Integraciones, Añadir Integración, Syslog y seleccione Activado. Seleccione el Conector de Servicio que debe enviar los registros y establecer Tipo de registros a Eventos; agregue una segunda integración con los registros de auditoría si usted también los desea. Establezca el Host al UTMStack Collector y el Puerto al Forwarder puerto del syslog (7014 por defecto). Establezca el nombre de la aplicación a una palabra sin espacios, como ZscalerDecepción, porque un espacio rompe el encabezado RFC 5424. El transporte sólo ofrece TCP o UDP. Zscaler recomienda TCP, pero su encuadramiento de mensajes TCP no está documentado, y UTMStack necesita que cada mensaje TCP termine con una nueva línea, por lo que utilice UDP a menos que una prueba TCP muestre cada evento como su propio registro. Los mensajes son RFC 5424 con un cuerpo de eventos JSON.",
             "zscaler-internet-access": "Necesidades an on-locales NSS máquina virtual, porque Cloud NSS envía sólo más de HTTPS; los registros web necesitan un NSS para servidor Web y los registros de firewall un NSS para servidor Firewall. En el Zscaler Consola de administración vaya a Explorador de datos > Streaming de registros > streaming de registro de Internet - Servicio de Streaming Nanolog, abra la pestaña NSS Feeds y haga clic en Añadir TCP NSS Feed. Seleccione el servidor NSS, introduzca la dirección UTMStack Collector como dirección SIEM IP o FQDN y 7014 como el puerto SIEM TCP, y establezca el Tipo de Salida de Feed a Arcsight CEF, que llena una cadena de formato CEF. NSS solo envía plana TCP (no TLS) y termina cada registro con un flujo de línea, que coincide con el Collector de TCP marco. Añada una fuente separada para cada tipo de registro que desee.",
-            "zscaler-private-access": "Necesidad de desplegado App Connectors, porque entregan los registros. En la consola de administración Zscaler vaya a Explorador de datos > Streaming de registros > Recibidores de registros y haga clic en Añadir. Introduzca la dirección UTMStack Collector y su puerto json-input TCP (por ejemplo 7015), deje TLS el cifrado desconectado y seleccione los grupos App Connector que pueden alcanzar el Collector en ese puerto. En la pestaña Flujo de registro elija un tipo de registro y establezca la plantilla de registro a JSON. Mantener el contenido predeterminado de Log Stream: escribe un JSON objeto por registro y lo termina con una nueva línea, y si lo edita debe mantener un \\n después del último campo. Crear un receptor por tipo de registro (por ejemplo, Actividad del usuario, Estado del usuario, estado del conector de la aplicación, Registros de auditoría)."
+            "zscaler-private-access": "Necesidad de desplegado App Connectors, porque entregan los registros. En la consola de administración Zscaler vaya a Explorador de datos > Streaming de registros > Recibidores de registros y haga clic en Añadir. Introduzca la dirección UTMStack Collector y su puerto json-input TCP (por ejemplo 7015), deje TLS el cifrado desconectado y seleccione los grupos App Connector que pueden alcanzar el Collector en ese puerto. En la pestaña Flujo de registro elija un tipo de registro y establezca la plantilla de registro a JSON. Mantener el contenido predeterminado de Log Stream: escribe un JSON objeto por registro y lo termina con una nueva línea, y si lo edita debe mantener un \\n después del último campo. Crear un receptor por tipo de registro (por ejemplo, Actividad del usuario, Estado del usuario, estado del conector de la aplicación, Registros de auditoría).",
+            "custom-application": "Envía los eventos JSON desde el servidor de la aplicación al servicio HTTPS o a un Forwarder local. También puedes escribir en el registro del sistema que recoge el agente del host. Elige una ruta para cada flujo."
         }
+    },
+    "ai": {
+        "setup": "Configurar con IA",
+        "client": "Agente de programación",
+        "paste": "Abre {{client}} en el proyecto que quieres configurar y pega estas instrucciones.",
+        "connect": "Conectar con UTMStack MCP",
+        "endpoint": "Usa el endpoint Streamable HTTP integrado en esta instancia.",
+        "check": "Comprobar con mi sesión",
+        "checking": "Comprobando…",
+        "ready": "Tu sesión tiene acceso al servidor MCP.",
+        "unavailable": "No se pudo acceder al servidor MCP. Comprueba la sesión y consulta si MCP_ENABLED está activado.",
+        "auth": "Autenticación",
+        "key": "Clave API",
+        "token": "Token de acceso",
+        "keys": "Administrar claves API",
+        "setKey": "Asigna tu clave API de UTMStack a {{variable}} en el entorno que inicia el cliente.",
+        "setToken": "Asigna un token de acceso válido a {{variable}} en el entorno del cliente. Renuévalo cuando caduque.",
+        "merge": "Añade esta entrada a {{file}} conservando los servidores existentes.",
+        "verify": "Reinicia {{client}} y pídele que enumere los recursos del servidor utmstack. Elige una guía en mcp://utmstack/guides/.",
+        "asaTcp": "Con TCP, si el servidor syslog no responde, ASA puede bloquear conexiones nuevas. Revisa la política de disponibilidad antes de activarlo."
     }
 }

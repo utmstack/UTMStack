@@ -1,3 +1,4 @@
+import { SetupWithAI } from './setup/SetupWithAI'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -226,9 +227,10 @@ export function IntegrationDrawer({ integration: i, onClose, dataTypes, onOpenIn
             enable switch was removed. */}
         <div className="flex-1 overflow-y-auto bg-muted/20 p-6">
           {i.technology ? (
-            <TechnologyGuide integration={i} onOpenIntegration={onOpenIntegration} />
+            <TechnologyGuide key={i.id} integration={i} onOpenIntegration={onOpenIntegration} />
           ) : (
           <>
+              {!isCustom(i) && <div className="mb-4"><SetupWithAI key={i.id} integration={i} /></div>}
               {isCustom(i) && <CustomSetup integration={i} />}
               {!isCustom(i) && isAgent(i) && i.guideChannel && <CollectorSetup integration={i} />}
               {!isCustom(i) && isAgent(i) && !i.guideChannel && i.moduleName=='FILE_CLASSIFICATION' && (
