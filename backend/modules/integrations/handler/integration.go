@@ -67,8 +67,7 @@ func (h *IntegrationHandler) List(c *gin.Context) {
 		writeIntegrationError(c, "integration.list", err)
 		return
 	}
-	c.Header("X-Total-Count", strconv.FormatInt(total, 10))
-	c.JSON(http.StatusOK, items)
+	c.JSON(http.StatusOK, gin.H{"data": items, "total": total})
 }
 
 // @Summary     Get an integration by ID

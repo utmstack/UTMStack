@@ -34,6 +34,7 @@ type Integration struct {
 	IngestType  IngestType     `gorm:"column:ingest_type;type:varchar(32);not null;check:chk_integration_ingest_type,ingest_type IN ('agent','collector','forwarder','plugin')"`
 	SystemOwner bool           `gorm:"column:system_owner;not null;default:false"`
 	Technology  datatypes.JSON `gorm:"column:technology;type:jsonb" json:"technology,omitempty"`
+	Order		uint 		   `gorm:"autoIncrement;not null"`
 }
 
 func (Integration) TableName() string { return "integrations" }

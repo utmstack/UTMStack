@@ -62,7 +62,6 @@ func (r *pgIntegrationRepository) List(ctx context.Context, filter connectors.In
 
 	var items []domain.Integration
 	err := q.
-		Order("name ASC").
 		Limit(filter.Limit()).
 		Offset(filter.Offset()).
 		Find(&items).Error
