@@ -2925,6 +2925,8 @@
         "setToken": "Affectez un jeton d’accès valide à {{variable}} dans l’environnement du client. Renouvelez-le à son expiration.",
         "merge": "Ajoutez cette entrée à {{file}} en conservant les serveurs existants.",
         "verify": "Redémarrez {{client}} et demandez-lui de lister les ressources du serveur utmstack. Choisissez un guide sous mcp://utmstack/guides/.",
-        "asaTcp": "En TCP, ASA peut bloquer les nouvelles connexions si le serveur syslog est indisponible. Vérifiez votre politique de disponibilité avant activation."
+        "asaTcp": "En TCP, ASA peut bloquer les nouvelles connexions si le serveur syslog est indisponible. Vérifiez votre politique de disponibilité avant activation.",
+        "signInHelp": "Utilisez le champ access_token de votre connexion UTMStack. Avec un mot de passe, envoyez login et password par POST à /api/v1/auth/login. Si tfa_required vaut true, envoyez pre_auth_token et code par POST à /api/v1/auth/tfa/verify-code.",
+        "howToken": "Obtenir un jeton d’accès"
     }
 }

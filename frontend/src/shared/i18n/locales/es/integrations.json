@@ -2925,6 +2925,8 @@
         "setToken": "Asigna un token de acceso válido a {{variable}} en el entorno del cliente. Renuévalo cuando caduque.",
         "merge": "Añade esta entrada a {{file}} conservando los servidores existentes.",
         "verify": "Reinicia {{client}} y pídele que enumere los recursos del servidor utmstack. Elige una guía en mcp://utmstack/guides/.",
-        "asaTcp": "Con TCP, si el servidor syslog no responde, ASA puede bloquear conexiones nuevas. Revisa la política de disponibilidad antes de activarlo."
+        "asaTcp": "Con TCP, si el servidor syslog no responde, ASA puede bloquear conexiones nuevas. Revisa la política de disponibilidad antes de activarlo.",
+        "signInHelp": "Usa el access_token del inicio de sesión en UTMStack. Con contraseña, envía login y password por POST a /api/v1/auth/login. Si tfa_required es true, envía pre_auth_token y code por POST a /api/v1/auth/tfa/verify-code.",
+        "howToken": "Cómo obtener un token de acceso"
     }
 }

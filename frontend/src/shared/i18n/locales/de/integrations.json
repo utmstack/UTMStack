@@ -2925,6 +2925,8 @@
         "setToken": "Setzen Sie {{variable}} in der Startumgebung des Clients auf ein gültiges Zugriffstoken. Erneuern Sie es nach Ablauf.",
         "merge": "Ergänzen Sie {{file}} um diesen Eintrag. Behalten Sie vorhandene Server bei.",
         "verify": "Starten Sie {{client}} neu und lassen Sie die Ressourcen des Servers utmstack auflisten. Wählen Sie eine Anleitung unter mcp://utmstack/guides/.",
-        "asaTcp": "Bei TCP kann ein unerreichbarer Syslog-Server dazu führen, dass ASA neue Verbindungen blockiert. Prüfen Sie vorher Ihre Verfügbarkeitsrichtlinie."
+        "asaTcp": "Bei TCP kann ein unerreichbarer Syslog-Server dazu führen, dass ASA neue Verbindungen blockiert. Prüfen Sie vorher Ihre Verfügbarkeitsrichtlinie.",
+        "signInHelp": "Verwenden Sie das access_token aus der UTMStack-Anmeldung. Senden Sie bei einer Passwortanmeldung login und password per POST an /api/v1/auth/login. Ist tfa_required gleich true, senden Sie pre_auth_token und code per POST an /api/v1/auth/tfa/verify-code.",
+        "howToken": "Zugriffstoken anfordern"
     }
 }

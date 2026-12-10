@@ -55,7 +55,7 @@
     "steps": [
       {
         "title": "POST JSON from your server",
-        "text": "Ask your administrator for the full HTTPS log-input /v1/ingest URL reachable from your application and a UTMStack API key for the destination tenant. The installer does not route this path through the normal dashboard URL. Store the key server-side in your secret manager. Set UTMSTACK_INGEST_URL and UTMSTACK_API_KEY in the process environment. The raw field is a JSON-encoded string. Use a distinctive marker for each test.",
+        "text": "Ask your administrator for the full HTTPS log-input /v1/ingest URL reachable from your application and a UTMStack API key for the destination tenant. The installer does not route this path through the normal dashboard URL. API key creation requires Enterprise. On Community, use the local Forwarder or host agent option below. Store the key server-side in your secret manager. Set UTMSTACK_INGEST_URL and UTMSTACK_API_KEY in the process environment. The raw field is a JSON-encoded string. Use a distinctive marker for each test.",
         "code": "curl --fail-with-body \"$UTMSTACK_INGEST_URL\" \\\n  -H \"Utm-Api-Key: $UTMSTACK_API_KEY\" -H 'Content-Type: application/json' \\\n  --data '{\"dataType\":\"json-input\",\"dataSource\":\"my-app\",\"raw\":\"{\\\"service\\\":\\\"my-app\\\",\\\"message\\\":\\\"utm-app-check-001\\\"}\"}'"
       },
       {

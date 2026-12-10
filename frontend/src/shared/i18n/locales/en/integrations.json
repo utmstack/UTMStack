@@ -2083,6 +2083,8 @@
         "setToken": "Set {{variable}} to a valid UTMStack access token in the environment that starts your client. Renew it when it expires.",
         "merge": "Merge this entry into {{file}}, preserving your existing servers.",
         "verify": "Restart {{client}} and ask it to list resources on the utmstack server. Select a guide under mcp://utmstack/guides/.",
-        "asaTcp": "With TCP logging, an unreachable syslog server can cause ASA to block new connections. Review your availability policy before enabling it."
+        "asaTcp": "With TCP logging, an unreachable syslog server can cause ASA to block new connections. Review your availability policy before enabling it.",
+        "signInHelp": "Use the access_token from your UTMStack sign-in. For password sign-in, POST login and password to /api/v1/auth/login. If tfa_required is true, POST pre_auth_token and code to /api/v1/auth/tfa/verify-code.",
+        "howToken": "How to obtain an access token"
     }
 }
