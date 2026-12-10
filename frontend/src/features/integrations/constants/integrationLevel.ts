@@ -53,19 +53,7 @@ export const SHIPPED_CONTENT: Record<string, ShippedContent> = {
 
 export type IntegrationLevel = 'advanced' | 'basic'
 
-/**
- * Advanced: the integration's own data type has a dedicated parsing filter and
- * correlation rules. Basic: data storage with parsing by a shared standard
- * (syslog RFC 3164/5424, CEF, LEEF, JSON, Windows events, journald, cloud
- * log formats) and threat intelligence matching, without its own rules.
- *
- * The generic channels (syslog, json-input) do ship a few rules of their own,
- * but they are written for any sender, so a technology that only rides one of
- * them stays Basic. That is why technology cards are Basic by construction
- * and only catalog integrations are looked up here.
- */
 export function integrationLevel(i: Pick<Integration, 'dataType' | 'systemOwner'>): IntegrationLevel {
-  if (i.systemOwner === false) return 'basic'
   const shipped = i.dataType ? SHIPPED_CONTENT[i.dataType] : undefined
   return shipped && shipped.filter && shipped.rules > 0 ? 'advanced' : 'basic'
 }

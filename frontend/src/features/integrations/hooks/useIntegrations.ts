@@ -11,16 +11,19 @@ import type {
 
 const INTEGRATIONS_QUERY_KEYS = {
   all: ['integrations'] as const,
-  list: () => [...INTEGRATIONS_QUERY_KEYS.all, 'list'] as const,
-  one: (id: string) => [...INTEGRATIONS_QUERY_KEYS.list(), id] as const,
+  list: (nameContains?: string) => [...INTEGRATIONS_QUERY_KEYS.all, 'list', nameContains ?? ''] as const,
+  one: (id: string) => [...INTEGRATIONS_QUERY_KEYS.all, 'list', id] as const,
   dataTypes: () => [...INTEGRATIONS_QUERY_KEYS.all, 'data-types'] as const,
   configGroups: (integration: string) =>
     [...INTEGRATIONS_QUERY_KEYS.all, 'config', integration] as const,
 }
 
+const INTEGRATIONS_PAGE_SIZE = 50
+
 export interface UseIntegrationsResult {
-  // Queries
-  integrations: ReturnType<typeof useInfiniteQuery<{ items: IntegrationResponse[]; total: number; page: number }>>
+  // Queries — the list is paged by nameContains (the page's search input), one
+  // infinite query per term so a new search starts from page 0.
+  integrations: (nameContains?: string) => ReturnType<typeof useInfiniteQuery<{ items: IntegrationResponse[]; total: number; page: number }>>
   integration: (id: string) => ReturnType<typeof useQuery<IntegrationResponse>>
   dataTypes: ReturnType<typeof useQuery<DataTypeOption[]>>
   configGroups: (integration: string) => ReturnType<typeof useQuery<ConfigGroupResponse[]>>
@@ -40,21 +43,27 @@ export interface UseIntegrationsResult {
     typeof useMutation<void, Error, { integration: string; name: string }>
   >
 
-  // Loading state
+  // Loading state (initial data gate for the page overlay)
   isLoading: boolean
 }
 
 export function useIntegrations(baseUrl?: string): UseIntegrationsResult {
   const queryClient = useQueryClient()
   const service = createIntegrationsService(baseUrl)
-
-  const integrations = useInfiniteQuery({
-    queryKey: INTEGRATIONS_QUERY_KEYS.list(),
-    initialPageParam: 0,
-    queryFn: ({ pageParam }) => service.listIntegrations({ page: pageParam, size: 200 }),
-    getNextPageParam: (last, all) =>
-      all.length >= last.total ? undefined : last.page + 1,
-  })
+  const integrations = (nameContains?: string) =>
+    useInfiniteQuery({
+      queryKey: INTEGRATIONS_QUERY_KEYS.list(nameContains),
+      initialPageParam: 0,
+      queryFn: ({ pageParam }) => service.listIntegrations({ page: pageParam, size: INTEGRATIONS_PAGE_SIZE, nameContains }),
+      // total rides in the response body ({data, total}, log-analyzer pattern),
+      // so paging works even when the proxy strips the X-Total-Count header.
+      // A short page also terminates, as a safety net.
+      getNextPageParam: (last) =>
+        last.items.length === 0 || last.items.length < INTEGRATIONS_PAGE_SIZE ||
+        last.total <= 0
+          ? undefined
+          : last.page + 1,
+    })
 
   const integration = (id: string) =>
     useQuery({
@@ -120,17 +129,13 @@ export function useIntegrations(baseUrl?: string): UseIntegrationsResult {
 
   const isLoading = useMemo(
     () =>
-      integrations.isLoading ||
       dataTypes.isLoading ||
-    createIntegration.isPending ||
-    updateIntegration.isPending ||
-    deleteIntegration.isPending ||
-    saveConfigGroup.isPending ||
-    deleteConfigGroup.isPending ||
-    integrations.isFetching,
+      createIntegration.isPending ||
+      updateIntegration.isPending ||
+      deleteIntegration.isPending ||
+      saveConfigGroup.isPending ||
+      deleteConfigGroup.isPending,
     [
-      integrations.isLoading,
-      integrations.isFetching,
       dataTypes.isLoading,
       createIntegration.isPending,
       updateIntegration.isPending,
