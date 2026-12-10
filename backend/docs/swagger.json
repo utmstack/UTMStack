@@ -18468,6 +18468,9 @@
                 "relPath": {
                     "type": "string"
                 },
+                "responseField": {
+                    "type": "string"
+                },
                 "roots": {
                     "type": "array",
                     "items": {
@@ -18941,6 +18944,9 @@
                     "items": {
                         "type": "integer"
                     }
+                },
+                "responseField": {
+                    "type": "string"
                 }
             }
         },
@@ -19142,6 +19148,9 @@
                 },
                 "name": {
                     "type": "string"
+                },
+                "onboarding_dismissed": {
+                    "type": "boolean"
                 }
             }
         },
@@ -19372,6 +19381,9 @@
                 "name": {
                     "type": "string"
                 },
+                "onboarding_dismissed": {
+                    "type": "boolean"
+                },
                 "roles": {
                     "type": "array",
                     "items": {
@@ -19409,6 +19421,9 @@
                 },
                 "name": {
                     "type": "string"
+                },
+                "onboarding_dismissed": {
+                    "type": "boolean"
                 },
                 "roles": {
                     "type": "array",
@@ -19458,6 +19473,9 @@
                 },
                 "name": {
                     "type": "string"
+                },
+                "onboarding_dismissed": {
+                    "type": "boolean"
                 },
                 "status": {
                     "$ref": "#/definitions/domain.UserStatus"

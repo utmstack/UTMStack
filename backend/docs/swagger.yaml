@@ -3097,6 +3097,8 @@ definitions:
         type: object
       relPath:
         type: string
+      responseField:
+        type: string
       roots:
         items:
           type: string
@@ -3410,6 +3412,8 @@ definitions:
         items:
           type: integer
         type: array
+      responseField:
+        type: string
     type: object
   dto.UpdateAlertTagRequest:
     properties:
@@ -3544,6 +3548,8 @@ definitions:
         type: string
       name:
         type: string
+      onboarding_dismissed:
+        type: boolean
     type: object
   dto.UpdatePipelineOrderRequest:
     properties:
@@ -3702,6 +3708,8 @@ definitions:
         type: string
       name:
         type: string
+      onboarding_dismissed:
+        type: boolean
       roles:
         items:
           $ref: '#/definitions/dto.RoleDigest'
@@ -3727,6 +3735,8 @@ definitions:
         type: string
       name:
         type: string
+      onboarding_dismissed:
+        type: boolean
       roles:
         items:
           $ref: '#/definitions/dto.RoleDigest'
@@ -3759,6 +3769,8 @@ definitions:
         type: string
       name:
         type: string
+      onboarding_dismissed:
+        type: boolean
       status:
         $ref: '#/definitions/domain.UserStatus'
       tfa_enabled:

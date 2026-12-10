@@ -18471,6 +18471,9 @@ const docTemplate = `{
                 "relPath": {
                     "type": "string"
                 },
+                "responseField": {
+                    "type": "string"
+                },
                 "roots": {
                     "type": "array",
                     "items": {
@@ -18944,6 +18947,9 @@ const docTemplate = `{
                     "items": {
                         "type": "integer"
                     }
+                },
+                "responseField": {
+                    "type": "string"
                 }
             }
         },
@@ -19145,6 +19151,9 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
+                },
+                "onboarding_dismissed": {
+                    "type": "boolean"
                 }
             }
         },
@@ -19375,6 +19384,9 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
+                "onboarding_dismissed": {
+                    "type": "boolean"
+                },
                 "roles": {
                     "type": "array",
                     "items": {
@@ -19412,6 +19424,9 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
+                },
+                "onboarding_dismissed": {
+                    "type": "boolean"
                 },
                 "roles": {
                     "type": "array",
@@ -19461,6 +19476,9 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
+                },
+                "onboarding_dismissed": {
+                    "type": "boolean"
                 },
                 "status": {
                     "$ref": "#/definitions/domain.UserStatus"

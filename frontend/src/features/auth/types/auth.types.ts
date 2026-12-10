@@ -11,6 +11,8 @@ export interface User {
   status: UserStatus
   lang_key?: string
   image_url?: string
+  /** The account opted out of the first-run tour; kept on the server so it follows the account across browsers. */
+  onboarding_dismissed?: boolean
   /** True when the account signs in through an identity provider, in which case
    * it has no local password to change. */
   federated: boolean
@@ -90,6 +92,7 @@ export interface UpdateMeRequest {
   email?: string
   name?: string
   lang_key?: string
+  onboarding_dismissed?: boolean
 }
 
 export interface Session {

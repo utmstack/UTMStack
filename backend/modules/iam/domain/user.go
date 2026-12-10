@@ -27,8 +27,10 @@ type User struct {
 	IdentityProviderID *uuid.UUID `gorm:"column:identity_provider_id;type:uuid;index"`
 	LangKey            string     `gorm:"size:6"`
 	ImageURL           string     `gorm:"size:256;column:image_url"`
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
+	// OnboardingDismissed is set when this account opts out of the first-run tour, so the choice follows it across browsers.
+	OnboardingDismissed bool `gorm:"column:onboarding_dismissed;not null;default:false"`
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
 }
 
 func (User) TableName() string { return "user" }

@@ -356,6 +356,9 @@ func (u *authUsecase) UpdateMe(ctx context.Context, userID uuid.UUID, input dto.
 	if input.LangKey != "" {
 		user.LangKey = input.LangKey
 	}
+	if input.OnboardingDismissed != nil {
+		user.OnboardingDismissed = *input.OnboardingDismissed
+	}
 	if err := u.userRepo.Update(ctx, user); err != nil {
 		return nil, err
 	}

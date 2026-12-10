@@ -42,7 +42,7 @@ function initialState(key: string, search: string, migrateAdmin: boolean): DemoS
   return fresh
 }
 
-export function useOnboardingState(key: string, search: string, migrateAdmin: boolean) {
+export function useOnboardingState(key: string, search: string, migrateAdmin: boolean, onDismiss?: () => void | Promise<void>) {
   const [demo, setState] = useState(() => initialState(key, search, migrateAdmin))
   useEffect(() => {
     try {
@@ -53,7 +53,10 @@ export function useOnboardingState(key: string, search: string, migrateAdmin: bo
   const setDemo = (patch: Partial<DemoState>) => setState((current) => ({ ...current, ...patch }))
   const startTour = (tour: TourMode, step = 0) => setDemo({ welcome: false, tour, step, paused: false, tourMinimized: false })
   const exitTour = () => setDemo({ welcome: false, tour: null, paused: false })
-  const dismissOnboarding = () => setDemo({ dismissed: true, welcome: false, tour: null })
+  const dismissOnboarding = () => {
+    setDemo({ dismissed: true, welcome: false, tour: null })
+    void onDismiss?.()
+  }
   return { ...demo, setDemo, startTour, exitTour, dismissOnboarding }
 }
 
