@@ -12,13 +12,13 @@ func RegisterRoutes(api *gin.RouterGroup, m *Module, userAuth, mssp, platform gi
 	read := middleware.RequirePermission("tenant.read")
 	write := middleware.RequirePermission("tenant.write")
 
-	g := api.Group("/tenants", userAuth, mssp, platform)
+	g := api.Group("/tenants", userAuth, mssp)
 
 	g.GET("", read, h.List)
-	g.GET("/:id", read, h.GetByID)
-	g.POST("", write, h.Create)
-	g.PUT("/:id", write, h.Update)
-	g.DELETE("/:id", write, h.Terminate)
-	g.POST("/:id/reactivate", write, h.Reactivate)
-	g.DELETE("/:id/permanent", write, h.PermanentlyDelete)
+	g.GET("/:id", read, platform, h.GetByID)
+	g.POST("", write, platform, h.Create)
+	g.PUT("/:id", write, platform, h.Update)
+	g.DELETE("/:id", write, platform, h.Terminate)
+	g.POST("/:id/reactivate", write, platform, h.Reactivate)
+	g.DELETE("/:id/permanent", write, platform, h.PermanentlyDelete)
 }

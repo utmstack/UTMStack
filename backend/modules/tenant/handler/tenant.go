@@ -2,9 +2,11 @@ package handler
 
 import (
 	"errors"
-	"github.com/google/uuid"
+	"fmt"
 	"net/http"
 	"strconv"
+
+	"github.com/google/uuid"
 
 	"github.com/gin-gonic/gin"
 
@@ -14,6 +16,8 @@ import (
 	"github.com/utmstack/utmstack/backend/modules/tenant/connectors"
 	"github.com/utmstack/utmstack/backend/modules/tenant/domain"
 	"github.com/utmstack/utmstack/backend/modules/tenant/dto"
+	"github.com/utmstack/utmstack/backend/pkg/authz"
+	"github.com/utmstack/utmstack/backend/pkg/http/middleware"
 )
 
 type TenantHandler struct{ uc connectors.TenantUsecase }
@@ -137,6 +141,15 @@ func (h *TenantHandler) List(c *gin.Context) {
 	if err := c.ShouldBindQuery(&f); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
+	}
+
+	actor := middleware.ActorFromGin(c)
+
+	if actor == nil {
+		writeError(c, fmt.Errorf("invalid actor"))
+		return
+	} else if !authz.IsPlatform(actor) {
+		f.ActorID = actor.UserID
 	}
 
 	items, total, err := h.uc.List(c.Request.Context(), f)

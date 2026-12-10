@@ -77,6 +77,12 @@ func (r *pgTenantRepository) PurgeAllTenantData(ctx context.Context, id uuid.UUI
 func (r *pgTenantRepository) List(ctx context.Context, f dto.Filter) ([]domain.Tenant, int64, error) {
 	q := r.db.WithContext(ctx).Model(&domain.Tenant{})
 
+	if f.ActorID != uuid.Nil {
+		q = q.Joins(`JOIN "user" u ON u.tenant_id = tenant.id
+			AND (u.id = ? OR (u.identity_id IS NOT NULL AND u.identity_id IN (SELECT identity_id FROM "user" WHERE id = ? AND identity_id IS NOT NULL)))`,
+			f.ActorID, f.ActorID)
+	}
+
 	if f.Name != "" {
 		q = q.Where("name ILIKE ?", "%"+f.Name+"%")
 	}
