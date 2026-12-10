@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
-	"log"
 	"os"
 	"strconv"
 	"strings"
@@ -18,9 +17,11 @@ import (
 	"unsafe"
 
 	"github.com/threatwinds/go-sdk/entities"
-	"github.com/utmstack/go-sdk/v2/plugins"
+	"github.com/utmstack/UTMStack/agent/collector/configwatcher"
+	"github.com/utmstack/UTMStack/agent/collector/schema"
 	"github.com/utmstack/UTMStack/agent/config"
 	"github.com/utmstack/UTMStack/agent/utils"
+	"github.com/utmstack/go-sdk/v2/plugins"
 	"golang.org/x/sys/windows"
 )
 
@@ -91,8 +92,14 @@ type EventSubscription struct {
 	// from every other channel (including Security).
 	events chan windowsEventEnvelope
 
-	mu      sync.Mutex
-	running bool
+	// runCtx is per-subscription, cancelled by Close() so a removed channel's
+	// eventWorker and any pending resubscribe stop without touching others.
+	// retrying keeps a burst of error callbacks from spawning competing loops.
+	retrying bool
+	runCtx   context.Context
+	cancel   context.CancelFunc
+
+	mu sync.Mutex
 }
 
 const (
@@ -106,6 +113,16 @@ const (
 	// perChannelQueueSize is the buffer size of each channel's own events
 	// queue (see EventSubscription.events).
 	perChannelQueueSize = 256
+
+	// maxResubscribeAttempts caps the resubscribe loop in scheduleResubscribe.
+	// Without it, a channel that stays unavailable (e.g. a client-added channel
+	// that does not exist on this host) would retry forever.
+	maxResubscribeAttempts = 10
+	resubscribeBaseDelay   = 5 * time.Second
+	resubscribeMaxDelay    = 5 * time.Minute
+
+	// Coalesces the burst of events an editor emits on save.
+	channelReloadDebounce = 1 * time.Second
 )
 
 var (
@@ -126,6 +143,16 @@ type windowsEventEnvelope struct {
 func (evtSub *EventSubscription) Create(initialBookmarkXML string) error {
 	evtSub.mu.Lock()
 	defer evtSub.mu.Unlock()
+	return evtSub.createLocked(initialBookmarkXML)
+}
+
+func (evtSub *EventSubscription) createLocked(initialBookmarkXML string) error {
+	// Requires evtSub.mu; Go mutexes are not reentrant, so the resubscribe
+	// path takes it once and calls this directly. A cancelled runCtx means
+	// this subscription was just removed, so it must not be recreated.
+	if evtSub.runCtx.Err() != nil {
+		return fmt.Errorf("windows_events: subscription is stopped")
+	}
 
 	if evtSub.winAPIHandle != 0 {
 		return fmt.Errorf("windows_events: subscription has already been created")
@@ -169,8 +196,6 @@ func (evtSub *EventSubscription) Create(initialBookmarkXML string) error {
 
 	callback := syscall.NewCallback(evtSub.winAPICallback)
 
-	log.Printf("Debug - Subscribing to channel: %s", evtSub.Channel)
-
 	handle, _, err := procEvtSubscribe.Call(
 		0,
 		0,
@@ -193,7 +218,15 @@ func (evtSub *EventSubscription) Create(initialBookmarkXML string) error {
 func (evtSub *EventSubscription) Close() error {
 	evtSub.mu.Lock()
 	defer evtSub.mu.Unlock()
+	err := evtSub.closeLocked()
+	// Stop this channel's eventWorker and any pending resubscribe; the
+	// shared collector context is left alone so other channels keep running.
+	evtSub.cancel()
+	return err
+}
 
+// closeLocked requires evtSub.mu.
+func (evtSub *EventSubscription) closeLocked() error {
 	if evtSub.winAPIHandle == 0 {
 		return fmt.Errorf("windows_events: no active subscription to close")
 	}
@@ -211,6 +244,57 @@ func (evtSub *EventSubscription) Close() error {
 	return nil
 }
 
+// scheduleResubscribe retries a failed subscription with backoff. A burst of
+// error callbacks on the same channel reuses the pending loop. It gives up
+// after maxResubscribeAttempts, so a permanently unavailable channel does not
+// spin; a later reconcile for the same channel can create it again.
+func (evtSub *EventSubscription) scheduleResubscribe(cause error) {
+	evtSub.mu.Lock()
+	if evtSub.retrying {
+		evtSub.mu.Unlock()
+		return
+	}
+	evtSub.retrying = true
+	_ = evtSub.closeLocked()
+	evtSub.mu.Unlock()
+
+	go func(channel string) {
+		defer func() {
+			evtSub.mu.Lock()
+			evtSub.retrying = false
+			evtSub.mu.Unlock()
+			if r := recover(); r != nil {
+				utils.Logger.ErrorF("panic resubscribing to channel %s: %v", channel, r)
+			}
+		}()
+
+		utils.Logger.LogF(100, "Attempting to resubscribe to channel: %s after error: %v", channel, cause)
+
+		delay := resubscribeBaseDelay
+		for attempt := 1; attempt <= maxResubscribeAttempts; attempt++ {
+			// Waiting outside the lock keeps teardown from blocking on a backoff.
+			select {
+			case <-evtSub.runCtx.Done():
+				return
+			case <-time.After(delay):
+			}
+
+			evtSub.mu.Lock()
+			if err := evtSub.createLocked(evtSub.bookmarks.get(channel)); err != nil {
+				evtSub.mu.Unlock()
+				utils.Logger.ErrorF("Retry %d/%d failed for channel %s: %s", attempt, maxResubscribeAttempts, channel, err)
+				delay = utils.IncrementReconnectDelay(delay, resubscribeMaxDelay)
+				continue
+			}
+			evtSub.mu.Unlock()
+			utils.Logger.LogF(100, "Resubscribed to channel: %s", channel)
+			return
+		}
+
+		utils.Logger.ErrorF("windows_events: channel %s unavailable after %d attempts, giving up", channel, maxResubscribeAttempts)
+	}(evtSub.Channel)
+}
+
 func (evtSub *EventSubscription) winAPICallback(action, userContext, event uintptr) uintptr {
 	// Runs on a threadpool thread, not a goroutine: a panic here crashes the
 	// whole process. Recover so one bad event can't take the agent down.
@@ -223,28 +307,7 @@ func (evtSub *EventSubscription) winAPICallback(action, userContext, event uintp
 	case evtSubscribeActionError:
 		err := fmt.Errorf("windows_events: error in callback, code: %x", uint16(event))
 		evtSub.Errors <- err
-
-		go func(channel string) {
-			utils.Logger.LogF(100, "Attempting to resubscribe to channel: %s after error: %v", channel, err)
-			evtSub.mu.Lock()
-			defer evtSub.mu.Unlock()
-
-			_ = evtSub.Close()
-
-			for {
-				time.Sleep(5 * time.Second)
-				initial := ""
-				if evtSub.bookmarks != nil {
-					initial = evtSub.bookmarks.get(channel)
-				}
-				if err := evtSub.Create(initial); err != nil {
-					utils.Logger.ErrorF("Retry failed for channel %s: %s", channel, err)
-				} else {
-					utils.Logger.LogF(100, "Resubscribed to channel: %s", channel)
-					break
-				}
-			}
-		}(evtSub.Channel)
+		evtSub.scheduleResubscribe(err)
 
 	case evtSubscribeActionDeliver:
 		utils.Logger.LogF(100, "Received event from channel: %s", evtSub.Channel)
@@ -346,54 +409,6 @@ func (w *Windows) Start(ctx context.Context, enqueue func(*plugins.Log) error) {
 	go bookmarks.flushLoop(ctx)
 
 	errorsChan := make(chan error, 10)
-
-	channels := []string{
-		"Security", "Application", "System", "Windows Powershell", "Microsoft-Windows-Powershell/Operational", "ForwardedEvents",
-		"Microsoft-Windows-WinLogon/Operational", "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
-		"Microsoft-Windows-Windows Defender/Operational",
-		// Added for A10 (see agent/GAPS_AND_IMPROVEMENTS.md) — high
-		// forensic value channels missing from the original list.
-		// TaskScheduler and PrintService are disabled by default on a
-		// stock Windows install; dependency.configureWindowsAuditPolicy
-		// enables them at startup (via wevtutil), or subscribing here
-		// would just never see any events.
-		"Microsoft-Windows-TaskScheduler/Operational",
-		"Microsoft-Windows-TerminalServices-RDPClient/Operational",
-		"Microsoft-Windows-TerminalServices-LocalSessionManager/Operational",
-		"Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational",
-		"Microsoft-Windows-WinRM/Operational",
-		"Microsoft-Windows-NTLM/Operational",
-		"Microsoft-Windows-CodeIntegrity/Operational",
-		"Microsoft-Windows-WMI-Activity/Operational",
-		"Microsoft-Windows-GroupPolicy/Operational",
-		"Microsoft-Windows-SmbClient/Security",
-		"Microsoft-Windows-PrintService/Operational",
-		// Only exists if Sysmon is installed; subscribing to a channel
-		// that doesn't exist on this host fails gracefully below (logged,
-		// skipped) like any other missing channel.
-		"Microsoft-Windows-Sysmon/Operational",
-	}
-
-	w.mu.Lock()
-	w.subscriptions = nil
-	for _, channel := range channels {
-		sub := &EventSubscription{
-			Channel:   channel,
-			Query:     "*",
-			Errors:    errorsChan,
-			bookmarks: bookmarks,
-			events:    make(chan windowsEventEnvelope, perChannelQueueSize),
-		}
-		if err := sub.Create(bookmarks.get(channel)); err != nil {
-			utils.Logger.ErrorF("Error subscribing to channel %s: %s", channel, err)
-			continue
-		}
-		w.subscriptions = append(w.subscriptions, sub)
-		go eventWorker(sub.events, enqueue, bookmarks)
-		utils.Logger.LogF(100, "Subscribed to channel: %s", channel)
-	}
-	w.mu.Unlock()
-
 	go func() {
 		defer func() {
 			if r := recover(); r != nil {
@@ -405,11 +420,26 @@ func (w *Windows) Start(ctx context.Context, enqueue func(*plugins.Log) error) {
 		}
 	}()
 
+	// runCtx is cancelled by Stop() as well as by the caller, so the
+	// watcher and any pending resubscribe observe both exit paths.
+	runCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	go func() {
+		select {
+		case <-runCtx.Done():
+		case <-w.stopChan:
+			cancel()
+		}
+	}()
+
+	go configwatcher.WatchFile(runCtx, "windows collector", config.WindowsEventChannelsFile,
+		channelReloadDebounce, func() { w.reconcile(runCtx, enqueue, errorsChan, bookmarks) })
+
+	utils.Logger.Info("Windows AMD64 collector starting...")
+	w.reconcile(runCtx, enqueue, errorsChan, bookmarks)
+
 	// Block until context is cancelled or Stop() is called
-	select {
-	case <-ctx.Done():
-	case <-w.stopChan:
-	}
+	<-runCtx.Done()
 
 	utils.Logger.Info("Windows AMD64 collector stopping...")
 	w.mu.Lock()
@@ -423,15 +453,95 @@ func (w *Windows) Start(ctx context.Context, enqueue func(*plugins.Log) error) {
 	utils.Logger.Info("Windows AMD64 collector stopped.")
 }
 
-func eventWorker(events chan windowsEventEnvelope, enqueue func(*plugins.Log) error, bookmarks *bookmarkStore) {
+// newEventSubscription wires a fresh subscription into the shared error
+// channel and derives a per-subscription context from runCtx so Close() can
+// stop just this channel's worker and resubscribe loop.
+func newEventSubscription(runCtx context.Context, channel string, errorsChan chan error, bookmarks *bookmarkStore) *EventSubscription {
+	ctx, cancel := context.WithCancel(runCtx)
+	return &EventSubscription{
+		Channel:   channel,
+		Query:     "*",
+		Errors:    errorsChan,
+		bookmarks: bookmarks,
+		runCtx:    ctx,
+		cancel:    cancel,
+		events:    make(chan windowsEventEnvelope, perChannelQueueSize),
+	}
+}
+
+// reconcile aligns the live subscriptions with the configured channels.
+// It is called once from Start and again on every change to the channels
+// file, so the same code path adds, removes and keeps subscriptions.
+// A malformed file degrades to the current set: an editor save that
+// truncates the file briefly is not worth dropping every custom channel.
+func (w *Windows) reconcile(runCtx context.Context, enqueue func(*plugins.Log) error, errorsChan chan error, bookmarks *bookmarkStore) {
+	channels, skipped, err := schema.ResolveWindowsEventChannels(config.WindowsEventChannelsFile, config.DefaultWindowsEventChannels)
+	if err != nil {
+		utils.Logger.ErrorF("Error reading custom event channels, keeping current subscriptions: %s", err)
+		return
+	}
+	for _, reason := range skipped {
+		utils.Logger.Info("Custom event channel skipped: %s", reason)
+	}
+
+	desired := make(map[string]struct{}, len(channels))
+	for _, channel := range channels {
+		desired[strings.ToLower(channel)] = struct{}{}
+	}
+
+	w.mu.Lock()
+	defer w.mu.Unlock()
+
+	active := make(map[string]*EventSubscription, len(w.subscriptions))
+	kept := w.subscriptions[:0:0]
+	for _, sub := range w.subscriptions {
+		key := strings.ToLower(sub.Channel)
+		if _, wanted := desired[key]; !wanted {
+			// Defaults are always in desired, so only client-added channels
+			// are removed here.
+			utils.Logger.Info("Unsubscribing from removed channel: %s", sub.Channel)
+			sub.Close()
+			bookmarks.forget(sub.Channel)
+			continue
+		}
+		active[key] = sub
+		kept = append(kept, sub)
+	}
+	w.subscriptions = kept
+
+	for _, channel := range channels {
+		key := strings.ToLower(channel)
+		if _, running := active[key]; running {
+			continue
+		}
+		sub := newEventSubscription(runCtx, channel, errorsChan, bookmarks)
+		if err := sub.Create(bookmarks.get(channel)); err != nil {
+			utils.Logger.ErrorF("Error subscribing to channel %s: %s", channel, err)
+			continue
+		}
+		w.subscriptions = append(w.subscriptions, sub)
+		go eventWorker(sub.events, sub.runCtx.Done(), enqueue, bookmarks)
+		utils.Logger.LogF(100, "Subscribed to channel: %s", channel)
+	}
+}
+
+func eventWorker(events chan windowsEventEnvelope, done <-chan struct{}, enqueue func(*plugins.Log) error, bookmarks *bookmarkStore) {
 	host, err := os.Hostname()
 	if err != nil {
 		utils.Logger.ErrorF("error getting hostname: %v", err)
 		host = "unknown"
 	}
 
-	for envelope := range events {
-		processWindowsEvent(envelope, host, enqueue, bookmarks)
+	for {
+		select {
+		case envelope, ok := <-events:
+			if !ok {
+				return
+			}
+			processWindowsEvent(envelope, host, enqueue, bookmarks)
+		case <-done:
+			return
+		}
 	}
 }
 
