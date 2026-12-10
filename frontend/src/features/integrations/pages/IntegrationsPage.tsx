@@ -14,7 +14,8 @@ import { AddCustomIntegrationCard } from '@/features/integrations/components/Add
 import { CreateIntegrationDrawer } from '@/features/integrations/components/CreateIntegrationDrawer'
 import { KIND_META, categoryLabel } from '@/features/integrations/constants'
 import { SYSTEM_MODULES } from '@/features/integrations/constants/systemModules'
-import { BUILTIN_ALIASES, TECHNOLOGIES } from '@/features/integrations/constants/technologyCatalog'
+import { BUILTIN_ALIASES } from '@/features/integrations/constants/technologyCatalog'
+import { TECHNOLOGY_GUIDES } from '@/features/integrations/constants/technologyGuides'
 import { integrationLevel, type IntegrationLevel } from '@/features/integrations/constants/integrationLevel'
 import { technologyToIntegration } from '@/features/integrations/utils/technologyIntegration'
 import { useAvailableDataTypes } from '@/features/log-explorer/services/useAvailableDataTypes'
@@ -195,7 +196,7 @@ export function IntegrationsPage() {
   // integrations). They are frontend-owned and Basic by construction.
   const displayList = useMemo(() => {
     const catalog = modules.map((module) => mapModuleToIntegration(module, t))
-    const technologies = TECHNOLOGIES.map((tech) => technologyToIntegration(tech, t))
+    const technologies = TECHNOLOGY_GUIDES.map((tech) => technologyToIntegration(tech, t))
     return [...catalog, ...technologies]
   }, [modules, t])
 

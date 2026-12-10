@@ -6,16 +6,6 @@ import type { TechnologyEntry } from '@/features/integrations/types'
 // Logos are simple-icons (CC0) brand marks; products without one show a monogram.
 export const TECHNOLOGIES: TechnologyEntry[] = [
   {
-    id: "custom-application",
-    name: "Custom application logging",
-    vendor: "UTMStack",
-    channel: "application-json",
-    format: "json",
-    category: "application",
-    note: "Send JSON events from your application's backend to the HTTPS ingest service, use a local Forwarder, or write to the operating system log collected by a host agent. Select one path per event stream.",
-    docs: "https://github.com/utmstack/UTMStack/blob/release/v12.0.5/log-input/ingest/http.go",
-  },
-  {
     id: "net-runtime-application-crashes",
     name: ".NET Runtime (application crashes)",
     vendor: "Microsoft",
@@ -3986,7 +3976,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     name: "HPE Aruba Networking EdgeConnect SD-WAN",
     vendor: "Hewlett Packard Enterprise",
     channel: "syslog",
-    format: "rfc3164",
+    format: "syslog",
     proto: "udp",
     category: "network",
     note: "In Orchestrator, open the Logging template, or for one appliance go to Administration, General Settings, Setup, Logging. Under Remote Log Receivers click Add. Enter the Collector IP address, Port 7014, Protocol UDP, Minimum Severity Notice (HPE warns against lower levels) and Facility all. TCP SSL is also offered, but it needs a client certificate on the appliance and the receiver certificate loaded on the Forwarder. HPE does not document plain TCP framing, so prefer UDP. You can tick Jsonify in the log settings so that firewall and IDS/IPS messages are sent as JSON inside the syslog message. HPE does not state the syslog header format, and the Collector accepts both RFC 3164 and RFC 5424.",

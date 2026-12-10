@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TECHNOLOGIES } from '../constants/technologyCatalog'
+import { TECHNOLOGY_GUIDES } from '../constants/technologyGuides'
 import { clients, clientConfig, recipes, recipeCode, setupPrompt } from './setupGuide'
 import type { Integration } from '../types'
 
@@ -23,7 +23,7 @@ describe('native MCP client configuration', () => {
 
 describe('integration setup instructions', () => {
   it('carries the chosen destination and the tested commands into the prompt', () => {
-    const tech = TECHNOLOGIES.find(row => row.id === 'docker-engine')!
+    const tech = TECHNOLOGY_GUIDES.find(row => row.id === 'docker-engine')!
     const card = { name: tech.name, dataType: 'syslog', technology: tech } as Integration
     const prompt = setupPrompt(card, { host: 'collector.example', port: '1514', proto: 'tcp' })
     expect(prompt).toContain('tcp://collector.example:1514')
@@ -40,7 +40,7 @@ describe('integration setup instructions', () => {
 
   it('ships each detailed recipe on a discoverable integration card', () => {
     for (const id of Object.keys(recipes)) {
-      expect(TECHNOLOGIES.some(t => t.id === id)).toBe(true)
+      expect(TECHNOLOGY_GUIDES.some(t => t.id === id)).toBe(true)
       expect(recipes[id]?.steps.some(step => step.code)).toBe(true)
     }
   })
