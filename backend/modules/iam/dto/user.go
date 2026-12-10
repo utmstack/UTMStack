@@ -2,11 +2,14 @@ package dto
 
 import (
 	"fmt"
+	"regexp"
 	"time"
 
 	"unicode"
 	"unicode/utf8"
 )
+
+var emailRegex = regexp.MustCompile(`^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$`)
 
 type PageInfo struct {
 	Page       int   `json:"page"`
@@ -17,12 +20,21 @@ type PageInfo struct {
 	HasPrev    bool  `json:"has_prev"`
 }
 
+
 type CreateUserRequest struct {
 	Email     string   `json:"email" binding:"required,email"`
 	Name      string   `json:"name,omitempty"`
 	LangKey   string   `json:"lang_key,omitempty"`
 	RoleNames []string `json:"role_names,omitempty"`
 	Password  *string  `json:"password,omitempty"`
+}
+
+func checkEmail(email string) bool{
+	return emailRegex.MatchString(email)
+}
+
+func (self *CreateUserRequest) CheckValidEmail() bool {
+	return checkEmail(self.Email)
 }
 
 
@@ -91,6 +103,14 @@ type UpdateUserRequest struct {
 	Email   string             `json:"email,omitempty" binding:"omitempty,email"`
 	Name    string             `json:"name,omitempty"`
 	LangKey string             `json:"lang_key,omitempty"`
+}
+
+
+func (self *UpdateUserRequest) CheckValidEmail() bool {
+	if self.Email == "" {
+		return true
+	}
+	return checkEmail(self.Email)
 }
 
 type AssignRolesRequest struct {

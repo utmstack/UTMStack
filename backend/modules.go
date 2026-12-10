@@ -46,6 +46,7 @@ import (
 	"github.com/utmstack/utmstack/backend/modules/socai"
 	socai_repository "github.com/utmstack/utmstack/backend/modules/socai/repository"
 	"github.com/utmstack/utmstack/backend/modules/storage"
+	iam_connectors "github.com/utmstack/utmstack/backend/modules/iam/connectors"
 	"github.com/utmstack/utmstack/backend/modules/tenant"
 	tenant_connectors "github.com/utmstack/utmstack/backend/modules/tenant/connectors"
 	tenant_domain "github.com/utmstack/utmstack/backend/modules/tenant/domain"
@@ -265,6 +266,7 @@ func initModules(db *gorm.DB, events *eventstore.Store, cfg *config) *modules {
 	tenantMod = tenant.NewModule(db, userUsecase, extraPurgers...)
 	tenantListerForConfig = tenantLister
 	iamMod := iam.NewModule(authUsecase, userUsecase, roleUsecase, tfaUsecase, apiKeyUsecase, idpUsecase, federationUsecase, cfg.uploadDir, tenantLister)
+	iamMod.SetTenantDirectory(tenantDirectory{tenantMod.GetTenantUsecase()})
 	iamMod.SetSessionPurger(iam_usecase.NewSessionPurger(refreshRepo, joblease.New(db)))
 
 	aiUsage := socai_repository.NewUsageRepo(db)
@@ -400,4 +402,27 @@ func uploadFilePath(dir, url string) string {
 	u := strings.TrimPrefix(url, "/")
 	u = strings.TrimPrefix(u, "uploads/")
 	return filepath.Join(dir, u)
+}
+
+// tenantDirectory lets IAM name the tenants a person can sign into without knowing the tenant module.
+type tenantDirectory struct{ uc tenant_connectors.TenantUsecase }
+
+func (d tenantDirectory) Get(ctx context.Context, id uuid.UUID) (*iam_connectors.TenantInfo, error) {
+	t, err := d.uc.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return &iam_connectors.TenantInfo{ID: t.ID, Name: t.Name, Active: t.Status == tenant_domain.StatusActive}, nil
+}
+
+func (d tenantDirectory) All(ctx context.Context) ([]iam_connectors.TenantInfo, error) {
+	tenants, _, err := d.uc.List(ctx, tenant_dto.Filter{Size: 10000, Status: tenant_domain.StatusActive})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]iam_connectors.TenantInfo, 0, len(tenants))
+	for _, t := range tenants {
+		out = append(out, iam_connectors.TenantInfo{ID: t.ID, Name: t.Name, Active: true})
+	}
+	return out, nil
 }

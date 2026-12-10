@@ -1,3 +1,5 @@
+import { lazy, Suspense } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Routes, Route, Navigate,Outlet } from 'react-router-dom'
 import { ProtectedRoute, useAuth } from '@/features/auth'
 import { TenantsPage } from '@/features/tenants/pages/TenantsPage'
@@ -31,7 +33,6 @@ import { TriagePage } from '@/features/threat-intel/pages/TriagePage'
 import { CompliancePage } from '@/features/compliance/pages/CompliancePage'
 import { FrameworkReportPage } from '@/features/compliance/pages/FrameworkReportPage'
 import { DataSourcesPage } from '@/features/datasources/pages/DataSourcesPage'
-import { IntegrationsPage } from '@/features/integrations/pages/IntegrationsPage'
 import { AlertingRulesPage } from '@/features/alerting-rules/pages/AlertingRulesPage'
 import { ParsingFiltersPage } from '@/features/parsing-filters/pages/ParsingFiltersPage'
 import { DataProcessingPage } from '@/features/data-processing/pages/DataProcessingPage'
@@ -47,7 +48,6 @@ import { ThreatWindsPage } from '@/features/settings/pages/ThreatWindsPage'
 import { DateFormatPage } from '@/features/settings/pages/DateFormatPage'
 import { LanguagePage } from '@/features/settings/pages/LanguagePage'
 import { AboutPage } from '@/features/settings/pages/AboutPage'
-import { SupportAccessPage } from '@/features/settings/pages/SupportAccessPage'
 import { LicensePage, useBilling } from '@/features/billing'
 import { NotificationsPage } from '@/features/notifications'
 import { ApiKeysPage } from '@/features/api-keys'
@@ -64,7 +64,13 @@ const AlertCountLayout = () => {
 };
 
 
+const McpPage = lazy(() => import('@/features/integrations/pages/McpPage')
+  .then(({ McpPage }) => ({ default: McpPage })))
+const IntegrationsPage = lazy(() => import('@/features/integrations/pages/IntegrationsPage')
+  .then(({ IntegrationsPage }) => ({ default: IntegrationsPage })))
+
 export function AppRoutes() {
+  const { t } = useTranslation()
   return (
     <Routes>
       <Route path="/auth/login" element={<LoginPage />} />
@@ -170,7 +176,12 @@ export function AppRoutes() {
 
         {/* Configure */}
         <Route path="datasources" element={<DataSourcesPage />} />
-        <Route path="integrations" element={<IntegrationsPage />} />
+        {!IS_FEDERATION && <Route path="mcp" element={<Suspense fallback={<p role="status">{t('integrations.loading')}</p>}><McpPage /></Suspense>} />}
+        <Route path="integrations" element={
+          <Suspense fallback={<p role="status" className="p-6">{t('integrations.loading')}</p>}>
+            <IntegrationsPage />
+          </Suspense>
+        } />
         <Route path="alerting-rules" element={<AlertingRulesPage />} />
         <Route path="pipelines" element={<ParsingFiltersPage />} />
         <Route path="data-processing" element={<DataProcessingPage />} />
@@ -200,17 +211,6 @@ export function AppRoutes() {
                 <DataRetentionPage />
               </StorageGate>
             </PlatformOnly>
-          }
-        />
-        {/* The mirror image of /tenants: what a customer grants, not what the
-            operator takes. The platform's own tenant has nobody to grant it to,
-            and the backend refuses it there. */}
-        <Route
-          path="settings/support-access"
-          element={
-            <TenantOnly>
-              <SupportAccessPage />
-            </TenantOnly>
           }
         />
         <Route path="settings/branding" element={<BrandingPage />} />
@@ -288,19 +288,6 @@ function StorageGate({ children }: { children: React.ReactNode }) {
   const { enabled, isLoading } = useStorageEnabled()
   if (isLoading) return null
   if (!enabled) return <Navigate to="/home" replace />
-  return <>{children}</>
-}
-
-/**
- * The complement of PlatformOnly: pages that only mean something to a customer
- * tenant. The instance operator is sent home — they have nobody to grant access
- * to, and the backend answers 403 there anyway.
- */
-function TenantOnly({ children }: { children: React.ReactNode }) {
-  const { isPlatformAdmin, isAdmin, isLoading } = useAuth()
-  const mssp = useMSSP()
-  if (isLoading || mssp === 'pending') return null
-  if (isPlatformAdmin || !isAdmin || !mssp) return <Navigate to="/home" replace />
   return <>{children}</>
 }
 

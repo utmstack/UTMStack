@@ -6,8 +6,6 @@ import { Section } from '@/features/integrations/components/ui/Section'
 import { CodeBlock } from '@/features/integrations/components/ui/CodeBlock'
 import { useConectionKey } from '@/features/integrations/hooks/useConnectionKey'
 import { FlowNode, FlowEdge } from '@/shared/components/ui/flow-diagram'
-import { getSupportTenant } from '@/shared/lib/current-tenant'
-import { isMssp } from '@/shared/lib/license-flags'
 import { RemoteEnablePanel, type RemoteEnableSelection } from './RemoteEnablePanel'
 import { availableProtosFor, defaultPortFor, type Proto } from './protoCatalog'
 
@@ -25,15 +23,10 @@ import { availableProtosFor, defaultPortFor, type Proto } from './protoCatalog'
 const SHARED = 'integrations.setup.collector.forwarder'
 
 // The Forwarder runs on the UTMStack host; default the address to where the
-// user is browsing from (stripped of any port). In MSSP mode, when the operator
-// has entered a child tenant, use that tenant's domain instead — the child is
-// reached at its own subdomain, not the default's.
+// user is browsing from (stripped of any port). Every tenant is reached at the
+// same address, so entering a child tenant does not change it.
 export function forwarderHost(): string {
   if (typeof window === 'undefined') return 'utmstack-host'
-  if (isMssp()) {
-    const support = getSupportTenant()
-    if (support?.domain) return support.domain
-  }
   const h = window.location.host
   return h.includes(':') ? h.split(':')[0] : h
 }
@@ -45,7 +38,7 @@ export function forwarderHost(): string {
 // don't need to change their imports.
 export { TONES, FlowNode, FlowEdge } from '@/shared/components/ui/flow-diagram'
 
-function FlowDiagram({ source, port }: { source: string; port: string }) {
+export function FlowDiagram({ source, port, targetSub }: { source: string; port: string; targetSub?: string }) {
   const { t } = useTranslation()
   return (
     <div className="mt-3 flex items-stretch justify-center gap-1 sm:gap-2">
@@ -66,7 +59,7 @@ function FlowDiagram({ source, port }: { source: string; port: string }) {
       <FlowNode
         icon={<ShieldCheck size={20} />}
         title={t(`${SHARED}.diagram.utmstack`)}
-        sub={t(`${SHARED}.diagram.utmstackSub`)}
+        sub={targetSub ?? t(`${SHARED}.diagram.utmstackSub`)}
         tone="brand"
       />
     </div>
@@ -167,7 +160,7 @@ interface ForwarderGuideProps {
   availableProtos?: Proto[]
   /** Vendor-specific device-side config (how to point the device at the Forwarder). */
   header?: ReactNode
-  onSetSelection?:(selection:RemoteEnableSelection)=>void
+  onSetSelection?: (selection: RemoteEnableSelection) => void
   children: ReactNode
 }
 
@@ -236,7 +229,9 @@ export function ForwarderGuide({
       <div ref={installRef}>
         <ForwarderInstallSection source={source} open={installOpen} onToggle={() => setInstallOpen((o) => !o)} />
       </div>
-      <ManualCommandSection sourceType={sourceType} selection={selection} />
+      {(!configuredProtos || configuredProtos.includes(selection.proto)) && (
+        <ManualCommandSection sourceType={sourceType} selection={selection} />
+      )}
       <ForwarderUninstallSection />
     </div>
   )

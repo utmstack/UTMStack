@@ -10,6 +10,7 @@ import type {
   TfaEnrollmentRequest,
   TfaEnrollmentResponse,
   TfaVerifyCodeRequest,
+  TenantMembership,
   TokenPair,
   UpdateMeRequest,
   User,
@@ -52,6 +53,10 @@ export const authHttpService = {
     return api.post<User>('/auth/me/avatar', fd)
   },
   removeAvatar: () => api.delete<User>('/auth/me/avatar'),
+
+  /* ---- tenants the person can work in ---- */
+  listTenants: () => api.get<TenantMembership[]>('/auth/me/tenants'),
+  switchTenant: (tenant_id: string) => api.post<TokenPair>('/auth/switch-tenant', { tenant_id }),
 
   /* ---- active sessions ---- */
   listSessions: () => api.get<Session[]>('/auth/sessions'),

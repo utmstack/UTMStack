@@ -9,6 +9,9 @@ import (
 
 // GenerateKeyByUUID generates an AES key from baseKey and uuid.
 func GenerateKeyByUUID(baseKey string, uuid string) ([]byte, error) {
+	if baseKey == "" {
+		return nil, fmt.Errorf("the agent at-rest key material is not configured in this build")
+	}
 	data := []byte(baseKey + uuid)
 	base64Key := base64.StdEncoding.EncodeToString(data)
 	return []byte(base64Key), nil

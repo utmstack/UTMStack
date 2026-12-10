@@ -148,3 +148,79 @@ func TestConcurrentWritesLeaveOneWholeFile(t *testing.T) {
 		t.Errorf("two writers' values were mixed: %+v", got)
 	}
 }
+
+// The allowlist is written under plugins.feeds, beside the matcher's own
+// switch, normalized as it is stored, and absent from the file entirely when
+// it is empty — a base image whose feeds plugin does not know the key must
+// read exactly the same shape as before.
+func TestSetAllowlistWritesUnderFeedsAndOmitsWhenEmpty(t *testing.T) {
+	dir := t.TempDir()
+	s := NewConfigStore(dir)
+
+	raw := " 198.51.100.10, 203.0.113.0/24\n2001:db8::/32, Example.COM., *.Example.net, 198.51.100.10 "
+	if err := s.SetAllowlist(raw); err != nil {
+		t.Fatalf("SetAllowlist: %v", err)
+	}
+
+	got, err := s.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"198.51.100.10", "203.0.113.0/24", "2001:db8::/32", "example.com", "*.example.net"}
+	if len(got.FeedsEnabled.Allowlist) != len(want) {
+		t.Fatalf("allowlist = %v, want %v", got.FeedsEnabled.Allowlist, want)
+	}
+	for i := range want {
+		if got.FeedsEnabled.Allowlist[i] != want[i] {
+			t.Fatalf("allowlist[%d] = %q, want %q", i, got.FeedsEnabled.Allowlist[i], want[i])
+		}
+	}
+
+	data, err := os.ReadFile(filepath.Join(dir, "system_plugins_feeds.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "allowlist:") {
+		t.Errorf("the file must carry the allowlist under feeds:\n%s", data)
+	}
+	// The allowlist belongs to the matcher's entry (plugins.feeds), never to
+	// the contribution's switch: that type has no allowlist field at all.
+	contributionIdx := strings.Index(string(data), "feeds_contribution:")
+	if contributionIdx != -1 {
+		tail := string(data)[contributionIdx:]
+		if strings.Contains(tail, "allowlist") {
+			t.Errorf("the allowlist must not be written under feeds_contribution:\n%s", data)
+		}
+	}
+
+	// An empty value removes the key, not writes an empty one.
+	if err := s.SetAllowlist("   "); err != nil {
+		t.Fatalf("SetAllowlist(empty): %v", err)
+	}
+	data, err = os.ReadFile(filepath.Join(dir, "system_plugins_feeds.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "allowlist") {
+		t.Errorf("an empty allowlist must not appear in the file:\n%s", data)
+	}
+}
+
+// The allowlist is the operator's input; a bad entry must not reach the file.
+func TestSetAllowlistRejectsInvalidEntries(t *testing.T) {
+	s := NewConfigStore(t.TempDir())
+
+	for _, raw := range []string{"999.1.1.1", "198.51.100.10/33", "*.com", "bad host name", "https://example.com"} {
+		if err := s.SetAllowlist(raw); err == nil {
+			t.Errorf("SetAllowlist(%q) must fail", raw)
+		}
+	}
+
+	got, err := s.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.FeedsEnabled.Allowlist) != 0 {
+		t.Errorf("nothing may have been stored: %+v", got.FeedsEnabled.Allowlist)
+	}
+}

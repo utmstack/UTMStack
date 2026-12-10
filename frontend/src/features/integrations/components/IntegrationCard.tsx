@@ -4,6 +4,7 @@ import { cn } from '@/shared/lib/utils'
 import { useThemeContext } from '@/app/providers/ThemeProvider'
 import { ingestMeta } from '@/features/integrations/constants'
 import type { Integration } from '@/features/integrations/types'
+import { IntegrationLevelBadge } from '@/features/integrations/components/IntegrationLevelBadge'
 
 interface IntegrationCardProps {
   integration: Integration
@@ -31,6 +32,11 @@ export function IntegrationCard({ integration: i, onOpen }: IntegrationCardProps
           {ingestMeta(i.ingestType).label}
         </span>
       )}
+      {/* Custom cards keep their edit and delete buttons in the top corner, so the badge sits below them. */}
+      <IntegrationLevelBadge
+        integration={i}
+        className={cn('absolute right-2.5', i.systemOwner === false ? 'top-11' : 'top-2.5')}
+      />
       <div className="flex w-full flex-1 flex-col items-center justify-center overflow-hidden">
         {/* Logo — bare, centered, large (mirrors the legacy module card). */}
         <div className="flex h-24 w-50 shrink-0 items-center justify-center px-3 py-2">

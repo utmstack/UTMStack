@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Loader2, Pencil, Search, Trash2 } from 'lucide-react'
@@ -13,6 +14,10 @@ import { AddCustomIntegrationCard } from '@/features/integrations/components/Add
 import { CreateIntegrationDrawer } from '@/features/integrations/components/CreateIntegrationDrawer'
 import { KIND_META, categoryLabel } from '@/features/integrations/constants'
 import { SYSTEM_MODULES } from '@/features/integrations/constants/systemModules'
+import { BUILTIN_ALIASES } from '@/features/integrations/constants/technologyCatalog'
+import { TECHNOLOGY_GUIDES } from '@/features/integrations/constants/technologyGuides'
+import { integrationLevel, type IntegrationLevel } from '@/features/integrations/constants/integrationLevel'
+import { technologyToIntegration } from '@/features/integrations/utils/technologyIntegration'
 import { useAvailableDataTypes } from '@/features/log-explorer/services/useAvailableDataTypes'
 import type {
   Integration,
@@ -88,6 +93,7 @@ function mapModuleToIntegration(module: IntegrationResponse, t: TFunction): Inte
     logo,
     logoDark,
     darkInvert: false,
+    aliases: isSystem ? BUILTIN_ALIASES[module.name] : undefined,
     events24h: undefined,
     rate: undefined,
   }
@@ -98,11 +104,19 @@ function mapModuleToIntegration(module: IntegrationResponse, t: TFunction): Inte
 const AGENT_ORDER = ['WINDOWS_AGENT', 'LINUX_AGENT', 'MACOS']
 
 // Grid sort key (lower comes first): OS agents in their pinned order, then the
-// rest of the system integrations, then custom integrations.
+// Advanced system integrations, the Basic ones, the technology cards, and the
+// custom integrations last (just before the "+ Create" card).
 function sortRank(i: Integration): number {
   const agentIdx = AGENT_ORDER.indexOf((i.moduleName ?? '').toUpperCase())
   if (agentIdx !== -1) return agentIdx
-  return i.systemOwner ? AGENT_ORDER.length : AGENT_ORDER.length + 1
+  const base = AGENT_ORDER.length
+  if (i.technology) return base + 2
+  if (!i.systemOwner) return base + 3
+  return integrationLevel(i) === 'advanced' ? base : base + 1
+}
+
+function searchText(i: Integration): string {
+  return [i.name, i.description, i.category, ...(i.aliases ?? [])].join(' ').toLowerCase()
 }
 
 // Delete affordance overlaid on custom integration cards. Sibling of the card
@@ -166,31 +180,24 @@ export function IntegrationsPage() {
   const integrations = useIntegrations()
   const [categoryFilter, setCategoryFilter] = useState('')
   const [customOnly, setCustomOnly] = useState(false)
+  const [levelFilter, setLevelFilter] = useState<'' | IntegrationLevel>('')
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState<Integration | null>(null)
+  const [params, setParams] = useSearchParams()
   const [createDrawerOpen, setCreateDrawerOpen] = useState(false)
   const [editing, setEditing] = useState<Integration | null>(null)
 
   const { dataTypes, isReady } = useAvailableDataTypes()
 
   const modules = integrations.integrations.data || []
+  // Catalog integrations from the backend, then the technology cards: products
+  // with no integration of their own that reach UTMStack through a channel the
+  // release ships (syslog, JSON lines, NetFlow, the agents, the cloud
+  // integrations). They are frontend-owned and Basic by construction.
   const displayList = useMemo(() => {
-    const backend = modules.map((module) => mapModuleToIntegration(module, t))
-    const backendModuleNames = new Set(modules.map((module) => module.name.toUpperCase()))
-
-    return backend.map((integration) => {
-      if (backendModuleNames.has((integration.moduleName ?? '').toUpperCase())) {
-        return integration
-      }
-
-      return {
-        ...integration,
-        name: t(`integrations.modules.${integration.moduleName}.name`, { defaultValue: integration.name }),
-        description: t(`integrations.modules.${integration.moduleName}.description`, {
-          defaultValue: integration.description,
-        }),
-      }
-    })
+    const catalog = modules.map((module) => mapModuleToIntegration(module, t))
+    const technologies = TECHNOLOGY_GUIDES.map((tech) => technologyToIntegration(tech, t))
+    return [...catalog, ...technologies]
   }, [modules, t])
 
   // The raw catalog row for the module being edited (for its actual stored icon).
@@ -215,25 +222,37 @@ export function IntegrationsPage() {
     return displayList
       .filter((i) => (categoryFilter ? i.category === categoryFilter : true))
       .filter((i) => (customOnly ? !i.systemOwner : true))
-      .filter((i) =>
-        search
-          ? (i.name + i.description + i.category).toLowerCase().includes(search.toLowerCase())
-          : true
-      )
-      // Ordering: the three OS agents (Linux, Windows, macOS) lead the grid, then
-      // the rest of the system integrations, then custom ones (just before the
-      // "+ Create" card).
-      .sort((a, b) => sortRank(a) - sortRank(b))
-  }, [categoryFilter, customOnly, search, displayList])
+      .filter((i) => (levelFilter ? integrationLevel(i) === levelFilter : true))
+      .filter((i) => (search ? searchText(i).includes(search.toLowerCase()) : true))
+      .sort((a, b) => sortRank(a) - sortRank(b) || (a.technology && b.technology ? a.name.localeCompare(b.name) : 0))
+  }, [categoryFilter, customOnly, levelFilter, search, displayList])
+
+  const levelCounts = useMemo(() => {
+    const counts = { advanced: 0, basic: 0 }
+    displayList.forEach((i) => counts[integrationLevel(i)]++)
+    return counts
+  }, [displayList])
 
   // The drawer reads the live mapped integration (by id) so its status reflects
   // enable/disable toggles immediately after the modules query refetches.
-  const openLive = open ? displayList.find((d) => d.id === open.id) ?? open : null
+  const agent = params.get('agent')
+  const requestedAgent = agent === 'windows' || agent === 'linux'
+    ? displayList.find((i) => i.systemOwner && i.moduleName === `${agent.toUpperCase()}_AGENT`)
+    : null
+  const openLive = open ? displayList.find((d) => d.id === open.id) ?? open : requestedAgent
+  const closeDrawer = () => {
+    setOpen(null)
+    if (agent) setParams((prev) => {
+      const next = new URLSearchParams(prev)
+      next.delete('agent')
+      return next
+    }, { replace: true })
+  }
 
   return (
-    <div className="w-full px-6 py-6">
+    <div className="flex h-full w-full flex-col px-6 pt-6">
       {/* Loading overlay */}
-      {integrations.isLoading || !isReady && (
+      {(integrations.isLoading || !isReady) && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-card/60 backdrop-blur-sm">
           <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -242,9 +261,11 @@ export function IntegrationsPage() {
         </div>
       )}
 
-      <IntegrationsHeader />
+      <div className="shrink-0">
+        <IntegrationsHeader />
+      </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2">
+      <div className="mt-5 flex shrink-0 flex-wrap items-center gap-2">
         <div className="relative min-w-[300px] flex-1">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -266,6 +287,16 @@ export function IntegrationsPage() {
             </option>
           ))}
         </select>
+        <select
+          value={levelFilter}
+          onChange={(e) => setLevelFilter(e.target.value as '' | IntegrationLevel)}
+          aria-label={t('integrations.level.filter')}
+          className="h-10 rounded-md border border-border bg-background px-3 text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        >
+          <option value="">{t('integrations.level.all')}</option>
+          <option value="advanced">{t('integrations.level.advancedCount', { count: levelCounts.advanced })}</option>
+          <option value="basic">{t('integrations.level.basicCount', { count: levelCounts.basic })}</option>
+        </select>
         <button
           onClick={() => setCustomOnly((v) => !v)}
           className={cn(
@@ -279,39 +310,45 @@ export function IntegrationsPage() {
         </button>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-        {filtered.map((i) => (
-          <div key={i.id} className="group/card relative">
-            <IntegrationCard integration={i} onOpen={() => setOpen(i)} />
-            {!i.systemOwner && (
-              <CustomEditButton onClick={() => setEditing(i)} />
-            )}
-            {!i.systemOwner && (
-              <CustomDeleteButton
-                pending={integrations.deleteIntegration.isPending}
-                onConfirm={() =>
-                  integrations.deleteIntegration.mutate(i.id, {
-                    onSuccess: () => toast.success(t('integrations.delete.deleted')),
-                    onError: () => toast.error(t('integrations.delete.error')),
-                  })
-                }
-              />
-            )}
-          </div>
-        ))}
-        <AddCustomIntegrationCard onClick={() => setCreateDrawerOpen(true)} />
-        {filtered.length === 0 && (
-          <div className="col-span-full rounded-xl border border-dashed border-border bg-card px-6 py-16 text-center text-sm text-muted-foreground">
-            {t('integrations.noMatch')}
-          </div>
-        )}
+      <div className="-mx-6 mt-5 min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-4">
+          {filtered.map((i) => (
+            <div key={i.id} className="group/card relative">
+              <IntegrationCard integration={i} onOpen={() => setOpen(i)} />
+              {!i.systemOwner && (
+                <CustomEditButton onClick={() => setEditing(i)} />
+              )}
+              {!i.systemOwner && (
+                <CustomDeleteButton
+                  pending={integrations.deleteIntegration.isPending}
+                  onConfirm={() =>
+                    integrations.deleteIntegration.mutate(i.id, {
+                      onSuccess: () => toast.success(t('integrations.delete.deleted')),
+                      onError: () => toast.error(t('integrations.delete.error')),
+                    })
+                  }
+                />
+              )}
+            </div>
+          ))}
+          <AddCustomIntegrationCard onClick={() => setCreateDrawerOpen(true)} />
+          {filtered.length === 0 && (
+            <div className="col-span-full rounded-xl border border-dashed border-border bg-card px-6 py-16 text-center text-sm text-muted-foreground">
+              {t('integrations.noMatch')}
+            </div>
+          )}
+        </div>
       </div>
 
       {openLive && (
         <IntegrationDrawer
           dataTypes={dataTypes}
           integration={openLive}
-          onClose={() => setOpen(null)}
+          onClose={closeDrawer}
+          onOpenIntegration={(moduleName) => {
+            const target = displayList.find((d) => d.moduleName === moduleName)
+            if (target) setOpen(target)
+          }}
         />
       )}
 

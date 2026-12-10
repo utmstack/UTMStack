@@ -302,3 +302,34 @@ export interface SaveScheduleInput {
   to: string
   cc?: string
 }
+
+/* ── Work-tracking helpers (derived in the browser, nothing stored) ─────── */
+
+/** A control with no automatic checks: only a person can say whether it holds. */
+export const isManual = (row: ControlRow): boolean => row.engineStatus === 'OUT_OF_SCOPE'
+
+/** Verdicts a person can give. The engine-only states (not covered, not
+ *  evaluated) describe missing data, not a judgement, so they are not offered. */
+export const VERDICT_STATUSES: ComplianceStatus[] = ['COMPLIANT', 'AT_RISK', 'NON_COMPLIANT', 'PENDING', 'OUT_OF_SCOPE']
+
+/** States in which nobody has judged the control yet. */
+const UNDECIDED: ReadonlySet<ComplianceStatus> = new Set<ComplianceStatus>([
+  'OUT_OF_SCOPE',
+  'PENDING',
+  'NOT_EVALUATED',
+  'NOT_COVERED',
+])
+
+/**
+ * Where a control stands in the work: something to fix, something nobody has
+ * looked at yet, or settled (by the engine or by a person).
+ */
+export type WorkState = 'action' | 'review' | 'done'
+
+export function workState(row: ControlRow): WorkState {
+  if (row.status === 'NON_COMPLIANT' || row.status === 'AT_RISK') return 'action'
+  // Pending is work someone started and has not finished, note or not.
+  if (row.status === 'PENDING') return 'review'
+  if (UNDECIDED.has(row.status) && !(row.status === 'OUT_OF_SCOPE' && isOverridden(row))) return 'review'
+  return 'done'
+}

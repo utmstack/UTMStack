@@ -3,19 +3,16 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import {
   Building2,
-  Globe,
-  Lock,
   Loader2,
   LogIn,
   Pencil,
   Power,
-  ShieldCheck,
   Trash2,
 } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { setSupportTenant } from '@/shared/lib/current-tenant'
 import { fetchTenantStats } from '../services/tenants-http.service'
-import type { SupportAccess, Tenant, TenantStats, TenantStatus } from '../types/tenant.types'
+import type { Tenant, TenantStats, TenantStatus } from '../types/tenant.types'
 
 /**
  * Enter the tenant, then reload rather than navigate.
@@ -29,8 +26,6 @@ function enterTenant(tenant: Tenant): void {
   setSupportTenant({
     id: tenant.id,
     name: tenant.name,
-    access: tenant.supportAccess === 'FULL' ? 'FULL' : 'READ',
-    domain: tenant.domain,
   })
   window.location.assign('/home')
 }
@@ -132,25 +127,6 @@ function StatusBadge({ status }: { status: TenantStatus }) {
   )
 }
 
-function SupportBadge({ level }: { level: SupportAccess }) {
-  const { t } = useTranslation()
-  const denied = level === 'NONE'
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium ring-1 ring-inset',
-        denied
-          ? 'bg-muted text-muted-foreground ring-border'
-          : 'bg-sky-500/15 text-sky-600 ring-sky-500/30 dark:text-sky-300'
-      )}
-      title={t('tenants.support.hint')}
-    >
-      {denied ? <Lock size={9} /> : <ShieldCheck size={9} />}
-      {t(`tenants.support.${level}`, { defaultValue: level })}
-    </span>
-  )
-}
-
 // A limit of 0 or less is the backend saying "no cap of its own": the tenant
 // simply spends against whatever the instance licence allows.
 function aiHint(stats: TenantStats | null, t: TFunction): string | undefined {
@@ -160,14 +136,12 @@ function aiHint(stats: TenantStats | null, t: TFunction): string | undefined {
 
 export function TenantCard({
   tenant,
-  readable,
   onEdit,
   onActivate,
   onDeactivate,
   onDelete,
 }: {
   tenant: Tenant
-  readable: boolean
   onEdit: () => void
   onActivate: () => void
   onDeactivate: () => void
@@ -175,13 +149,9 @@ export function TenantCard({
 }) {
   const { t } = useTranslation()
   const [stats, setStats] = useState<TenantStats | null>(null)
-  const [loadingStats, setLoadingStats] = useState(readable)
+  const [loadingStats, setLoadingStats] = useState(true)
 
   useEffect(() => {
-    if (!readable) {
-      setLoadingStats(false)
-      return
-    }
     let cancelled = false
     setLoadingStats(true)
     fetchTenantStats(tenant.id)
@@ -194,19 +164,19 @@ export function TenantCard({
     return () => {
       cancelled = true
     }
-  }, [tenant.id, readable])
+  }, [tenant.id])
 
-  const hue = hueOf(tenant.name || tenant.domain)
-  const initial = (tenant.name || tenant.domain).charAt(0).toUpperCase()
+  const hue = hueOf(tenant.name)
+  const initial = tenant.name.charAt(0).toUpperCase()
   const terminated = tenant.status === 'TERMINATED'
-  const canEnter = readable && !terminated
+  const canEnter = !terminated
 
   return (
     <div
       onClick={canEnter ? () => enterTenant(tenant) : undefined}
       className={cn(
         'group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-all duration-200',
-        readable ? 'hover:border-primary/40 hover:shadow-md' : 'opacity-60 saturate-[0.35]',
+        'hover:border-primary/40 hover:shadow-md',
         terminated && 'opacity-50',
         canEnter && 'cursor-pointer'
       )}
@@ -215,9 +185,7 @@ export function TenantCard({
         aria-hidden
         className="absolute inset-x-0 top-0 h-1"
         style={{
-          background: readable
-            ? `linear-gradient(90deg, hsl(${hue} 80% 55%), hsl(${(hue + 40) % 360} 80% 55%))`
-            : 'hsl(var(--border))',
+          background: `linear-gradient(90deg, hsl(${hue} 80% 55%), hsl(${(hue + 40) % 360} 80% 55%))`,
         }}
       />
 
@@ -225,9 +193,7 @@ export function TenantCard({
         <span
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-base font-semibold text-white shadow-sm ring-1 ring-white/10"
           style={{
-            background: readable
-              ? `linear-gradient(135deg, hsl(${hue} 72% 52%), hsl(${(hue + 40) % 360} 72% 46%))`
-              : 'linear-gradient(135deg, hsl(215 10% 55%), hsl(215 10% 45%))',
+            background: `linear-gradient(135deg, hsl(${hue} 72% 52%), hsl(${(hue + 40) % 360} 72% 46%))`,
           }}
         >
           {initial || <Building2 size={20} />}
@@ -235,10 +201,6 @@ export function TenantCard({
 
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-semibold">{tenant.name}</h3>
-          <div className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
-            <Globe size={10} className="shrink-0" />
-            <span className="truncate font-mono">{tenant.domain}</span>
-          </div>
         </div>
 
         <div
@@ -285,8 +247,7 @@ export function TenantCard({
 
       <div className="flex flex-wrap items-center gap-1.5 px-5 pb-3">
         <StatusBadge status={tenant.status} />
-        <SupportBadge level={tenant.supportAccess} />
-        {readable && !terminated && (
+        {!terminated && (
           <button
             type="button"
             onClick={() => enterTenant(tenant)}
@@ -299,14 +260,7 @@ export function TenantCard({
       </div>
 
       <div className="mt-auto border-t border-border bg-muted/20 px-5 py-4">
-        {!readable ? (
-          // Not a display rule of ours: the tenant chose this, and the backend
-          // answers 403 to any read we attempt until they change it.
-          <div className="flex items-center gap-2 py-5 text-[11px] text-muted-foreground">
-            <Lock size={12} className="shrink-0" />
-            {t('tenants.card.noAccess')}
-          </div>
-        ) : loadingStats ? (
+        {loadingStats ? (
           <div className="flex items-center gap-2 py-5 text-[11px] text-muted-foreground">
             <Loader2 className="h-3 w-3 animate-spin" />
             {t('tenants.card.loadingStats')}

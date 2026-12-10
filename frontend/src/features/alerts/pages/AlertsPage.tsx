@@ -234,7 +234,7 @@ export function AlertsPage() {
     return { from: abs.from ? new Date(abs.from) : null, to: new Date(abs.to) }
   }, [range.from, range.to])
 
-  const { alerts, total, hasMore, loading, error, refresh: refreshList } = useAlertsList(
+  const { alerts, total, hasMore, loading, error, refresh: refreshList, patchAlerts } = useAlertsList(
     page,
     pageSize,
     listFilters,
@@ -268,6 +268,8 @@ export function AlertsPage() {
     clearSelection: () => setSelected(new Set()),
     openAlert,
     setOpenAlert,
+    patcher: patchAlerts,
+    refreshAfterMutation: refreshStats,
   })
   // Rule mutations don't need to refresh anything on this page (no rules list
   // is rendered) — pass a noop.

@@ -10,11 +10,11 @@ import (
 type Config struct {
 	AgentmanagerDSN string
 	IntegrationsDir string
-	TenantDomain    string
 	RulesDir        string
 	EngineDir       string
 	FiltersDir      string
 	VersionOldFile  string
+	EncryptionKey   string
 }
 
 // Run performs the one-time v11 -> v12 conversion. The installer's
@@ -39,7 +39,7 @@ func Run(db *gorm.DB, cnf Config) error {
 
 	catcher.Info("v11 upgrade: converting existing data", nil)
 
-	if err := ensureDefaultTenant(db, cnf.TenantDomain); err != nil {
+	if err := ensureDefaultTenant(db); err != nil {
 		return err
 	}
 	if err := convertUsers(db); err != nil {
@@ -64,7 +64,7 @@ func Run(db *gorm.DB, cnf Config) error {
 	if err := convertAPIKeys(db); err != nil {
 		return err
 	}
-	if err := convertPlugins(db, cnf.IntegrationsDir); err != nil {
+	if err := convertPlugins(db, cnf.IntegrationsDir, cnf.EncryptionKey); err != nil {
 		return err
 	}
 	if err := convertCorrelationRules(db, cnf.RulesDir, cnf.EngineDir); err != nil {

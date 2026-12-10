@@ -105,6 +105,7 @@ export class ApiError extends Error {
 }
 
 interface RequestOptions {
+  signal?: AbortSignal
   body?: unknown
   headers?: Record<string, string>
   responseType?: 'json' | 'text' | 'blob'
@@ -200,6 +201,7 @@ export async function apiRequest<T>(
     url: endpoint,
     method,
     data: options.body,
+    signal: options.signal,
     headers: options.headers,
     responseType: options.responseType ?? 'json',
   })

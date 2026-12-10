@@ -139,16 +139,13 @@ func registerRoutes(engine *gin.Engine, m *modules, cfg *config) {
 			TenantID:    r.TenantID.String(),
 		}, nil
 	}
-	supportOf := func(ctx context.Context, tenantID string) (string, error) {
+	tenantExists := func(ctx context.Context, tenantID string) error {
 		tenantUUID, err := uuid.Parse(tenantID)
 		if err != nil {
-			return "", err
+			return err
 		}
-		t, err := m.tenant.GetTenantUsecase().GetByID(ctx, tenantUUID)
-		if err != nil {
-			return "", err
-		}
-		return string(t.SupportAccess), nil
+		_, err = m.tenant.GetTenantUsecase().GetByID(ctx, tenantUUID)
+		return err
 	}
 	internalPolicy, err := internalKeyPolicy(cfg.internalCIDRs)
 	if err != nil {
@@ -169,7 +166,7 @@ func registerRoutes(engine *gin.Engine, m *modules, cfg *config) {
 		}
 		return t.Status == tenant_domain.StatusActive, nil
 	}
-	userAuth := middleware.Authenticate(m.signer, apiKeyAuth, cfg.internalKey, supportOf, tenantActive, middleware.WithInternalPolicy(internalPolicy))
+	userAuth := middleware.Authenticate(m.signer, apiKeyAuth, cfg.internalKey, tenantExists, tenantActive, middleware.WithInternalPolicy(internalPolicy))
 	internalAuth := middleware.RequireInternal()
 
 	isEnterprise := func() bool { return m.billing.License().Current().IsEnterprise() }
@@ -180,18 +177,9 @@ func registerRoutes(engine *gin.Engine, m *modules, cfg *config) {
 	})
 	platform := middleware.RequirePlatform()
 
-	api.Use(middleware.SelfHealDefaultDomain(m.tenant.GetBootstrapUsecase().TryHealDefaultDomain))
-
-	api.Use(middleware.ResolveTenant(
+	api.Use(middleware.PlatformTenantForAnonymous(
 		func() bool { return m.billing.License().Current().IsMSSP() },
 		cfg.internalKey,
-		func(ctx context.Context, host string) (string, string, error) {
-			t, err := m.tenant.GetTenantUsecase().ResolveDomain(ctx, host)
-			if err != nil {
-				return "", "", err
-			}
-			return t.ID.String(), string(t.SupportAccess), nil
-		},
 	))
 
 	tenantLister := func(ctx context.Context) ([]string, error) {

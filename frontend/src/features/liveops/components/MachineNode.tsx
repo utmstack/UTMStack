@@ -46,18 +46,6 @@ interface NodeProps {
   r?: number
 }
 
-interface NodeProps {
-  party: Party
-  at: Pt
-  t: number
-  state?: NodeState
-  /** When the machine fades in (ms). */
-  appear?: number
-  selected?: boolean
-  onSelect?: (p: Party) => void
-  r?: number
-}
-
 export function MachineNode({ party, at, t, state = 'idle', appear = 0, selected, onSelect, r = 36 }: NodeProps) {
   const p = usePalette()
   const glow = useGlow()
@@ -79,6 +67,13 @@ export function MachineNode({ party, at, t, state = 'idle', appear = 0, selected
       opacity={o * (cutOff ? 0.6 : 1)}
       style={{ cursor: clickable ? 'pointer' : 'default' }}
       onClick={clickable ? () => onSelect(party) : undefined}
+      role={clickable ? 'button' : undefined}
+      aria-label={party.name}
+      aria-pressed={clickable ? !!selected : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      onKeyDown={e => {
+        if (onSelect && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelect(party) }
+      }}
       data-party={party.id}
     >
       {rings.map((u, i) => (
@@ -106,7 +101,7 @@ export function MachineNode({ party, at, t, state = 'idle', appear = 0, selected
         </g>
       )}
       <text y={r + 20} textAnchor="middle" fill={p.text} fontSize={13} fontWeight={600} {...halo(p.bg)}>
-        {party.name.length > 44 ? `${party.name.slice(0, 43)}…` : party.name}
+        {party.name.length > 30 ? `${party.name.slice(0, 29)}…` : party.name}
       </text>
       {subs.map((line, i) => (
         <text key={i} y={r + 36 + i * 15} textAnchor="middle" fill={p.textMuted} fontSize={11} fontFamily={MONO} {...halo(p.bg)}>

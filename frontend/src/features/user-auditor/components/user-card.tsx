@@ -12,7 +12,7 @@ import {
 } from '../helpers/user-auditor-display'
 import { AccountAvatar } from './account-avatar'
 
-export function UserCard({ user, onOpen, t }: { user: ADUserWithIdentity; onOpen: () => void; t: TFunction }) {
+export function UserCard({ user, activeAnomaly, onOpen, t }: { activeAnomaly: boolean; user: ADUserWithIdentity; onOpen: () => void; t: TFunction }) {
   const status = statusOf(user)
   const identity = accountIdentity(user)
   return (
@@ -21,7 +21,7 @@ export function UserCard({ user, onOpen, t }: { user: ADUserWithIdentity; onOpen
       className="group flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-left transition-all hover:shadow-md"
     >
       <div className="flex items-start gap-3">
-        <AccountAvatar user={user} large />
+        <AccountAvatar user={user} large activeAnomaly={activeAnomaly} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="truncate text-sm font-semibold">{accountName(user)}</span>

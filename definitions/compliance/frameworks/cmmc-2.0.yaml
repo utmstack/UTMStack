@@ -1,505 +1,501 @@
-# Provenance: 32 CFR Part 170 (section 170.14) and DoD CIO CMMC Assessment Guides Level 1, 2 and 3 version 2.13
-#   (public domain). Control mapping from NIST SP 800-171 Rev 2 Appendix D, translated to NIST SP 800-53 Rev 5 and
-#   adjusted.
-# CMMC 2.0 as codified in 32 CFR Part 170. Ids and short titles: 32 CFR 170.14 and DoD CIO CMMC Assessment Guides L1/L2/L3 v2.13 (US government works, public domain).
-# satisfiedBy = shared NIST SP 800-53 Rev 5 control library; mapping based on NIST SP 800-171 Rev 2 Appendix D, adjusted (see cmmc-2.0.notes.json).
 key: cmmc-2.0
 name: CMMC 2.0
-description: Cybersecurity Maturity Model Certification (32 CFR Part 170). Level 1 is the 15 FAR 52.204-21 requirements, Level 2 is the 110 NIST SP 800-171 Rev 2 requirements grouped by the 14 domains, Level 3 is the 24 selected NIST SP 800-172 requirements.
-source: '32 CFR 170.14 and DoD CIO CMMC Assessment Guides v2.13 (public domain). Mapping from NIST SP 800-171 Rev 2 Appendix D.'
+description: >-
+  Level 1 covers 15 safeguards for federal contract information. Level 2 covers 110 requirements for controlled unclassified information. Level 3 adds 24 enhanced requirements to Level 2. The combined checklist tracks work across levels. Each official assessment has its own scope and scoring rules.
+source: "48 CFR 52.204-21(b)(1), NIST SP 800-171 Rev. 2, and 32 CFR 170.14(c)(4), Table 1. Supporting control mappings by UTMStack."
 sections:
 - key: level-1
   name: Level 1 — Basic safeguarding of FCI (FAR 52.204-21)
   requirements:
   - id: AC.L1-b.1.i
-    name: Authorized Access Control
+    name: "Limit information system access to authorized users, processes acting on behalf of authorized users, or devices (including other information systems)."
     satisfiedBy: [ac-2, ac-3]
   - id: AC.L1-b.1.ii
-    name: 'Transaction & Function Control'
+    name: "Limit information system access to the types of transactions and functions that authorized users are permitted to execute."
     satisfiedBy: [ac-3]
   - id: AC.L1-b.1.iii
-    name: External Connections
+    name: "Verify and control/limit connections to and use of external information systems."
     satisfiedBy: [ac-20]
   - id: AC.L1-b.1.iv
-    name: Control Public Information
+    name: "Control information posted or processed on publicly accessible information systems."
     satisfiedBy: [ac-22]
   - id: IA.L1-b.1.v
-    name: Identification
+    name: "Identify information system users, processes acting on behalf of users, or devices."
     satisfiedBy: [ia-2, ia-3, ia-2.5]
   - id: IA.L1-b.1.vi
-    name: Authentication
+    name: "Authenticate (or verify) the identities of those users, processes, or devices, as a prerequisite to allowing access to organizational information systems."
     satisfiedBy: [ia-2, ia-3]
   - id: MP.L1-b.1.vii
-    name: Media Disposal
+    name: "Sanitize or destroy information system media containing Federal Contract Information before disposal or release for reuse."
     satisfiedBy: [mp-6]
   - id: PE.L1-b.1.viii
-    name: Limit Physical Access
+    name: "Limit physical access to organizational information systems, equipment, and the respective operating environments to authorized individuals."
     satisfiedBy: [pe-2, pe-3]
   - id: PE.L1-b.1.ix
-    name: 'Manage Visitors & Physical Access'
+    name: "Escort visitors and monitor visitor activity; maintain audit logs of physical access; and control and manage physical access devices."
     satisfiedBy: [pe-3, pe-8]
   - id: SC.L1-b.1.x
-    name: Boundary Protection
+    name: "Monitor, control, and protect organizational communications (i.e., information transmitted or received by organizational information systems) at the external boundaries and key internal boundaries of the information systems."
     satisfiedBy: [sc-7]
   - id: SC.L1-b.1.xi
-    name: Public-Access System Separation
+    name: "Implement subnetworks for publicly accessible system components that are physically or logically separated from internal networks."
     satisfiedBy: [sc-7]
   - id: SI.L1-b.1.xii
-    name: Flaw Remediation
+    name: "Identify, report, and correct information and information system flaws in a timely manner."
     satisfiedBy: [si-2]
   - id: SI.L1-b.1.xiii
-    name: Malicious Code Protection
+    name: "Provide protection from malicious code at appropriate locations within organizational information systems."
     satisfiedBy: [si-3]
   - id: SI.L1-b.1.xiv
-    name: Update Malicious Code Protection
+    name: "Update malicious code protection mechanisms when new releases are available."
     satisfiedBy: [si-3]
   - id: SI.L1-b.1.xv
-    name: 'System & File Scanning'
+    name: "Perform periodic scans of the information system and real-time scans of files from external sources as files are downloaded, opened, or executed."
     satisfiedBy: [si-3]
 - key: ac
-  name: AC — Access Control
+  name: Level 2 · AC — Access Control
   requirements:
   - id: AC.L2-3.1.1
-    name: Authorized Access Control
+    name: "Limit system access to authorized users, processes acting on behalf of authorized users, and devices (including other systems)."
     satisfiedBy: [ac-2, ac-3]
   - id: AC.L2-3.1.2
-    name: 'Transaction & Function Control'
+    name: "Limit system access to the types of transactions and functions that authorized users are permitted to execute."
     satisfiedBy: [ac-3]
   - id: AC.L2-3.1.3
-    name: Control CUI Flow
+    name: "Control the flow of CUI in accordance with approved authorizations."
     satisfiedBy: [ac-4]
   - id: AC.L2-3.1.4
-    name: Separation of Duties
+    name: "Separate the duties of individuals to reduce the risk of malevolent activity without collusion."
     satisfiedBy: [ac-5]
   - id: AC.L2-3.1.5
-    name: Least Privilege
+    name: "Employ the principle of least privilege, including for specific security functions and privileged accounts."
     satisfiedBy: [ac-6]
   - id: AC.L2-3.1.6
-    name: Non-Privileged Account Use
+    name: "Use non-privileged accounts or roles when accessing nonsecurity functions."
     satisfiedBy: [ac-6.2]
   - id: AC.L2-3.1.7
-    name: Privileged Functions
+    name: "Prevent non-privileged users from executing privileged functions and capture the execution of such functions in audit logs."
     satisfiedBy: [ac-6]
   - id: AC.L2-3.1.8
-    name: Unsuccessful Logon Attempts
+    name: "Limit unsuccessful logon attempts."
     satisfiedBy: [ac-7]
   - id: AC.L2-3.1.9
-    name: 'Privacy & Security Notices'
+    name: "Provide privacy and security notices consistent with applicable CUI rules."
     satisfiedBy: [ac-8]
   - id: AC.L2-3.1.10
-    name: Session Lock
+    name: "Use session lock with pattern-hiding displays to prevent access and viewing of data after a period of inactivity."
     satisfiedBy: [ac-11]
   - id: AC.L2-3.1.11
-    name: Session Termination
+    name: "Terminate (automatically) a user session after a defined condition."
     satisfiedBy: [ac-12]
   - id: AC.L2-3.1.12
-    name: Control Remote Access
+    name: "Monitor and control remote access sessions."
     satisfiedBy: [ac-17]
   - id: AC.L2-3.1.13
-    name: Remote Access Confidentiality
+    name: "Employ cryptographic mechanisms to protect the confidentiality of remote access sessions."
     satisfiedBy: [sc-8, sc-13, sc-8.1]
   - id: AC.L2-3.1.14
-    name: Remote Access Routing
+    name: "Route remote access via managed access control points."
     satisfiedBy: [ac-17.3]
   - id: AC.L2-3.1.15
-    name: Privileged Remote Access
+    name: "Authorize remote execution of privileged commands and remote access to security-relevant information."
     satisfiedBy: [ac-17, ac-6]
   - id: AC.L2-3.1.16
-    name: Wireless Access Authorization
+    name: "Authorize wireless access prior to allowing such connections."
     satisfiedBy: [ac-18]
   - id: AC.L2-3.1.17
-    name: Wireless Access Protection
+    name: "Protect wireless access using authentication and encryption."
     satisfiedBy: [ac-18, ac-18.1]
   - id: AC.L2-3.1.18
-    name: Mobile Device Connection
+    name: "Control connection of mobile devices."
     satisfiedBy: [ac-19]
   - id: AC.L2-3.1.19
-    name: Encrypt CUI on Mobile
+    name: "Encrypt CUI on mobile devices and mobile computing platforms."
     satisfiedBy: [ac-19, sc-28]
   - id: AC.L2-3.1.20
-    name: External Connections
+    name: "Verify and control/limit connections to and use of external systems."
     satisfiedBy: [ac-20]
   - id: AC.L2-3.1.21
-    name: Portable Storage Use
+    name: "Limit use of portable storage devices on external systems."
     satisfiedBy: [ac-20]
   - id: AC.L2-3.1.22
-    name: Control Public Information
+    name: "Control CUI posted or processed on publicly accessible systems."
     satisfiedBy: [ac-22]
 - key: at
-  name: AT — Awareness and Training
+  name: Level 2 · AT — Awareness and Training
   requirements:
   - id: AT.L2-3.2.1
-    name: Role-Based Risk Awareness
+    name: "Ensure that managers, systems administrators, and users of organizational systems are made aware of the security risks associated with their activities and of the applicable policies, standards, and procedures related to the security of those systems."
     satisfiedBy: [at-2]
   - id: AT.L2-3.2.2
-    name: Role-Based Training
+    name: "Ensure that personnel are trained to carry out their assigned information security-related duties and responsibilities."
     satisfiedBy: [at-3]
   - id: AT.L2-3.2.3
-    name: Insider Threat Awareness
+    name: "Provide security awareness training on recognizing and reporting potential indicators of insider threat."
     satisfiedBy: [at-2]
 - key: au
-  name: AU — Audit and Accountability
+  name: Level 2 · AU — Audit and Accountability
   requirements:
   - id: AU.L2-3.3.1
-    name: System Auditing
+    name: "Create and retain system audit logs and records to the extent needed to enable the monitoring, analysis, investigation, and reporting of unlawful or unauthorized system activity."
     satisfiedBy: [au-2, au-3, au-12, au-11]
   - id: AU.L2-3.3.2
-    name: User Accountability
+    name: "Ensure that the actions of individual system users can be uniquely traced to those users, so they can be held accountable for their actions."
     satisfiedBy: [au-3]
   - id: AU.L2-3.3.3
-    name: Event Review
+    name: "Review and update logged events."
     satisfiedBy: [au-2]
   - id: AU.L2-3.3.4
-    name: Audit Failure Alerting
+    name: "Alert in the event of an audit logging process failure."
     satisfiedBy: [au-5]
   - id: AU.L2-3.3.5
-    name: Audit Correlation
+    name: "Correlate audit record review, analysis, and reporting processes for investigation and response to indications of unlawful, unauthorized, suspicious, or unusual activity."
     satisfiedBy: [au-6]
   - id: AU.L2-3.3.6
-    name: 'Reduction & Reporting'
+    name: "Provide audit record reduction and report generation to support on-demand analysis and reporting."
     satisfiedBy: [au-7]
   - id: AU.L2-3.3.7
-    name: Authoritative Time Source
+    name: "Provide a system capability that compares and synchronizes internal system clocks with an authoritative source to generate time stamps for audit records."
     satisfiedBy: [au-8, sc-45, sc-45.1]
   - id: AU.L2-3.3.8
-    name: Audit Protection
+    name: "Protect audit information and audit logging tools from unauthorized access, modification, and deletion."
     satisfiedBy: [au-9]
   - id: AU.L2-3.3.9
-    name: Audit Management
+    name: "Limit management of audit logging functionality to a subset of privileged users."
     satisfiedBy: [au-9.4]
 - key: cm
-  name: CM — Configuration Management
+  name: Level 2 · CM — Configuration Management
   requirements:
   - id: CM.L2-3.4.1
-    name: System Baselining
+    name: "Establish and maintain baseline configurations and inventories of organizational systems (including hardware, software, firmware, and documentation) throughout the respective system development life cycles."
     satisfiedBy: [cm-2, cm-8]
   - id: CM.L2-3.4.2
-    name: Security Configuration Enforcement
+    name: "Establish and enforce security configuration settings for information technology products employed in organizational systems."
     satisfiedBy: [cm-6]
   - id: CM.L2-3.4.3
-    name: System Change Management
+    name: "Track, review, approve or disapprove, and log changes to organizational systems."
     satisfiedBy: [cm-3]
   - id: CM.L2-3.4.4
-    name: Security Impact Analysis
+    name: "Analyze the security impact of changes prior to implementation."
     satisfiedBy: [cm-4]
   - id: CM.L2-3.4.5
-    name: Access Restrictions for Change
+    name: "Define, document, approve, and enforce physical and logical access restrictions associated with changes to organizational systems."
     satisfiedBy: [cm-5]
   - id: CM.L2-3.4.6
-    name: Least Functionality
+    name: "Employ the principle of least functionality by configuring organizational systems to provide only essential capabilities."
     satisfiedBy: [cm-7]
   - id: CM.L2-3.4.7
-    name: Nonessential Functionality
+    name: "Restrict, disable, or prevent the use of nonessential programs, functions, ports, protocols, and services."
     satisfiedBy: [cm-7]
   - id: CM.L2-3.4.8
-    name: Application Execution Policy
+    name: "Apply deny-by-exception (blacklisting) policy to prevent the use of unauthorized software or deny-all, permit-by-exception (whitelisting) policy to allow the execution of authorized software."
     satisfiedBy: [cm-7, cm-7.5]
   - id: CM.L2-3.4.9
-    name: User-Installed Software
+    name: "Control and monitor user-installed software."
     satisfiedBy: [cm-11]
 - key: ia
-  name: IA — Identification and Authentication
+  name: Level 2 · IA — Identification and Authentication
   requirements:
   - id: IA.L2-3.5.1
-    name: Identification
+    name: "Identify system users, processes acting on behalf of users, and devices."
     satisfiedBy: [ia-2, ia-3, ia-2.5]
   - id: IA.L2-3.5.2
-    name: Authentication
+    name: "Authenticate (or verify) the identities of users, processes, or devices, as a prerequisite to allowing access to organizational systems."
     satisfiedBy: [ia-2, ia-3]
   - id: IA.L2-3.5.3
-    name: Multifactor Authentication
+    name: "Use multifactor authentication for local and network access to privileged accounts and for network access to non-privileged accounts."
     satisfiedBy: [ia-2.1, ia-2.2]
   - id: IA.L2-3.5.4
-    name: Replay-Resistant Authentication
+    name: "Employ replay-resistant authentication mechanisms for network access to privileged and non-privileged accounts."
     satisfiedBy: [ia-2.8]
   - id: IA.L2-3.5.5
-    name: Identifier Reuse
+    name: "Prevent reuse of identifiers for a defined period."
     satisfiedBy: [ia-4]
   - id: IA.L2-3.5.6
-    name: Identifier Handling
+    name: "Disable identifiers after a defined period of inactivity."
     satisfiedBy: [ac-2.3]
   - id: IA.L2-3.5.7
-    name: Password Complexity
+    name: "Enforce a minimum password complexity and change of characters when new passwords are created."
     satisfiedBy: [ia-5.1]
   - id: IA.L2-3.5.8
-    name: Password Reuse
+    name: "Prohibit password reuse for a specified number of generations."
     satisfiedBy: [ia-5.1]
   - id: IA.L2-3.5.9
-    name: Temporary Passwords
+    name: "Allow temporary password use for system logons with an immediate change to a permanent password."
     satisfiedBy: [ia-5.1]
   - id: IA.L2-3.5.10
-    name: Cryptographically-Protected Passwords
+    name: "Store and transmit only cryptographically-protected passwords."
     satisfiedBy: [ia-5.1]
   - id: IA.L2-3.5.11
-    name: Obscure Feedback
+    name: "Obscure feedback of authentication information."
     satisfiedBy: [ia-6]
 - key: ir
-  name: IR — Incident Response
+  name: Level 2 · IR — Incident Response
   requirements:
   - id: IR.L2-3.6.1
-    name: Incident Handling
+    name: "Establish an operational incident-handling capability for organizational systems that includes preparation, detection, analysis, containment, recovery, and user response activities."
     satisfiedBy: [ir-4, ir-5]
   - id: IR.L2-3.6.2
-    name: Incident Reporting
+    name: "Track, document, and report incidents to designated officials and/or authorities both internal and external to the organization."
     satisfiedBy: [ir-5, ir-6]
   - id: IR.L2-3.6.3
-    name: Incident Response Testing
+    name: "Test the organizational incident response capability."
     satisfiedBy: [ir-3]
 - key: ma
-  name: MA — Maintenance
+  name: Level 2 · MA — Maintenance
   requirements:
   - id: MA.L2-3.7.1
-    name: Perform Maintenance
+    name: "Perform maintenance on organizational systems."
     satisfiedBy: [ma-2]
   - id: MA.L2-3.7.2
-    name: System Maintenance Control
+    name: "Provide controls on the tools, techniques, mechanisms, and personnel used to conduct system maintenance."
     satisfiedBy: [ma-2, ma-3]
   - id: MA.L2-3.7.3
-    name: Equipment Sanitization
+    name: "Ensure equipment removed for off-site maintenance is sanitized of any CUI."
     satisfiedBy: [ma-2, mp-6]
   - id: MA.L2-3.7.4
-    name: Media Inspection
+    name: "Check media containing diagnostic and test programs for malicious code before the media are used in organizational systems."
     satisfiedBy: [ma-3]
   - id: MA.L2-3.7.5
-    name: Nonlocal Maintenance
+    name: "Require multifactor authentication to establish nonlocal maintenance sessions via external network connections and terminate such connections when nonlocal maintenance is complete."
     satisfiedBy: [ia-2.1]
   - id: MA.L2-3.7.6
-    name: Maintenance Personnel
+    name: "Supervise the maintenance activities of maintenance personnel without required access authorization."
     satisfiedBy: [ma-5]
 - key: mp
-  name: MP — Media Protection
+  name: Level 2 · MP — Media Protection
   requirements:
   - id: MP.L2-3.8.1
-    name: Media Protection
+    name: "Protect (i.e., physically control and securely store) system media containing CUI, both paper and digital."
     satisfiedBy: [mp-2, mp-4]
   - id: MP.L2-3.8.2
-    name: Media Access
+    name: "Limit access to CUI on system media to authorized users."
     satisfiedBy: [mp-2]
   - id: MP.L2-3.8.3
-    name: Media Disposal
+    name: "Sanitize or destroy system media containing CUI before disposal or release for reuse."
     satisfiedBy: [mp-6]
   - id: MP.L2-3.8.4
-    name: Media Markings
+    name: "Mark media with necessary CUI markings and distribution limitations."
     satisfiedBy: [mp-3]
   - id: MP.L2-3.8.5
-    name: Media Accountability
+    name: "Control access to media containing CUI and maintain accountability for media during transport outside of controlled areas."
     satisfiedBy: [mp-5]
   - id: MP.L2-3.8.6
-    name: Portable Storage Encryption
+    name: "Implement cryptographic mechanisms to protect the confidentiality of CUI stored on digital media during transport unless otherwise protected by alternative physical safeguards."
     satisfiedBy: [mp-5, sc-28]
   - id: MP.L2-3.8.7
-    name: Removable Media
+    name: "Control the use of removable media on system components."
     satisfiedBy: [mp-7]
   - id: MP.L2-3.8.8
-    name: Shared Media
+    name: "Prohibit the use of portable storage devices when such devices have no identifiable owner."
     satisfiedBy: [mp-7]
   - id: MP.L2-3.8.9
-    name: Protect Backups
+    name: "Protect the confidentiality of backup CUI at storage locations."
     satisfiedBy: [mp-4, sc-28]
 - key: ps
-  name: PS — Personnel Security
+  name: Level 2 · PS — Personnel Security
   requirements:
   - id: PS.L2-3.9.1
-    name: Screen Individuals
+    name: "Screen individuals prior to authorizing access to organizational systems containing CUI."
     satisfiedBy: [ps-3]
   - id: PS.L2-3.9.2
-    name: Personnel Actions
+    name: "Ensure that organizational systems containing CUI are protected during and after personnel actions such as terminations and transfers."
     satisfiedBy: [ps-4, ps-5]
 - key: pe
-  name: PE — Physical Protection
+  name: Level 2 · PE — Physical Protection
   requirements:
   - id: PE.L2-3.10.1
-    name: Limit Physical Access
+    name: "Limit physical access to organizational systems, equipment, and the respective operating environments to authorized individuals."
     satisfiedBy: [pe-2, pe-3]
   - id: PE.L2-3.10.2
-    name: Monitor Facility
+    name: "Protect and monitor the physical facility and support infrastructure for organizational systems."
     satisfiedBy: [pe-6]
   - id: PE.L2-3.10.3
-    name: Escort Visitors
+    name: "Escort visitors and monitor visitor activity."
     satisfiedBy: [pe-3]
   - id: PE.L2-3.10.4
-    name: Physical Access Logs
+    name: "Maintain audit logs of physical access."
     satisfiedBy: [pe-3, pe-8]
   - id: PE.L2-3.10.5
-    name: Manage Physical Access
+    name: "Control and manage physical access devices."
     satisfiedBy: [pe-3]
   - id: PE.L2-3.10.6
-    name: Alternative Work Sites
+    name: "Enforce safeguarding measures for CUI at alternate work sites."
     satisfiedBy: [pe-17]
 - key: ra
-  name: RA — Risk Assessment
+  name: Level 2 · RA — Risk Assessment
   requirements:
   - id: RA.L2-3.11.1
-    name: Risk Assessments
+    name: "Periodically assess the risk to organizational operations (including mission, functions, image, or reputation), organizational assets, and individuals, resulting from the operation of organizational systems and the associated processing, storage, or transmission of CUI."
     satisfiedBy: [ra-3]
   - id: RA.L2-3.11.2
-    name: Vulnerability Scan
+    name: "Scan for vulnerabilities in organizational systems and applications periodically and when new vulnerabilities affecting those systems and applications are identified."
     satisfiedBy: [ra-5]
   - id: RA.L2-3.11.3
-    name: Vulnerability Remediation
+    name: "Remediate vulnerabilities in accordance with risk assessments."
     satisfiedBy: [ra-5, si-2]
 - key: ca
-  name: CA — Security Assessment
+  name: Level 2 · CA — Security Assessment
   requirements:
   - id: CA.L2-3.12.1
-    name: Security Control Assessment
+    name: "Periodically assess the security controls in organizational systems to determine if the controls are effective in their application."
     satisfiedBy: [ca-2]
   - id: CA.L2-3.12.2
-    name: Operational Plan of Action
+    name: "Develop and implement plans of action designed to correct deficiencies and reduce or eliminate vulnerabilities in organizational systems."
     satisfiedBy: [ca-5]
   - id: CA.L2-3.12.3
-    name: Security Control Monitoring
+    name: "Monitor security controls on an ongoing basis to ensure the continued effectiveness of the controls."
     satisfiedBy: [ca-7]
   - id: CA.L2-3.12.4
-    name: System Security Plan
+    name: "Develop, document, and periodically update system security plans that describe system boundaries, system environments of operation, how security requirements are implemented, and the relationships with or connections to other systems."
     satisfiedBy: [pl-2]
 - key: sc
-  name: SC — System and Communications Protection
+  name: Level 2 · SC — System and Communications Protection
   requirements:
   - id: SC.L2-3.13.1
-    name: Boundary Protection
+    name: "Monitor, control, and protect communications (i.e., information transmitted or received by organizational systems) at the external boundaries and key internal boundaries of organizational systems."
     satisfiedBy: [sc-7]
   - id: SC.L2-3.13.2
-    name: Security Engineering
+    name: "Employ architectural designs, software development techniques, and systems engineering principles that promote effective information security within organizational systems."
     satisfiedBy: [sa-8]
   - id: SC.L2-3.13.3
-    name: Role Separation
+    name: "Separate user functionality from system management functionality."
     satisfiedBy: [sc-2]
   - id: SC.L2-3.13.4
-    name: Shared Resource Control
+    name: "Prevent unauthorized and unintended information transfer via shared system resources."
     satisfiedBy: [sc-4]
   - id: SC.L2-3.13.5
-    name: Public-Access System Separation
+    name: "Implement subnetworks for publicly accessible system components that are physically or logically separated from internal networks."
     satisfiedBy: [sc-7]
   - id: SC.L2-3.13.6
-    name: Network Communication by Exception
+    name: "Deny network communications traffic by default and allow network communications traffic by exception (i.e., deny all, permit by exception)."
     satisfiedBy: [sc-7.5]
   - id: SC.L2-3.13.7
-    name: Split Tunneling
+    name: "Prevent remote devices from simultaneously establishing non-remote connections with organizational systems and communicating via some other connection to resources in external networks (i.e., split tunneling)."
     satisfiedBy: [sc-7.7]
   - id: SC.L2-3.13.8
-    name: Data in Transit
+    name: "Implement cryptographic mechanisms to prevent unauthorized disclosure of CUI during transmission unless otherwise protected by alternative physical safeguards."
     satisfiedBy: [sc-8, sc-13, sc-8.1]
   - id: SC.L2-3.13.9
-    name: Connections Termination
+    name: "Terminate network connections associated with communications sessions at the end of the sessions or after a defined period of inactivity."
     satisfiedBy: [sc-10]
   - id: SC.L2-3.13.10
-    name: Key Management
+    name: "Establish and manage cryptographic keys for cryptography employed in organizational systems."
     satisfiedBy: [sc-12]
   - id: SC.L2-3.13.11
-    name: CUI Encryption
+    name: "Employ FIPS-validated cryptography when used to protect the confidentiality of CUI."
     satisfiedBy: [sc-13]
   - id: SC.L2-3.13.12
-    name: Collaborative Device Control
+    name: "Prohibit remote activation of collaborative computing devices and provide indication of devices in use to users present at the device."
     satisfiedBy: [sc-15]
   - id: SC.L2-3.13.13
-    name: Mobile Code
+    name: "Control and monitor the use of mobile code."
     satisfiedBy: [sc-18]
   - id: SC.L2-3.13.14
-    name: Voice over Internet Protocol
+    name: "Control and monitor the use of Voice over Internet Protocol (VoIP) technologies."
     satisfiedBy: [sc-19]
   - id: SC.L2-3.13.15
-    name: Communications Authenticity
+    name: "Protect the authenticity of communications sessions."
     satisfiedBy: [sc-23]
   - id: SC.L2-3.13.16
-    name: Data at Rest
+    name: "Protect the confidentiality of CUI at rest."
     satisfiedBy: [sc-28, sc-28.1]
 - key: si
-  name: SI — System and Information Integrity
+  name: Level 2 · SI — System and Information Integrity
   requirements:
   - id: SI.L2-3.14.1
-    name: Flaw Remediation
+    name: "Identify, report, and correct system flaws in a timely manner."
     satisfiedBy: [si-2]
   - id: SI.L2-3.14.2
-    name: Malicious Code Protection
+    name: "Provide protection from malicious code at designated locations within organizational systems."
     satisfiedBy: [si-3]
   - id: SI.L2-3.14.3
-    name: 'Security Alerts & Advisories'
+    name: "Monitor system security alerts and advisories and take action in response."
     satisfiedBy: [si-5]
   - id: SI.L2-3.14.4
-    name: Update Malicious Code Protection
+    name: "Update malicious code protection mechanisms when new releases are available."
     satisfiedBy: [si-3]
   - id: SI.L2-3.14.5
-    name: 'System & File Scanning'
+    name: "Perform periodic scans of organizational systems and real-time scans of files from external sources as files are downloaded, opened, or executed."
     satisfiedBy: [si-3]
   - id: SI.L2-3.14.6
-    name: Monitor Communications for Attacks
+    name: "Monitor organizational systems, including inbound and outbound communications traffic, to detect attacks and indicators of potential attacks."
     satisfiedBy: [si-4, sc-7]
   - id: SI.L2-3.14.7
-    name: Identify Unauthorized Use
+    name: "Identify unauthorized use of organizational systems."
     satisfiedBy: [si-4, sc-7]
 - key: level-3
   name: Level 3 — Enhanced requirements (NIST SP 800-172)
   requirements:
   - id: AC.L3-3.1.2e
-    name: Organizationally Controlled Assets
+    name: "Restrict access to systems and system components to only those information resources that are owned, provisioned, or issued by the organization."
     satisfiedBy: [ac-20]
   - id: AC.L3-3.1.3e
-    name: Secured Information Transfer
+    name: "Employ secure information transfer solutions to control information flows between security domains on connected systems."
     satisfiedBy: [sc-46]
   - id: AT.L3-3.2.1e
-    name: Advanced Threat Awareness
+    name: "Provide awareness training upon initial hire, following a significant cyber event, and at least annually, focused on recognizing and responding to threats from social engineering, advanced persistent threat actors, breaches, and suspicious behaviors; update the training at least annually or when there are significant changes to the threat."
     satisfiedBy: [at-2]
   - id: AT.L3-3.2.2e
-    name: Practical Training Exercises
+    name: "Include practical exercises in awareness training for all users, tailored by roles, to include general users, users with specialized roles, and privileged users, that are aligned with current threat scenarios and provide feedback to individuals involved in the training and their supervisors."
     satisfiedBy: [at-2, at-3]
   - id: CM.L3-3.4.1e
-    name: Authoritative Repository
+    name: "Establish and maintain an authoritative source and repository to provide a trusted source and accountability for approved and implemented system components."
     satisfiedBy: [cm-2, cm-8]
   - id: CM.L3-3.4.2e
-    name: 'Automated Detection & Remediation'
+    name: "Employ automated mechanisms to detect misconfigured or unauthorized system components; after detection, remove the components or place the components in a quarantine or remediation network to facilitate patching, re-configuration, or other mitigations."
     satisfiedBy: [cm-2, cm-8]
   - id: CM.L3-3.4.3e
-    name: Automated Inventory
+    name: "Employ automated discovery and management tools to maintain an up-to-date, complete, accurate, and readily available inventory of system components."
     satisfiedBy: [cm-8]
   - id: IA.L3-3.5.1e
-    name: Bidirectional Authentication
+    name: "Identify and authenticate systems and system components, where possible, before establishing a network connection using bidirectional authentication that is cryptographically based and replay resistant."
     satisfiedBy: [ia-3]
   - id: IA.L3-3.5.3e
-    name: Block Untrusted Assets
+    name: "Employ automated or manual/procedural mechanisms to prohibit system components from connecting to organizational systems unless the components are known, authenticated, in a properly configured state, or in a trust profile."
     satisfiedBy: [ia-3, cm-8]
   - id: IR.L3-3.6.1e
-    name: Security Operations Center
-    satisfiedBy: [ir-4, si-4]
+    name: "Establish and maintain a security operations center capability that operates 24/7, with allowance for remote/on-call staff."
+    satisfiedBy: [ir-8, pm-3]
   - id: IR.L3-3.6.2e
-    name: Cyber Incident Response Team
-    satisfiedBy: [ir-8]
+    name: "Establish and maintain a cyber-incident response team that can be deployed by the organization within 24 hours."
+    satisfiedBy: [ir-8, ir-3]
   - id: PS.L3-3.9.2e
-    name: Adverse Information
+    name: "Ensure that organizational systems are protected if adverse information develops or is obtained about individuals with access to CUI."
     satisfiedBy: [ps-3]
   - id: RA.L3-3.11.1e
-    name: Threat-Informed Risk Assessment
+    name: "Employ threat intelligence, at a minimum from open or commercial sources, and any DoD-provided sources, as part of a risk assessment to guide and inform the development of organizational systems, security architectures, selection of security solutions, monitoring, threat hunting, and response and recovery activities."
     satisfiedBy: [ra-3, pm-16]
   - id: RA.L3-3.11.2e
-    name: Threat Hunting
+    name: "Conduct cyber threat hunting activities on an on-going aperiodic basis or when indications warrant, to search for indicators of compromise in organizational systems and detect, track, and disrupt threats that evade existing controls."
     satisfiedBy: [ra-10]
   - id: RA.L3-3.11.3e
-    name: Advanced Risk Identification
+    name: "Employ advanced automation and analytics capabilities in support of analysts to predict and identify risks to organizations, systems, and system components."
     satisfiedBy: [ra-3]
   - id: RA.L3-3.11.4e
-    name: Security Solution Rationale
+    name: "Document or reference in the system security plan the security solution selected, the rationale for the security solution, and the risk determination."
     satisfiedBy: [pl-2]
   - id: RA.L3-3.11.5e
-    name: Security Solution Effectiveness
+    name: "Assess the effectiveness of security solutions at least annually or upon receipt of relevant cyber threat information, or in response to a relevant cyber incident, to address anticipated risk to organizational systems and the organization based on current and accumulated threat intelligence."
     satisfiedBy: [ca-2]
   - id: RA.L3-3.11.6e
-    name: Supply Chain Risk Response
+    name: "Assess, respond to, and monitor supply chain risks associated with organizational systems and system components."
     satisfiedBy: [sr-3, sr-6]
   - id: RA.L3-3.11.7e
-    name: Supply Chain Risk Plan
+    name: "Develop a plan for managing supply chain risks associated with organizational systems and system components; update the plan at least annually, and upon receipt of relevant cyber threat information, or in response to a relevant cyber incident."
     satisfiedBy: [sr-2]
   - id: CA.L3-3.12.1e
-    name: Penetration Testing
+    name: "Conduct penetration testing at least annually or when significant security changes are made to the system, leveraging automated scanning tools and ad hoc tests using subject matter experts."
     satisfiedBy: [ca-8]
   - id: SC.L3-3.13.4e
-    name: Isolation
+    name: "Employ physical isolation techniques or logical isolation techniques or both in organizational systems and system components."
     satisfiedBy: [sc-32]
   - id: SI.L3-3.14.1e
-    name: Integrity Verification
-    satisfiedBy: [si-7, cm-14]
+    name: "Verify the integrity of security critical and essential software using root of trust mechanisms or cryptographic signatures."
+    satisfiedBy: [cm-14]
   - id: SI.L3-3.14.3e
-    name: Specialized Asset Security
+    name: "Ensure that specialized assets including IoT, IIoT, OT, GFE, Restricted Information Systems, and test equipment are included in the scope of the specified enhanced security requirements or are segregated in purpose-specific networks."
     satisfiedBy: [cm-8, sc-32]
   - id: SI.L3-3.14.6e
-    name: Threat-Guided Intrusion Detection
-    satisfiedBy: [si-4, pm-16]
+    name: "Use threat indicator information and effective mitigations obtained from, at a minimum, open or commercial sources, and any DoD-provided sources, to guide and inform intrusion detection and threat hunting."
+    satisfiedBy: [pm-16, ra-10]

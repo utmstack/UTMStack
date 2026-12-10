@@ -206,7 +206,7 @@ func registerIAMAuth(m *Module) {
 		Name: "iam.auth.change_password", Title: "Change my password",
 	}, Gate{},
 		func(ctx context.Context, actor *authz.Actor, in iamAuthChangePasswordInput) (any, error) {
-			if err := uc.ChangePassword(ctx, actor.UserID, dto.ChangePasswordRequest{
+			if err := uc.ChangePassword(ctx, actor.UserID, actor.SessionID, dto.ChangePasswordRequest{
 				CurrentPassword: in.CurrentPassword, NewPassword: in.NewPassword,
 			}); err != nil {
 				return nil, err

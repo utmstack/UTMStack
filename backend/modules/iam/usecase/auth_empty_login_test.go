@@ -21,6 +21,16 @@ func (f *fakeUserRepo) FindByID(context.Context, uuid.UUID) (*domain.User, error
 func (f *fakeUserRepo) FindByEmail(context.Context, string) (*domain.User, error) {
 	return f.user, nil
 }
+func (f *fakeUserRepo) FindAccountsByEmail(context.Context, string) ([]domain.User, *domain.Identity, error) {
+	if f.user == nil {
+		return nil, nil, nil
+	}
+	return []domain.User{*f.user}, nil, nil
+}
+func (f *fakeUserRepo) FindAccountsByIdentity(context.Context, uuid.UUID) ([]domain.User, error) {
+	return nil, nil
+}
+func (f *fakeUserRepo) RemoveUser(context.Context, uuid.UUID) error { return nil }
 func (f *fakeUserRepo) List(context.Context, connectors.ListUsersFilter) ([]domain.User, int64, error) {
 	return nil, 0, nil
 }

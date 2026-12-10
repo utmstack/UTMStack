@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import type { RemoteEnableSelection } from '../RemoteEnablePanel'
 import { useTranslation, Trans } from 'react-i18next'
 import { registerCollector } from '../registry'
 import { ForwarderGuide } from '../ForwarderGuide'
@@ -10,19 +12,22 @@ const PORT = '514'
 
 function CiscoSwitchGuide({ module: _module }: { module: Integration }) {
   const { t } = useTranslation()
+  const [selection, setSelection] = useState<RemoteEnableSelection>({ proto: 'udp', port: PORT })
+  const host = selection.collector?.ip || 'FORWARDER_HOST'
 
   return (
-    <ForwarderGuide source={t(`${ROOT}.source`)} port={PORT} sourceType="cisco-switch">
+    <ForwarderGuide source={t(`${ROOT}.source`)} port={selection.port} defaultPort={PORT} defaultProto="udp" onSetSelection={setSelection} availableProtos={['udp', 'tcp']} sourceType="cisco-switch">
       <Section title={t(`${ROOT}.step2.title`)} step={2}>
         <p className="mb-2 text-sm text-foreground/90">
           <Trans
             i18nKey={`${ROOT}.step2.body`}
-            values={{ port: PORT }}
+            values={{ port: selection.port }}
             components={{ hl: <strong className="font-semibold text-primary" /> }}
           />
         </p>
-        <CodeBlock lang="config" code={`logging on
-logging host <forwarder-ip>
+        <CodeBlock lang="config" code={`configure terminal
+logging on
+logging host ${host} transport ${selection.proto} port ${selection.port}
 logging trap informational`} />
       </Section>
     </ForwarderGuide>

@@ -72,6 +72,7 @@ export interface Flow {
   nodes: Record<string, FlowNode>
   maxDepth?: number
   active: boolean
+  responseField?: string
   systemOwner: boolean
   lastModifiedDate?: string | null
 }

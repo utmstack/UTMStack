@@ -24,12 +24,16 @@ import { Timeline } from './timeline'
 
 export function UserDrawer({
   user,
+  activeAnomaly,
+  canReadAnomalies,
   canManage,
   onClose,
   onUserChanged,
   t,
 }: {
   user: ADUserWithIdentity
+  activeAnomaly: boolean
+  canReadAnomalies: boolean
   canManage: boolean
   onClose: () => void
   onUserChanged: (u: ADUserWithIdentity) => void
@@ -59,7 +63,7 @@ export function UserDrawer({
         <header className="border-b border-border px-6 py-4">
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 flex-1 items-start gap-3">
-              <AccountAvatar user={user} large />
+              <AccountAvatar user={user} large activeAnomaly={activeAnomaly} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
                   <Server size={11} />
@@ -169,7 +173,7 @@ export function UserDrawer({
           </Section>
 
           <Section title={t('userAuditor.drawer.lifecycle')}>
-            <Timeline user={user} t={t} />
+            <Timeline user={user} canReadAnomalies={canReadAnomalies} t={t} />
           </Section>
         </div>
       </div>

@@ -44,8 +44,9 @@ type MatchRequest struct {
 // overrides dataSource for shell roots. Flow-level Conditions are ignored:
 // a manual trigger means "run this flow now".
 type TriggerFlowRequest struct {
-	Alert json.RawMessage `json:"alert"`
-	Agent string          `json:"agent" binding:"max=150"`
+	ResponseField string          `json:"responseField,omitempty"`
+	Alert         json.RawMessage `json:"alert"`
+	Agent         string          `json:"agent" binding:"max=150"`
 }
 
 // FlowTriggerResponse reports the run id so the caller can follow it.

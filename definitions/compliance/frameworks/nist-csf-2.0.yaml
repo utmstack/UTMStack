@@ -19,10 +19,10 @@ sections:
     name: Internal and external stakeholders and their cybersecurity expectations are understood
     satisfiedBy: [pm-9, pm-18, pm-30]
   - id: GV.OC-03
-    name: Legal, regulatory and contractual cybersecurity requirements, including privacy, are understood and managed
+    name: "Identify and manage cybersecurity obligations in law, regulations and contracts, including privacy and civil liberties"
     satisfiedBy: [pm-1, pm-28, pt-1]
   - id: GV.OC-04
-    name: Critical objectives and services that external stakeholders depend on are understood and communicated
+    name: "Identify and communicate the critical objectives, capabilities and services that external stakeholders expect or depend on"
     satisfiedBy: [pm-11, pm-8, ra-9, cp-2]
   - id: GV.OC-05
     name: Outcomes, capabilities and services the organization depends on are understood and communicated
@@ -190,7 +190,7 @@ sections:
     name: Improvements are identified from operational processes, procedures and activities
     satisfiedBy: [ca-5, pm-4]
   - id: ID.IM-04
-    name: Incident response and other cybersecurity plans are established, communicated, maintained and improved
+    name: "Establish, communicate, maintain and improve incident response and other cybersecurity plans that affect operations"
     satisfiedBy: [ir-8, cp-2, pl-2]
 - key: pr-aa
   name: PR.AA — Identity Management, Authentication, and Access Control (Protect)

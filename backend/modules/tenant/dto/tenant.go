@@ -4,18 +4,18 @@ import (
 	"bytes"
 	"encoding/json"
 
+	"github.com/google/uuid"
+
 	"github.com/utmstack/utmstack/backend/modules/tenant/domain"
 )
 
 type CreateRequest struct {
 	Name       string `json:"name"   binding:"required"`
-	Domain     string `json:"domain" binding:"required"`
 	AdminEmail string `json:"adminEmail" binding:"required,email"`
 }
 
 type UpdateRequest struct {
 	Name   string              `json:"name,omitempty"`
-	Domain string              `json:"domain,omitempty"`
 	Status domain.TenantStatus `json:"status,omitempty"`
 	// Raw, because the cap is a tri-state and a *int only carries two: a JSON
 	// null and an absent field both decode to nil. Read it with AILimit.
@@ -42,18 +42,8 @@ func (r UpdateRequest) AILimit() (limit *int, present bool, err error) {
 
 type Filter struct {
 	Name   string              `form:"name"`
-	Domain string              `form:"domain"`
 	Status domain.TenantStatus `form:"status"`
 	Page   int                 `form:"page"`
 	Size   int                 `form:"size"`
-}
-
-type SupportAccessRequest struct {
-	SupportAccess domain.SupportAccess `json:"supportAccess" binding:"required"`
-}
-
-// SupportAccessResponse is what a tenant may read about itself. Deliberately
-// only the grant: the rest of the row is the platform's business, not theirs.
-type SupportAccessResponse struct {
-	SupportAccess domain.SupportAccess `json:"supportAccess"`
+	ActorID uuid.UUID `form:"-"`
 }

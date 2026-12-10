@@ -25,7 +25,7 @@ export const soarFlowsService = {
   // Returns { data: Flow[], total } — total from X-Total-Count.
   list: (q: FlowListQuery = {}) => api.getPaged<Flow[]>(`${BASE}?${listQuery(q)}`, NO_CACHE),
   get: (relPath: string) => api.get<Flow>(`${BASE}/${encodeURIComponent(relPath)}`, NO_CACHE),
-  trigger: (relPath: string,alert:Alert,agent:string) => api.post<Flow>(`${BASE}/${encodeURIComponent(relPath)}/trigger`, {alert,agent}),
+  trigger: (relPath: string,alert:Alert,agent:string,responseField?:string) => api.post<{ flowRunId: string }>(`${BASE}/${encodeURIComponent(relPath)}/trigger`, {alert,agent,responseField}),
   create: (input: SaveFlowInput) => api.post<Flow>(BASE, input),
   update: (relPath: string, input: SaveFlowInput) =>
     api.put<Flow>(`${BASE}/${encodeURIComponent(relPath)}`, input),

@@ -67,6 +67,12 @@
         "disabled": "Deaktiviert",
         "deleted": "Gelöscht"
     },
+    "anomalies": {
+        "active": "Aktiver Anomaliealarm",
+        "unavailable": "Anomaliealarme konnten nicht geladen werden.",
+        "loading": "Anomaliealarme werden geladen…",
+        "loadMore": "Ältere Anomaliealarme laden"
+    },
     "badge": {
         "service": "Dienst",
         "stale": "inaktiv"

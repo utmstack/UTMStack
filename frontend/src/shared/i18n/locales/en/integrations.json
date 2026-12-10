@@ -47,7 +47,13 @@
         "configureCustom": "Configure custom source",
         "eventsRate": "{{rate}} events/sec · {{count}} in 24h",
         "manageRules": "Rules",
-        "manageFilters": "Filters"
+        "manageFilters": "Filters",
+        "logFilter": {
+            "sender": "Sender address",
+            "senderLabel": "Log sender address",
+            "exporter": "Exporter address",
+            "exporterLabel": "NetFlow exporter address"
+        }
     },
     "setup": {
         "agent": {
@@ -1106,7 +1112,7 @@
                 },
                 "step2": {
                     "title": "Create a Syslog Server Profile",
-                    "body": "In PAN-OS, go to <hl>Device → Server Profiles → Syslog</hl> and add a profile. Set the server address to <hl>{{host}}</hl>, transport <hl>UDP</hl>, port <hl>{{port}}</hl> and format <hl>BSD</hl>."
+                    "body": "In PAN-OS, go to <hl>Device → Server Profiles → Syslog</hl> and add a profile. Set the server address to <hl>{{host}}</hl>, transport <hl>{{transport}}</hl>, port <hl>{{port}}</hl> and format <hl>BSD</hl>."
                 },
                 "step3": {
                     "title": "Forward logs and commit",
@@ -1906,5 +1912,179 @@
             "title": "View file access events in Windows Event Viewer",
             "body": "Open Event Viewer and navigate to Windows Logs → Security. Use Filter Current Log to find events 4656 and 4663. Event 4663 records file access; inspect Account Name to identify the user, Logged to see when it occurred, and Object Name for the full file path."
         }
+    },
+    "windowsChannels": {
+        "title": "Additional Windows event channels",
+        "availability": "This setup requires a Windows agent build with configurable event channels. The feature is planned for v12. On earlier v12 builds, use Windows Event Forwarding to a host whose UTMStack agent reads ForwardedEvents.",
+        "discover": "In an elevated PowerShell session on the role server, list the installed channels. Copy the exact full name of each channel you need. IIS configuration events and IIS web access log files are separate sources.",
+        "enable": "Check the selected channel and enable it in Windows if disabled.",
+        "edit": "Edit the file beside the agent executable. Under the existing channels key, keep your entries and add one installed channel per line. The usual location is",
+        "save": "Save the file. A compatible agent reloads it within a few seconds without restarting. Built-in channels stay subscribed. Analytic and Debug channels cannot be subscribed to. High-volume channels can cause event loss across subscriptions.",
+        "verify": "After saving, wait for a new event. Compare its time, provider and event ID with a wineventlog record for the same host in UTMStack. A new subscription collects future events.",
+        "scope": "Channel selection captures the entire channel. Inspect a received record to see which event details the installed agent preserves."
+    },
+    "level": {
+        "advanced": "Advanced",
+        "basic": "Basic",
+        "advancedTitle": "Advanced integration",
+        "basicTitle": "Basic integration",
+        "advancedBody": "A dedicated filter maps events into the UTMStack data dictionary. Shipped correlation rules can raise alerts when the mapped fields meet their conditions.",
+        "basicBody": "UTMStack stores these logs through {{standard}}. Shared rules can alert on events that contain the fields they require.",
+        "basicBuiltinFilter": "Data storage. A dedicated filter parses these logs and their fields are matched against threat intelligence, but no correlation rules ship for them, so they raise no alerts of their own.",
+        "basicBuiltinRaw": "Data storage. Logs are stored as they arrive, without a parsing filter or correlation rules.",
+        "customBody": "Data storage for your own source. Logs are stored as they arrive; add a parsing filter to split them into fields and correlation rules to raise alerts.",
+        "includes": "Includes: {{items}}",
+        "item": {
+            "filter": "parsing filter",
+            "rules": "correlation rules: {{count}}",
+            "dashboard": "dashboard"
+        },
+        "standard": {
+            "syslog": "syslog (RFC 3164, RFC 5424, CEF and LEEF)",
+            "json": "JSON",
+            "windows": "Windows event log",
+            "linux": "Linux journal",
+            "aws": "AWS CloudWatch Logs",
+            "azure": "Azure Event Hub",
+            "gcp": "Google Cloud Pub/Sub",
+            "netflow": "NetFlow and IPFIX"
+        },
+        "filter": "Integration level",
+        "all": "All levels",
+        "advancedCount": "Advanced ({{count}})",
+        "basicCount": "Basic ({{count}})"
+    },
+    "technology": {
+        "description": {
+            "syslog": "Stores {{name}} logs sent over syslog ({{format}}) and parses them with the syslog standard.",
+            "json-tcp": "Receives {{name}} events as newline-delimited JSON objects.",
+            "netflow": "Stores {{name}} flow records sent as NetFlow or IPFIX.",
+            "windows-agent": "Stores {{name}} events from the Windows event log through the UTMStack agent.",
+            "linux-agent": "Stores {{name}} logs from the Linux journal through the UTMStack agent.",
+            "aws": "Stores {{name}} logs from CloudWatch Logs through the AWS integration.",
+            "azure": "Stores {{name}} logs from an Azure Event Hub through the Azure integration.",
+            "gcp": "Reads {{name}} events from a Google Cloud Pub/Sub subscription.",
+            "application-json": "Send application logs as JSON over HTTPS or collect them with a host agent."
+        },
+        "format": {
+            "cef": "CEF",
+            "leef": "LEEF",
+            "rfc5424": "RFC 5424",
+            "rfc3164": "RFC 3164 (BSD)",
+            "json": "JSON, one object per line",
+            "windows-event": "Windows event",
+            "journald": "journald",
+            "cloudwatch": "CloudWatch Logs",
+            "event-hub": "Event Hub",
+            "pubsub": "Pub/Sub",
+            "netflow": "NetFlow / IPFIX",
+            "syslog": "Syslog (product-specific message)"
+        },
+        "guide": {
+            "docs": "Source documentation",
+            "result": {
+                "title": "What UTMStack does with these logs",
+                "body": "{{name}} logs are stored under the data type {{dataType}} and parsed as {{format}}.",
+                "filter": {
+                    "sender": "Several products can share this channel. Type the address of the machine that sends to the Collector in the sender box above and select View logs. That is the product itself, or the host that runs its connector or log shipper; logs from everything that host forwards appear together.",
+                    "exporter": "To see only this device's flows, type its address in the exporter box above and select View logs."
+                },
+                "basic": "Search the stored events in Log Explorer. Threat intelligence and correlation rules can match fields recognized by the ingestion pipeline. Inspect a sample event to see which fields are available."
+            },
+            "target": {
+                "host": "Destination",
+                "port": "Port",
+                "protocol": "Protocol",
+                "format": "Format"
+            },
+            "product": {
+                "title": "Configure {{name}}",
+                "syslog": "Point {{name}} at the Collector selected above:",
+                "json-tcp": "Send {{name}} logs to the Collector selected above as JSON, one object per line:",
+                "netflow": "Export flows from {{name}} to the Collector selected above:",
+                "bridge": "Point the connector that reads {{name}} at the Collector selected above:",
+                "match": "Use the same port and protocol on the sender and the Collector. Substitute your port wherever the examples show the default.",
+                "incompatible": "This Collector is using {{protocol}}. Select a Collector with a {{required}} listener for this recipe."
+            },
+            "shared": {
+                "syslog": "Reuse an existing syslog listener if the port and protocol match. Disabling a shared listener interrupts every sender using it.",
+                "json": "Reuse an existing JSON listener if the port and protocol match. Disabling a shared listener interrupts every sender using it.",
+                "udpOnly": "This configuration uses UDP. Enable a UDP listener on the selected Collector.",
+                "tlsOnly": "This configuration uses TLS. Load a certificate and its key on the Forwarder and configure the sender to trust that certificate."
+            },
+            "agent": {
+                "title": "Install the UTMStack agent on the {{name}} host",
+                "windows": "Install the UTMStack Windows agent on the host that records the events. Check the Windows event channel named in the {{name}} instructions below.",
+                "linux": "{{name}} writes to the systemd journal, which the UTMStack Linux agent already reads. Install the agent on each server that runs it.",
+                "install": {
+                    "windows": "Windows agent installation",
+                    "linux": "Linux agent installation"
+                },
+                "channel": "Event log channel:"
+            },
+            "cloud": {
+                "aws": {
+                    "sendTitle": "Send {{name}} logs to CloudWatch Logs",
+                    "connectTitle": "Connect UTMStack to the log group",
+                    "connectBody": "The AWS CloudWatch integration reads the log group. Add a configuration for it there, with the region and the log group name where {{name}} writes.",
+                    "open": "Open the AWS CloudWatch integration"
+                },
+                "azure": {
+                    "sendTitle": "Send {{name}} logs to an Event Hub",
+                    "connectTitle": "Connect UTMStack to the Event Hub",
+                    "connectBody": "The Azure integration reads the Event Hub. Add a configuration for it there, with the Event Hub connection string, the consumer group and the storage container that keeps the reading position.",
+                    "open": "Open the Azure integration"
+                },
+                "gcp": {
+                    "sendTitle": "Send {{name}} logs to Pub/Sub",
+                    "connectTitle": "Connect UTMStack to the subscription",
+                    "connectBody": "The Google Cloud integration reads a Pub/Sub subscription. Add a configuration for it there, with the project and the subscription that receives the {{name}} logs.",
+                    "open": "Open the Google Cloud integration"
+                },
+                "result": "{{name}} logs are stored under the data type {{dataType}} together with the other logs from that cloud."
+            },
+            "intro": {
+                "title": "How it works",
+                "body": "Configure {{source}} to send its events to a reachable UTMStack Collector. The Collector forwards them to UTMStack for storage and search.",
+                "target": "storage and search",
+                "bodyBridge": "Use {{bridge}} to receive events from {{source}} and forward them to the UTMStack Collector. Configure the connector and the Collector as described below."
+            },
+            "bridge": {
+                "label": "Connector:",
+                "vendor": "Published by {{vendor}}. It reads the {{vendor}} logs and passes them on as the steps below describe.",
+                "community": "Open-source project maintained by its community, not by {{vendor}} or UTMStack. Review it before you run it.",
+                "generic": "General log shipper, not made for {{vendor}}. It reads the logs and passes them on as the steps below describe."
+            },
+            "extraChannels": {
+                "title": "Add the channel to the Windows agent",
+                "body": "Open windows-event-channels.yml beside the agent executable. Keep a single channels key and add the listed names to its existing list. Use the identifiers returned by wevtutil el on this host.",
+                "reload": "Save the file. The agent picks up the change within seconds, with no restart, and collects new events from then on.",
+                "enable": "In an elevated PowerShell session, check and enable each applicable channel.",
+                "noisy": "This channel can be busy. A very busy channel can fill the agent’s buffer and lose events from every channel, Security included, so watch the volume after you add it."
+            },
+            "original": "Original instructions in English"
+        }
+    },
+    "ai": {
+        "setup": "Set up with AI",
+        "client": "Coding agent",
+        "paste": "Open {{client}} in the project you want to configure and paste these instructions.",
+        "connect": "Connect to UTMStack MCP",
+        "endpoint": "Use this instance’s built-in Streamable HTTP endpoint.",
+        "check": "Check server with my session",
+        "checking": "Checking…",
+        "ready": "The MCP server is available to your signed-in session.",
+        "unavailable": "Could not reach the MCP server. Check your session and ask your administrator whether MCP_ENABLED is on.",
+        "auth": "Authentication",
+        "key": "API key",
+        "token": "Access token",
+        "keys": "Manage API keys",
+        "setKey": "Set {{variable}} to your UTMStack API key in the environment that starts your client.",
+        "setToken": "Set {{variable}} to a valid UTMStack access token in the environment that starts your client. Renew it when it expires.",
+        "merge": "Merge this entry into {{file}}, preserving your existing servers.",
+        "verify": "Restart {{client}} and ask it to list resources on the utmstack server. Select a guide under mcp://utmstack/guides/.",
+        "asaTcp": "With TCP logging, an unreachable syslog server can cause ASA to block new connections. Review your availability policy before enabling it.",
+        "signInHelp": "Use the access_token from your UTMStack sign-in. For password sign-in, POST login and password to /api/v1/auth/login. If tfa_required is true, POST pre_auth_token and code to /api/v1/auth/tfa/verify-code.",
+        "howToken": "How to obtain an access token"
     }
 }

@@ -1,11 +1,6 @@
-# UTMStack system SOAR flow — migrated from the v11 response-action template catalogue.
-#
-# Inert until completed: the condition below matches no alert, and the platform
-# matches no agent, so nothing runs. Both are placeholders on purpose — a command
-# carries no trigger, and deciding when to run this one is not a format conversion.
-# Derived from the command, for whoever completes it: platform=linux
+# UTMStack system SOAR flow
 - name: 'Linux: Disable target.user'
-  description: Disable target.user
+  description: Disable the local account from alert.target.user on the selected endpoint.
   conditions:
   - operator: IS
     field: name
@@ -16,6 +11,6 @@
     step_0:
         kind: executor
         executor: shell
-        command: usermod -s /sbin/nologin $(alert.target.user)
+        command: usermod --lock --expiredate 1 -- $(alert.target.user)
         shell: sh
         platform: linux

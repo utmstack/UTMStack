@@ -8,9 +8,19 @@
     "loading": "Loading integration status…",
     "failed": "Could not load the ThreatWinds integration status.",
     "retry": "Retry",
+    "allowlist": "Feeds allowlist",
+    "allowlistHint": "IPs, CIDRs, domains and wildcards kept out of the ThreatWinds feed matcher. Comma separated.",
+    "allowlistTitle": "Allowlist (IPs, CIDRs, Domains)",
+    "allowlistSubtitle": "Supports single IPs (IPv4/IPv6), CIDR ranges, exact domains, or wildcards (*.example.com). Private and loopback IPs are already excluded from Threat Intelligence alerts automatically.",
+    "allowlistPlaceholder": "8.8.8.8, 192.168.0.0/16, 2001:db8::1, example.com, *.example.com",
+    "allowlistInvalidEntry": "Invalid entry: {{entry}}",
+    "save": "Save",
+    "saving": "Saving…",
     "toast": {
         "enabled": "Contribution enabled",
         "disabled": "Contribution disabled",
-        "failed": "Could not update the contribution setting"
+        "failed": "Could not update the contribution setting",
+        "allowlistSaved": "Allowlist saved",
+        "allowlistFailed": "Could not save the allowlist"
     }
 }

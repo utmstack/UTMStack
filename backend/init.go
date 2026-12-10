@@ -46,11 +46,11 @@ func initDatabase(cfg *config) *gorm.DB {
 	up := upgrade.Config{
 		AgentmanagerDSN: agentmanagerDSN,
 		IntegrationsDir: cfg.integrationsDir,
-		TenantDomain:    cfg.tenantDomain,
 		RulesDir:        cfg.rulesDir,
 		EngineDir:       cfg.engineDir,
 		FiltersDir:      cfg.filtersDir,
 		VersionOldFile:  cfg.versionOldFile,
+		EncryptionKey:   cfg.encryptionKey,
 	}
 	if err := database.MigrateDatabase(db, "file://migrations/pre", "file://migrations/post", up); err != nil {
 		_ = catcher.Error("failed to migrate database", err, nil)

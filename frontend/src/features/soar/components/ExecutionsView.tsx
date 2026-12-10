@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -70,8 +71,10 @@ const STATUS_META: Record<
 export function ExecutionsView() {
   const { t } = useTranslation();
   const df = useDateFormat();
-  const [search, setSearch] = useState("");
-  const [debounced, setDebounced] = useState("");
+  const location = useLocation();
+  const initialAlertId = typeof location.state?.alertId === "string" ? location.state.alertId : "";
+  const [search, setSearch] = useState(initialAlertId);
+  const [debounced, setDebounced] = useState(initialAlertId);
   const [status, setStatus] = useState<ExecutionStatus | "all">("all");
   const [origin, setOrigin] = useState<ExecutionOrigin | "all">("all");
   const [agent, setAgent] = useState<string>("");

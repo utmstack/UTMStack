@@ -6,10 +6,9 @@
 # Not a regulator's text. All wording is UTMStack's own; public references (FFIEC, Basel, SWIFT CSP ids only) are in banking-audit.notes.json.
 key: banking-audit
 name: Banking Security Audit
-description: Security-log audit checklist for banks and other financial institutions. It covers what an internal
-  or external auditor checks about log collection and retention, monitoring, real-time alerting, incident evidence,
-  log protection and governance.
-source: 'UTMStack checklist built from the v11 Banking Audit list; not a regulator''s text. Informed by FFIEC, Basel and SWIFT CSP expectations (cited by id only).'
+description: >-
+  UTMStack’s internal audit checklist for financial institutions covers log retention, monitoring, alerting, incident evidence and oversight. Use it to prepare and document an institution-specific review.
+source: "UTMStack Banking Audit checklist. Background references include the FFIEC Information Security booklet, Basel operational resilience principles and SWIFT CSP."
 sections:
 - key: log-collection
   name: Log collection and retention

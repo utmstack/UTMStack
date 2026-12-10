@@ -214,7 +214,7 @@ export function RemoteEnablePanel({
 
     const data = currentConfig.data
 
-    if (data.configured) {
+    if (data.configured && (data.enabled || !data.proto || availableProtos.includes(data.proto as Proto))) {
       const nextProto = (data.proto as Proto) || initialProto
       setProto(nextProto)
       setPort(data.port || defaultPortFor(dataType, nextProto) || defaultPort)
@@ -359,6 +359,7 @@ export function RemoteEnablePanel({
                 disabled={availableProtos.length <= 1 || isConfigLocked}
                 className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground disabled:opacity-70"
               >
+                {!availableProtos.includes(proto) && <option value={proto} disabled>{proto.toUpperCase()}</option>}
                 {availableProtos.map((p) => (
                   <option key={p} value={p}>
                     {p.toUpperCase()}

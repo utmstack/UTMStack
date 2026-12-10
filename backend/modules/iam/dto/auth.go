@@ -35,9 +35,10 @@ type LogoutRequest struct {
 }
 
 type UpdateMeRequest struct {
-	Email   string `json:"email,omitempty" binding:"omitempty,email"`
-	Name    string `json:"name,omitempty"`
-	LangKey string `json:"lang_key,omitempty"`
+	Email               string `json:"email,omitempty" binding:"omitempty,email"`
+	Name                string `json:"name,omitempty"`
+	LangKey             string `json:"lang_key,omitempty"`
+	OnboardingDismissed *bool  `json:"onboarding_dismissed,omitempty"`
 }
 
 type SessionResponse struct {
@@ -50,14 +51,15 @@ type SessionResponse struct {
 }
 
 type UserResponse struct {
-	ID         uuid.UUID         `json:"id"`
-	Email      string            `json:"email"`
-	Name       string            `json:"name,omitempty"`
-	Status     domain.UserStatus `json:"status"`
-	LangKey    string            `json:"lang_key,omitempty"`
-	ImageURL   string            `json:"image_url,omitempty"`
-	Federated  bool              `json:"federated"`
-	TfaEnabled bool              `json:"tfa_enabled"`
+	ID                  uuid.UUID         `json:"id"`
+	Email               string            `json:"email"`
+	Name                string            `json:"name,omitempty"`
+	Status              domain.UserStatus `json:"status"`
+	LangKey             string            `json:"lang_key,omitempty"`
+	ImageURL            string            `json:"image_url,omitempty"`
+	Federated           bool              `json:"federated"`
+	TfaEnabled          bool              `json:"tfa_enabled"`
+	OnboardingDismissed bool              `json:"onboarding_dismissed"`
 }
 
 type TokenPair struct {
@@ -68,10 +70,27 @@ type TokenPair struct {
 	RefreshExpiresAt time.Time `json:"refresh_expires_at"`
 }
 
+// TenantMembership is one tenant the signed-in person can work in.
+type TenantMembership struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	Name     string    `json:"name"`
+	// Roles the person holds in that tenant; empty for a tenant they only reach as the platform.
+	Roles   []string `json:"roles,omitempty"`
+	Current bool     `json:"current"`
+	// Access is "member" when the person has an account in the tenant (switch to it with a token of its
+	// own), or "platform" when they reach it as the instance operator (send X-Tenant-Id instead).
+	Access string `json:"access"`
+}
+
+type SwitchTenantRequest struct {
+	TenantID uuid.UUID `json:"tenant_id" binding:"required"`
+}
+
 type LoginResponse struct {
 	TokenPair
-	User        UserResponse `json:"user"`
-	TfaRequired bool         `json:"tfa_required,omitempty"`
+	User        UserResponse       `json:"user"`
+	Tenants     []TenantMembership `json:"tenants,omitempty"`
+	TfaRequired bool               `json:"tfa_required,omitempty"`
 	// Which factor the user must produce, so the screen can say "check your
 	// mail" or "open your authenticator" instead of guessing.
 	TfaType      domain.TfaFactorType `json:"tfa_type,omitempty"`
@@ -80,13 +99,14 @@ type LoginResponse struct {
 
 func ToUserResponse(u domain.User, tfaEnabled bool) UserResponse {
 	return UserResponse{
-		ID:         u.ID,
-		Email:      u.Email,
-		Name:       u.Name,
-		Status:     u.Status,
-		LangKey:    u.LangKey,
-		ImageURL:   u.ImageURL,
-		Federated:  u.IdentityProviderID != nil,
-		TfaEnabled: tfaEnabled,
+		ID:                  u.ID,
+		Email:               u.Email,
+		Name:                u.Name,
+		Status:              u.Status,
+		LangKey:             u.LangKey,
+		ImageURL:            u.ImageURL,
+		Federated:           u.IdentityProviderID != nil,
+		TfaEnabled:          tfaEnabled,
+		OnboardingDismissed: u.OnboardingDismissed,
 	}
 }

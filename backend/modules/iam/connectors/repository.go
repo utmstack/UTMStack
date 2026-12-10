@@ -19,6 +19,8 @@ type ListUsersFilter struct {
 type UserRepository interface {
 	FindByID(ctx context.Context, id uuid.UUID) (*domain.User, error)
 	FindByEmail(ctx context.Context, email string) (*domain.User, error)
+	FindAccountsByIdentity(ctx context.Context, identityID uuid.UUID) ([]domain.User, error)
+	FindAccountsByEmail(ctx context.Context, email string) ([]domain.User, *domain.Identity, error)
 	List(ctx context.Context, f ListUsersFilter) (users []domain.User, total int64, err error)
 	Create(ctx context.Context, u *domain.User) error
 	Update(ctx context.Context, u *domain.User) error

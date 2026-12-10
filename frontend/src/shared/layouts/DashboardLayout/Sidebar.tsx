@@ -20,7 +20,6 @@ import {
   KeySquare,
   Languages,
   LayoutDashboard,
-  LifeBuoy,
   Mail,
   Palette,
   PanelLeftClose,
@@ -121,6 +120,7 @@ const sections: Section[] = [
           { to: '/soar/interactive-console', label: 'nav.interactiveConsole', icon: Terminal },
         ],
       },
+      ...(!IS_FEDERATION ? [{ to: '/mcp', label: 'nav.mcp', icon: Plug }] : []),
       { to: '/log-explorer', label: 'nav.logExplorer', icon: ScrollText },
       { to: '/user-auditor', label: 'nav.userAuditor', icon: UserCheck },
       {
@@ -176,16 +176,15 @@ const settingsItems: {
     icon: HardDriveDownload,
     platformOnly: true,
   },
-  { to: '/settings/branding', label: 'settings.branding', icon: Palette },
+  { to: '/settings/branding', label: 'settings.branding', icon: Palette, platformOnly: true },
   ...(!IS_FEDERATION
     ? [{ to: '/settings/api-keys', label: 'settings.apiKeys', icon: KeySquare }]
     : []),
-  { to: '/settings/identity-providers', label: 'settings.identityProviders', icon: ShieldCheck },
   {
-    to: '/settings/support-access',
-    label: 'settings.supportAccess',
-    icon: LifeBuoy,
-    tenantOnly: true,
+    to: '/settings/identity-providers',
+    label: 'settings.identityProviders',
+    icon: ShieldCheck,
+    platformOnly: true,
   },
   { to: '/settings/email', label: 'settings.email', icon: Mail },
   {
@@ -526,6 +525,12 @@ function SettingsSidebar({
   const items = settingsItems.filter((item) => {
     if (item.to === '/settings/data-retention')
       return storageEnabled && isPlatformAdmin && supportTenant === null
+    if (item.to === '/settings/branding')
+      return (
+        isPlatformAdmin &&
+        supportTenant === null &&
+        (license?.edition === 'enterprise' || license?.mssp === true)
+      )
     if (item.platformOnly) return isPlatformAdmin && supportTenant === null
     if (item.tenantOnly) return isAdmin && !isPlatformAdmin && license?.mssp === true
     if (item.to === '/settings/data-retention') return storageEnabled

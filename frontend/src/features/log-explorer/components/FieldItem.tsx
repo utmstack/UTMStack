@@ -35,15 +35,11 @@ function FieldItemImpl({
   const [top, setTop] = useState<TopValues | null>(null)
   const [loading, setLoading] = useState(false)
 
-  // Aggregations need the keyword sub-field for text types.
-  const aggField =
-    field.type === 'text' && !field.name.endsWith('.keyword') ? `${field.name}.keyword` : field.name
-
   useEffect(() => {
     if (!open || !pattern || top) return
     setLoading(true)
     svc
-      .topValues(dataset, pattern, aggField, filters, 5)
+      .topValues(dataset, pattern, field.name, filters, 5)
       .then(setTop)
       .catch(() => setTop({ total: 0, top: [] }))
       .finally(() => setLoading(false))

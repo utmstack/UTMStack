@@ -13,7 +13,7 @@ const (
 	MinBufferSize         = 480
 	RecommendedBufferSize = 2048
 	MaxBufferSize         = 8192
-	UDPBufferSize         = 2048
+	UDPBufferSize         = 65535
 )
 
 // FramingMethod represents the syslog message framing method.
@@ -75,10 +75,15 @@ func readOctetCountingFrame(reader *bufio.Reader) (string, error) {
 }
 
 // readNewlineFrame reads a syslog message using newline-delimited framing.
+// A final frame without a trailing newline (clean close) still returns the
+// data, not an error, so the last message is not dropped.
 func readNewlineFrame(reader *bufio.Reader) (string, error) {
 	message, err := reader.ReadString('\n')
 	if err != nil {
-		return "", fmt.Errorf("failed to read newline-delimited message: %w", err)
+		if err == io.EOF && message != "" {
+			return message, nil
+		}
+		return "", err
 	}
 	return message, nil
 }

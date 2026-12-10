@@ -2,6 +2,7 @@ package database
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -86,6 +87,67 @@ func TestDeleteOldestBatchBoundsRowCount(t *testing.T) {
 	}
 	if newestStillThere != 1 {
 		t.Fatalf("the newest row did not survive a batch delete meant to evict oldest-first")
+	}
+}
+
+// DeleteOld must gate its hard-cap eviction on live logical bytes, not physical
+// file size. A DELETE leaves the freed pages in SQLite's freelist, so the file
+// stays large until reused; measuring the file makes the old loop believe the
+// DB is over the hard cap and wipe undelivered (processed = false) rows even
+// though the live data is tiny.
+func TestDeleteOldKeepsUnprocessedWhenOnlyTheFileIsInflated(t *testing.T) {
+	db := newTestDatabase(t)
+
+	// 80 rows x ~100KB so the physical file settles around 8MB (>= 6MB in whole
+	// megabytes, which is what the old GetDatabaseSizeInMB gates on).
+	big := make([]byte, 100*1024)
+	for i := 0; i < 80; i++ {
+		row := models.Log{ID: fmt.Sprintf("big-%03d", i), DataSource: "src", Type: "t",
+			Log: string(big), CreatedAt: time.Now().Add(time.Duration(i) * time.Second), Processed: true}
+		if err := db.db.Create(&row).Error; err != nil {
+			t.Fatalf("seed %d: %v", i, err)
+		}
+	}
+
+	// Delete all of them: pages go to the freelist, file size unchanged. Live
+	// data is now just the schema rows, so Phase 1 (retention) stays idle.
+	res := db.db.Where("id IN (SELECT id FROM logs ORDER BY created_at ASC LIMIT 80)").Delete(&models.Log{})
+	if res.Error != nil {
+		t.Fatalf("delete 80: %v", res.Error)
+	}
+
+	// Two undelivered rows added afterwards (live data is tiny, file is inflated freelist).
+	for i := 0; i < 2; i++ {
+		row := models.Log{ID: fmt.Sprintf("keep-%d", i), DataSource: "src", Type: "t",
+			Log: string(big), CreatedAt: time.Now().Add(time.Duration(i) * time.Second), Processed: false}
+		if err := db.db.Create(&row).Error; err != nil {
+			t.Fatalf("keep seed: %v", err)
+		}
+	}
+
+	// retention=1MB -> hardCap=5MB. Live data (2 rows) is under 1MB and the
+	// file is ~8MB only because of the freelist, so no row may be dropped.
+	fi, err := os.Stat(config.LogsDBFile)
+	if err != nil {
+		t.Fatalf("stat: %v", err)
+	}
+	if fi.Size() < 6*1024*1024 {
+		t.Fatalf("test setup wrong: physical file is only %d bytes, need it >= 6MB so the old whole-MB gate (file > 5x retention) fires", fi.Size())
+	}
+
+	processedDeleted, unprocessedDeleted, err := db.DeleteOld(&models.Log{}, 1)
+	if err != nil {
+		t.Fatalf("DeleteOld: %v", err)
+	}
+	if processedDeleted != 0 || unprocessedDeleted != 0 {
+		t.Fatalf("DeleteOld dropped %d processed / %d unprocessed rows although live data is under the retention", processedDeleted, unprocessedDeleted)
+	}
+	var unprocessed int64
+	if err := db.db.Model(&models.Log{}).Where("processed = ?", false).Count(&unprocessed).Error; err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if unprocessed != 2 {
+		t.Fatalf("unprocessed rows = %d, want 2 (both must survive)", unprocessed)
 	}
 }
 

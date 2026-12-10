@@ -49,8 +49,7 @@ func main() {
 	adminEmail := env.String("UTMSTACK_ADMIN_EMAIL", "admin", false)
 	created, err := modules.tenant.GetBootstrapUsecase().EnsureDefaultTenant(
 		appCtx, adminEmail,
-		env.String("UTMSTACK_ADMIN_PASSWORD", "", false),
-		env.String("UTMSTACK_DEFAULT_DOMAIN", "", false))
+		env.String("UTMSTACK_ADMIN_PASSWORD", "", false))
 	if err != nil {
 		_ = catcher.Error("failed to create the default tenant", err, nil)
 		panic(err)

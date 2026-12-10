@@ -1,4 +1,5 @@
 import { defineConfig,loadEnv } from 'vite'
+import { liveOpsRules } from './build/liveops-rules.mjs'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
@@ -39,7 +40,7 @@ return {
   define: {
     'process.env.NODE_ENV': JSON.stringify(mode),
   },
-  plugins: [react(), tailwindcss()],
+  plugins: [liveOpsRules(), react(), tailwindcss()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

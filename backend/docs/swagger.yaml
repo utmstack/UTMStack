@@ -1,5 +1,32 @@
 basePath: /api/v1
 definitions:
+  common_models.BulkFailure:
+    properties:
+      error:
+        type: string
+      tenantId:
+        type: string
+    type: object
+  common_models.BulkResult:
+    properties:
+      failed:
+        items:
+          $ref: '#/definitions/common_models.BulkFailure'
+        type: array
+      succeeded:
+        items:
+          type: string
+        type: array
+    type: object
+  common_models.BulkTenantSelector:
+    properties:
+      allTenants:
+        type: boolean
+      tenantIds:
+        items:
+          type: string
+        type: array
+    type: object
   common_models.FilterOperator:
     enum:
     - IS
@@ -115,13 +142,6 @@ definitions:
     type: string
     x-enum-varnames:
     - AggCount
-  domain.AlertEvent:
-    properties:
-      id:
-        type: string
-      timestamp:
-        type: string
-    type: object
   domain.AlertHistory:
     properties:
       action:
@@ -174,8 +194,7 @@ definitions:
   domain.Check:
     properties:
       dataType:
-        description: wineventlog, o365, aws… empty means every type in
-          the dataset
+        description: wineventlog, o365, aws… empty means every type in the dataset
         type: string
       dataset:
         $ref: '#/definitions/github_com_utmstack_utmstack_backend_modules_compliance_domain.Dataset'
@@ -205,6 +224,11 @@ definitions:
     x-enum-comments:
       CheckError: the check could not run, which is not the same as failing it
       CheckNotApplicable: the tenant receives no data of this type
+    x-enum-descriptions:
+    - ""
+    - ""
+    - the tenant receives no data of this type
+    - the check could not run, which is not the same as failing it
     x-enum-varnames:
     - CheckPassed
     - CheckFailed
@@ -218,6 +242,9 @@ definitions:
     x-enum-comments:
       RuleMinHitsRequired: pass if count >= ruleValue
       RuleThresholdMax: pass if count <= ruleValue; 0 means "none allowed"
+    x-enum-descriptions:
+    - pass if count >= ruleValue
+    - pass if count <= ruleValue; 0 means "none allowed"
     x-enum-varnames:
     - RuleMinHitsRequired
     - RuleThresholdMax
@@ -247,6 +274,14 @@ definitions:
       StatusNotEvaluated: checks exist but the tenant receives no such data
       StatusOutOfScope: governance control — not provable from logs
       StatusPending: check declared but not yet written
+    x-enum-descriptions:
+    - evaluated and passing
+    - evaluated and failing
+    - passing analysis but weak coverage (or vice-versa)
+    - 'nothing is watching this: no checks and no covering rules'
+    - checks exist but the tenant receives no such data
+    - check declared but not yet written
+    - governance control — not provable from logs
     x-enum-varnames:
     - StatusCompliant
     - StatusNonCompliant
@@ -255,20 +290,6 @@ definitions:
     - StatusNotEvaluated
     - StatusPending
     - StatusOutOfScope
-  domain.Condition:
-    enum:
-    - OnSuccess
-    - OnFailure
-    - Always
-    type: string
-    x-enum-comments:
-      ConditionAlways: ;
-      ConditionOnFailure: '||'
-      ConditionOnSuccess: '&&'
-    x-enum-varnames:
-    - ConditionOnSuccess
-    - ConditionOnFailure
-    - ConditionAlways
   domain.Control:
     properties:
       checks:
@@ -303,6 +324,9 @@ definitions:
       ScopeData: technical — evaluated via checks and/or rule coverage
       ScopeGovernance: policy/process — not provable from logs; out of scope, excluded
         from score
+    x-enum-descriptions:
+    - technical — evaluated via checks and/or rule coverage
+    - policy/process — not provable from logs; out of scope, excluded from score
     x-enum-varnames:
     - ScopeData
     - ScopeGovernance
@@ -314,6 +338,8 @@ definitions:
         type: string
       description:
         type: string
+      dismissedAt:
+        type: string
       id:
         type: string
       modifiedDate:
@@ -323,6 +349,35 @@ definitions:
       systemOwner:
         type: boolean
     type: object
+  domain.DashboardFilter:
+    properties:
+      createdDate:
+        type: string
+      dashboardId:
+        type: string
+      data_set:
+        type: string
+      field:
+        type: string
+      id:
+        type: string
+      label:
+        type: string
+      modifiedDate:
+        type: string
+      place_holder:
+        type: string
+      type:
+        $ref: '#/definitions/domain.DashboardFilterType'
+    type: object
+  domain.DashboardFilterType:
+    enum:
+    - multiple
+    - searchable
+    type: string
+    x-enum-varnames:
+    - DashboardFilterMultiple
+    - DashboardFilterSearchable
   domain.DiskInfo:
     properties:
       name:
@@ -350,14 +405,20 @@ definitions:
     - ExecutionOriginManual
   domain.ExecutionStatus:
     enum:
-    - EXECUTED
+    - WAITING
     - PENDING
+    - EXECUTING
+    - EXECUTED
     - FAILED
+    - DEAD
     type: string
     x-enum-varnames:
-    - ExecutionStatusExecuted
+    - ExecutionStatusWaiting
     - ExecutionStatusPending
+    - ExecutionStatusExecuting
+    - ExecutionStatusExecuted
     - ExecutionStatusFailed
+    - ExecutionStatusDead
   domain.Filter:
     properties:
       field:
@@ -579,16 +640,28 @@ definitions:
       field:
         type: string
     type: object
+  domain.NodeKind:
+    enum:
+    - executor
+    - enrichment
+    type: string
+    x-enum-varnames:
+    - NodeKindExecutor
+    - NodeKindEnrichment
   domain.NonExecutionCause:
     enum:
     - AGENT_OFFLINE
     - AGENT_NOT_FOUND
+    - MAX_DEPTH_EXCEEDED
     - UNKNOWN
+    - DISPATCHER_LOST
     type: string
     x-enum-varnames:
     - NonExecutionCauseAgentOffline
     - NonExecutionCauseAgentNotFound
+    - NonExecutionCauseMaxDepth
     - NonExecutionCauseUnknown
+    - NonExecutionCauseDispatchLost
   domain.NotificationGroup:
     properties:
       count:
@@ -914,21 +987,9 @@ definitions:
       to:
         type: string
     type: object
-  domain.SupportAccess:
-    enum:
-    - NONE
-    - READ
-    - FULL
-    type: string
-    x-enum-varnames:
-    - SupportNone
-    - SupportRead
-    - SupportFull
   domain.Tenant:
     properties:
       createdAt:
-        type: string
-      domain:
         type: string
       id:
         type: string
@@ -938,8 +999,6 @@ definitions:
         type: string
       status:
         $ref: '#/definitions/domain.TenantStatus'
-      supportAccess:
-        $ref: '#/definitions/domain.SupportAccess'
       updatedAt:
         type: string
     type: object
@@ -995,13 +1054,17 @@ definitions:
         type: array
       description:
         type: string
+      echoes:
+        type: integer
       errors:
         items:
           type: string
         type: array
       events:
         items:
-          $ref: '#/definitions/domain.AlertEvent'
+          items:
+            type: integer
+          type: array
         type: array
       groupBy:
         items:
@@ -1095,6 +1158,8 @@ definitions:
         type: integer
       disabled:
         type: integer
+      identities:
+        type: integer
       seen_24h:
         type: integer
       service:
@@ -1102,6 +1167,8 @@ definitions:
       stale:
         type: integer
       total:
+        type: integer
+      unassigned:
         type: integer
     type: object
   dto.APIKeyListResponse:
@@ -1250,6 +1317,11 @@ definitions:
           $ref: '#/definitions/domain.UtmAlert'
         type: array
     type: object
+  dto.AssignIdentityRequest:
+    properties:
+      identityId:
+        type: string
+    type: object
   dto.AssignRequest:
     properties:
       assignedTo:
@@ -1329,6 +1401,197 @@ definitions:
         type: string
       updatedBy:
         type: string
+    type: object
+  dto.BulkActivateCorrelationRuleRequest:
+    properties:
+      active:
+        type: boolean
+      relPath:
+        type: string
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    required:
+    - relPath
+    type: object
+  dto.BulkActivatePipelineRequest:
+    properties:
+      active:
+        type: boolean
+      relPath:
+        type: string
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    required:
+    - relPath
+    type: object
+  dto.BulkCreateControlRequest:
+    properties:
+      control:
+        $ref: '#/definitions/domain.Control'
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    required:
+    - control
+    - selector
+    type: object
+  dto.BulkCreateCorrelationRuleRequest:
+    properties:
+      rule:
+        $ref: '#/definitions/dto.CreateCorrelationRuleRequest'
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    type: object
+  dto.BulkCreateFrameworkRequest:
+    properties:
+      framework:
+        $ref: '#/definitions/domain.Framework'
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    required:
+    - framework
+    - selector
+    type: object
+  dto.BulkCreatePipelineRequest:
+    properties:
+      content:
+        type: string
+      relPath:
+        type: string
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    required:
+    - content
+    - relPath
+    type: object
+  dto.BulkCreateRuleRequest:
+    properties:
+      rule:
+        $ref: '#/definitions/dto.CreateRuleRequest'
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    type: object
+  dto.BulkDeleteControlRequest:
+    properties:
+      controlId:
+        type: string
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    required:
+    - controlId
+    - selector
+    type: object
+  dto.BulkDeleteCorrelationRuleRequest:
+    properties:
+      relPath:
+        type: string
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    required:
+    - relPath
+    type: object
+  dto.BulkDeleteFrameworkRequest:
+    properties:
+      frameworkKey:
+        type: string
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    required:
+    - frameworkKey
+    - selector
+    type: object
+  dto.BulkDeletePipelineRequest:
+    properties:
+      relPath:
+        type: string
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    required:
+    - relPath
+    type: object
+  dto.BulkDeleteRuleRequest:
+    properties:
+      relPath:
+        type: string
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    type: object
+  dto.BulkEnableRuleRequest:
+    properties:
+      enabled:
+        type: boolean
+      relPath:
+        type: string
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    type: object
+  dto.BulkSMTPField:
+    properties:
+      key:
+        type: string
+      value:
+        type: string
+    required:
+    - key
+    type: object
+  dto.BulkSMTPUpdateRequest:
+    properties:
+      fields:
+        items:
+          $ref: '#/definitions/dto.BulkSMTPField'
+        minItems: 1
+        type: array
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    required:
+    - fields
+    type: object
+  dto.BulkUpdateControlRequest:
+    properties:
+      control:
+        $ref: '#/definitions/domain.Control'
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    required:
+    - control
+    - selector
+    type: object
+  dto.BulkUpdateCorrelationRuleRequest:
+    properties:
+      rule:
+        $ref: '#/definitions/dto.UpdateCorrelationRuleRequest'
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    type: object
+  dto.BulkUpdateFrameworkRequest:
+    properties:
+      framework:
+        $ref: '#/definitions/domain.Framework'
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    required:
+    - framework
+    - selector
+    type: object
+  dto.BulkUpdatePipelineRequest:
+    properties:
+      content:
+        type: string
+      relPath:
+        type: string
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
+    required:
+    - content
+    - relPath
+    type: object
+  dto.BulkUpdateRuleRequest:
+    properties:
+      relPath:
+        type: string
+      rule:
+        $ref: '#/definitions/dto.UpdateRuleRequest'
+      selector:
+        $ref: '#/definitions/common_models.BulkTenantSelector'
     type: object
   dto.ChangePasswordRequest:
     properties:
@@ -1420,6 +1683,23 @@ definitions:
       rule:
         $ref: '#/definitions/domain.CheckRule'
     type: object
+  dto.ColdTargetRequest:
+    properties:
+      accessKey:
+        type: string
+      cacheBytes:
+        type: integer
+      container:
+        type: string
+      endpoint:
+        type: string
+      kind:
+        type: string
+      secretKey:
+        type: string
+      useRole:
+        type: boolean
+    type: object
   dto.CollectorResponse:
     properties:
       hostname:
@@ -1430,6 +1710,8 @@ definitions:
         type: string
       lastSeen:
         type: string
+      noRemoteControl:
+        type: boolean
       status:
         type: string
       version:
@@ -1472,6 +1754,15 @@ definitions:
     type: object
   dto.ConfigRequest:
     properties:
+      allowIncidents:
+        description: |-
+          AllowIncidents: the triage agent may create/update incidents when it
+          decides an alert warrants one. Everything else the agent can do
+          (dashboards, compliance, correlation, datasources, SOAR) only matters
+          to the interactive chat, where a person is already driving each
+          conversation, so it needs no separate switch — configuring SOC-AI at
+          all is the signal that it's meant to be used.
+        type: boolean
       apiKey:
         type: string
       authHeaderName:
@@ -1479,11 +1770,8 @@ definitions:
       authType:
         type: string
       autoAnalyze:
+        description: 'AutoAnalyze: triage every new alert automatically.'
         type: boolean
-      capabilities:
-        items:
-          type: string
-        type: array
       customHeaders:
         additionalProperties:
           type: string
@@ -1525,6 +1813,10 @@ definitions:
       evidence:
         description: one-line reason for the table; the detail is in Checks
         type: string
+      evidences:
+        items:
+          type: string
+        type: array
       name:
         type: string
       note:
@@ -1681,6 +1973,11 @@ definitions:
       technique:
         type: string
     type: object
+  dto.CreateIdentityRequest:
+    properties:
+      name:
+        type: string
+    type: object
   dto.CreateIncidentRequest:
     properties:
       alertList:
@@ -1778,55 +2075,48 @@ definitions:
     properties:
       adminEmail:
         type: string
-      domain:
-        type: string
       name:
         type: string
     required:
     - adminEmail
-    - domain
     - name
     type: object
   dto.CreateRuleRequest:
     properties:
       active:
         type: boolean
-      agentPlatform:
-        type: string
-      commands:
-        items:
-          $ref: '#/definitions/dto.FlowCommandVM'
-        minItems: 1
-        type: array
       conditions:
         items:
           $ref: '#/definitions/dto.FilterVM'
         minItems: 1
         type: array
-      defaultAgent:
-        maxLength: 500
-        type: string
       description:
         maxLength: 512
         type: string
-      excludedAgents:
-        items:
-          type: string
-        type: array
       id:
+        type: integer
+      maxDepth:
+        maximum: 1000
+        minimum: 1
         type: integer
       name:
         maxLength: 150
         type: string
-      shell:
-        maxLength: 20
-        type: string
+      nodes:
+        additionalProperties:
+          $ref: '#/definitions/dto.FlowNodeVM'
+        type: object
+      roots:
+        items:
+          type: string
+        minItems: 1
+        type: array
     required:
     - active
-    - agentPlatform
-    - commands
     - conditions
     - name
+    - nodes
+    - roots
     type: object
   dto.CreateScheduleRequest:
     properties:
@@ -1857,6 +2147,8 @@ definitions:
       lang_key:
         type: string
       name:
+        type: string
+      password:
         type: string
       role_names:
         items:
@@ -1917,6 +2209,10 @@ definitions:
     type: object
   dto.EditControlRequest:
     properties:
+      evidences:
+        items:
+          type: string
+        type: array
       note:
         maxLength: 4000
         type: string
@@ -1924,6 +2220,11 @@ definitions:
         $ref: '#/definitions/domain.ComplianceStatus'
     required:
     - note
+    type: object
+  dto.EmptyLoginResponse:
+    properties:
+      token:
+        type: string
     type: object
   dto.ExecutionResponse:
     properties:
@@ -1933,9 +2234,21 @@ definitions:
         type: string
       command:
         type: string
+      depth:
+        type: integer
+      executor:
+        type: string
       finishedAt:
         type: string
+      flowRunId:
+        type: string
       id:
+        type: string
+      kind:
+        $ref: '#/definitions/domain.NodeKind'
+      nodeId:
+        description: DAG node tracking — populated for flow executions, empty for
+          manual.
         type: string
       nonExecutionCause:
         $ref: '#/definitions/domain.NonExecutionCause'
@@ -1961,26 +2274,34 @@ definitions:
           type: string
         type: array
     type: object
-  dto.FeedsCredentialsRequest:
+  dto.FeedsAllowlistRequest:
     properties:
-      apiKey:
+      value:
         type: string
-      apiSecret:
-        type: string
-    required:
-    - apiKey
-    - apiSecret
+    type: object
+  dto.FeedsAllowlistResponse:
+    properties:
+      allowlist:
+        items:
+          type: string
+        type: array
     type: object
   dto.FeedsStatus:
     properties:
-      configured:
+      allowlist:
+        items:
+          type: string
+        type: array
+      feeds_contribution_enabled:
         type: boolean
-      enabled:
+      feeds_enabled:
         type: boolean
     type: object
   dto.FeedsToggleRequest:
     properties:
-      enabled:
+      feeds_contribution_enabled:
+        type: boolean
+      feeds_enabled:
         type: boolean
     type: object
   dto.Field:
@@ -2002,19 +2323,52 @@ definitions:
         $ref: '#/definitions/domain.OperatorType'
       value: {}
     type: object
-  dto.FlowCommandVM:
+  dto.FlowNodeVM:
     properties:
+      agent:
+        maxLength: 150
+        type: string
       command:
         type: string
-      condition:
+      excludedAgents:
+        items:
+          type: string
+        type: array
+      executor:
+        maxLength: 60
+        type: string
+      kind:
         allOf:
-        - $ref: '#/definitions/domain.Condition'
+        - $ref: '#/definitions/domain.NodeKind'
         enum:
-        - OnSuccess
-        - OnFailure
-        - Always
+        - executor
+        - enrichment
+      onError:
+        items:
+          type: string
+        type: array
+      onSuccess:
+        items:
+          type: string
+        type: array
+      params:
+        items:
+          type: integer
+        type: array
+      platform:
+        maxLength: 60
+        type: string
+      shell:
+        maxLength: 20
+        type: string
     required:
-    - command
+    - executor
+    - kind
+    type: object
+  dto.FlowTriggerResponse:
+    properties:
+      flowRunId:
+        type: string
     type: object
   dto.GetDataTypeConfigResponse:
     properties:
@@ -2055,6 +2409,30 @@ definitions:
       status:
         type: string
     type: object
+  dto.IdentityDetail:
+    properties:
+      createdAt:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      users:
+        items:
+          $ref: '#/definitions/dto.UserRow'
+        type: array
+    type: object
+  dto.IdentityListItem:
+    properties:
+      count:
+        type: integer
+      createdAt:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
   dto.IdentityProviderPublic:
     properties:
       id:
@@ -2092,6 +2470,15 @@ definitions:
         type: array
       syncRolesOnLogin:
         type: boolean
+    type: object
+  dto.IdentityResponse:
+    properties:
+      createdAt:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
     type: object
   dto.ImportCorrelationRulesRequest:
     properties:
@@ -2189,7 +2576,8 @@ definitions:
         description: required when source=windows; enforced in usecase
         type: string
       source:
-        description: '"windows"|"linux"; defaults to "windows" if absent'
+        description: '"windows"|"linux"|"o365"|"azure"|"gcp"|"aws"; defaults to "windows"
+          if absent'
         type: string
       tenantId:
         type: string
@@ -2348,6 +2736,10 @@ definitions:
         type: string
       refresh_token:
         type: string
+      tenants:
+        items:
+          $ref: '#/definitions/dto.TenantMembership'
+        type: array
       tfa_required:
         type: boolean
       tfa_type:
@@ -2408,21 +2800,6 @@ definitions:
     required:
     - alertId
     type: object
-  dto.ObjectStoreRequest:
-    properties:
-      accessKey:
-        type: string
-      cacheBytes:
-        type: integer
-      endpoint:
-        type: string
-      secretKey:
-        type: string
-    required:
-    - accessKey
-    - endpoint
-    - secretKey
-    type: object
   dto.PageInfo:
     properties:
       has_next:
@@ -2456,6 +2833,8 @@ definitions:
           type: string
         type: array
       order:
+        type: integer
+      position:
         type: integer
       relPath:
         type: string
@@ -2494,6 +2873,11 @@ definitions:
         type: integer
       truncated:
         type: boolean
+    type: object
+  dto.RenameIdentityRequest:
+    properties:
+      name:
+        type: string
     type: object
   dto.ReportMeta:
     properties:
@@ -2602,17 +2986,6 @@ definitions:
     required:
     - email
     type: object
-  dto.ResolveFilterValuesResponse:
-    properties:
-      agentPlatform:
-        items:
-          type: string
-        type: array
-      users:
-        items:
-          type: string
-        type: array
-    type: object
   dto.ResolveLinuxIdentityRequest:
     properties:
       hostname:
@@ -2706,32 +3079,30 @@ definitions:
     properties:
       active:
         type: boolean
-      agentPlatform:
-        type: string
-      commands:
-        items:
-          $ref: '#/definitions/dto.FlowCommandVM'
-        type: array
       conditions:
         items:
           $ref: '#/definitions/dto.FilterVM'
         type: array
-      defaultAgent:
-        type: string
       description:
         type: string
-      excludedAgents:
+      lastModifiedDate:
+        type: string
+      maxDepth:
+        type: integer
+      name:
+        type: string
+      nodes:
+        additionalProperties:
+          $ref: '#/definitions/dto.FlowNodeVM'
+        type: object
+      relPath:
+        type: string
+      responseField:
+        type: string
+      roots:
         items:
           type: string
         type: array
-      lastModifiedDate:
-        type: string
-      name:
-        type: string
-      relPath:
-        type: string
-      shell:
-        type: string
       systemOwner:
         type: boolean
     type: object
@@ -2854,22 +3225,25 @@ definitions:
     type: object
   dto.SourceCount:
     properties:
+      aws:
+        type: integer
+      azure:
+        type: integer
+      gcp:
+        type: integer
       linux:
+        type: integer
+      o365:
         type: integer
       windows:
         type: integer
     type: object
-  dto.SupportAccessRequest:
+  dto.SwitchTenantRequest:
     properties:
-      supportAccess:
-        $ref: '#/definitions/domain.SupportAccess'
+      tenant_id:
+        type: string
     required:
-    - supportAccess
-    type: object
-  dto.SupportAccessResponse:
-    properties:
-      supportAccess:
-        $ref: '#/definitions/domain.SupportAccess'
+    - tenant_id
     type: object
   dto.TLSStatusResponse:
     properties:
@@ -2885,6 +3259,35 @@ definitions:
         type: boolean
       valid:
         type: boolean
+    type: object
+  dto.TenantMembership:
+    properties:
+      access:
+        description: |-
+          Access is "member" when the person has an account in the tenant (switch to it with a token of its
+          own), or "platform" when they reach it as the instance operator (send X-Tenant-Id instead).
+        type: string
+      current:
+        type: boolean
+      name:
+        type: string
+      roles:
+        description: Roles the person holds in that tenant; empty for a tenant they
+          only reach as the platform.
+        items:
+          type: string
+        type: array
+      tenant_id:
+        type: string
+    type: object
+  dto.TenantUsageDTO:
+    properties:
+      bytes:
+        type: integer
+      event_count:
+        type: integer
+      tenant_id:
+        type: string
     type: object
   dto.TfaEnrollmentRequest:
     properties:
@@ -2937,6 +3340,8 @@ definitions:
       configured:
         type: boolean
       endpoint:
+        type: string
+      kind:
         type: string
       policy:
         type: string
@@ -2997,6 +3402,18 @@ definitions:
         type: array
       total:
         type: integer
+    type: object
+  dto.TriggerFlowRequest:
+    properties:
+      agent:
+        maxLength: 150
+        type: string
+      alert:
+        items:
+          type: integer
+        type: array
+      responseField:
+        type: string
     type: object
   dto.UpdateAlertTagRequest:
     properties:
@@ -3131,6 +3548,8 @@ definitions:
         type: string
       name:
         type: string
+      onboarding_dismissed:
+        type: boolean
     type: object
   dto.UpdatePipelineOrderRequest:
     properties:
@@ -3151,8 +3570,6 @@ definitions:
     type: object
   dto.UpdateRequest:
     properties:
-      domain:
-        type: string
       maxAIRequests:
         description: |-
           Raw, because the cap is a tri-state and a *int only carries two: a JSON
@@ -3169,42 +3586,38 @@ definitions:
     properties:
       active:
         type: boolean
-      agentPlatform:
-        type: string
-      commands:
-        items:
-          $ref: '#/definitions/dto.FlowCommandVM'
-        minItems: 1
-        type: array
       conditions:
         items:
           $ref: '#/definitions/dto.FilterVM'
         minItems: 1
         type: array
-      defaultAgent:
-        maxLength: 500
-        type: string
       description:
         maxLength: 512
         type: string
-      excludedAgents:
-        items:
-          type: string
-        type: array
       id:
+        type: integer
+      maxDepth:
+        maximum: 1000
+        minimum: 1
         type: integer
       name:
         maxLength: 150
         type: string
-      shell:
-        maxLength: 20
-        type: string
+      nodes:
+        additionalProperties:
+          $ref: '#/definitions/dto.FlowNodeVM'
+        type: object
+      roots:
+        items:
+          type: string
+        minItems: 1
+        type: array
     required:
     - active
-    - agentPlatform
-    - commands
     - conditions
     - name
+    - nodes
+    - roots
     type: object
   dto.UpdateScheduleRequest:
     properties:
@@ -3239,8 +3652,6 @@ definitions:
         type: string
       name:
         type: string
-      status:
-        $ref: '#/definitions/domain.UserStatus'
     type: object
   dto.UpdateVariableRequest:
     properties:
@@ -3297,6 +3708,8 @@ definitions:
         type: string
       name:
         type: string
+      onboarding_dismissed:
+        type: boolean
       roles:
         items:
           $ref: '#/definitions/dto.RoleDigest'
@@ -3322,6 +3735,8 @@ definitions:
         type: string
       name:
         type: string
+      onboarding_dismissed:
+        type: boolean
       roles:
         items:
           $ref: '#/definitions/dto.RoleDigest'
@@ -3354,10 +3769,47 @@ definitions:
         type: string
       name:
         type: string
+      onboarding_dismissed:
+        type: boolean
       status:
         $ref: '#/definitions/domain.UserStatus'
       tfa_enabled:
         type: boolean
+    type: object
+  dto.UserRow:
+    properties:
+      accountCreatedAt:
+        type: string
+      accountDeletedAt:
+        type: string
+      active:
+        type: boolean
+      domain:
+        type: string
+      hostname:
+        type: string
+      id:
+        type: string
+      identity:
+        type: string
+      lastLogon:
+        type: string
+      lastSeen:
+        type: string
+      machineId:
+        type: string
+      samAccountName:
+        type: string
+      sid:
+        type: string
+      source:
+        type: string
+      tenantId:
+        type: string
+      uidNumber:
+        type: integer
+      username:
+        type: string
     type: object
   dto.VariableResponse:
     properties:
@@ -3392,6 +3844,9 @@ definitions:
         type: string
       version:
         type: string
+    type: object
+  gin.H:
+    additionalProperties: {}
     type: object
   github_com_utmstack_utmstack_backend_modules_alerts_domain.Impact:
     properties:
@@ -3463,6 +3918,8 @@ definitions:
     type: object
   github_com_utmstack_utmstack_backend_modules_socai_dto.ConfigResponse:
     properties:
+      allowIncidents:
+        type: boolean
       apiKeySet:
         type: boolean
       authHeaderName:
@@ -3471,10 +3928,6 @@ definitions:
         type: string
       autoAnalyze:
         type: boolean
-      capabilities:
-        items:
-          type: string
-        type: array
       configured:
         type: boolean
       customHeaders:
@@ -3500,6 +3953,10 @@ definitions:
     type: object
   handler.chatRequest:
     properties:
+      history:
+        items:
+          $ref: '#/definitions/handler.chatTurn'
+        type: array
       lang:
         type: string
       page:
@@ -3508,6 +3965,13 @@ definitions:
         type: string
     required:
     - task
+    type: object
+  handler.chatTurn:
+    properties:
+      content:
+        type: string
+      role:
+        type: string
     type: object
   handler.connectionKeyResponse:
     properties:
@@ -3600,6 +4064,184 @@ info:
   title: UTMStack Backend Service
   version: "1.0"
 paths:
+  /ad-audit/identities:
+    get:
+      parameters:
+      - description: Case-insensitive substring on name
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.IdentityListItem'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List identity aliases
+      tags:
+      - AD Audit
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Alias name
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateIdentityRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.IdentityResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create an identity alias
+      tags:
+      - AD Audit
+  /ad-audit/identities/{id}:
+    delete:
+      parameters:
+      - description: Identity id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: integer
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Delete an identity alias
+      tags:
+      - AD Audit
+    get:
+      parameters:
+      - description: Identity id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.IdentityDetail'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Show an identity alias and its users
+      tags:
+      - AD Audit
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Alias name
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RenameIdentityRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.IdentityResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Rename an identity alias
+      tags:
+      - AD Audit
   /ad-audit/stats:
     get:
       description: 'Roll-up for the User Auditor overview: lifecycle counts and by-domain
@@ -3642,6 +4284,11 @@ paths:
         in: query
         name: status
         type: string
+      - description: Filter by identity alias uuid, or the literal 'none' for users
+          without one
+        in: query
+        name: identity
+        type: string
       - description: 'Sort: recent (last seen) or name (default)'
         in: query
         name: sort
@@ -3665,7 +4312,7 @@ paths:
               type: string
           schema:
             items:
-              $ref: '#/definitions/domain.ADUser'
+              $ref: '#/definitions/dto.UserRow'
             type: array
         "400":
           description: Bad Request
@@ -3720,6 +4367,94 @@ paths:
       summary: Ingest AD users (internal)
       tags:
       - AD Audit
+  /ad-audit/users/{id}/identity:
+    patch:
+      parameters:
+      - description: User id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Remove a user from its identity alias
+      tags:
+      - AD Audit
+    put:
+      consumes:
+      - application/json
+      description: An empty or null identityId unassigns the user.
+      parameters:
+      - description: User id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Identity to assign
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AssignIdentityRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Assign a user to an identity alias
+      tags:
+      - AD Audit
   /ad-audit/users/resolve:
     post:
       consumes:
@@ -3727,7 +4462,7 @@ paths:
       description: |-
         Internal endpoint the ad-audit plugin calls once it learns the
         machine-id for a host that already has provisional Linux user rows
-        (machine_id IS NULL).
+        (machine_id IS NULL), so those rows fold into the real account identity.
       parameters:
       - description: Resolution payload
         in: body
@@ -3742,6 +4477,7 @@ paths:
           description: OK
           schema:
             additionalProperties:
+              format: int64
               type: integer
             type: object
         "400":
@@ -3762,8 +4498,9 @@ paths:
   /ad-audit/users/sync:
     get:
       description: |-
-        Internal endpoint the ad-audit plugin calls at startup to seed its in-memory cache.
-        Accepts an optional `source` filter so the plugin can seed its Windows and Linux
+        Internal endpoint the ad-audit plugin calls at startup to seed its in-memory cache,
+        emitting users as ndjson. Accepts an optional `source` filter so the plugin can
+        seed its Windows and Linux fleets separately.
       parameters:
       - description: 'Filter by source: windows | linux (omit for all)'
         in: query
@@ -4436,6 +5173,34 @@ paths:
       summary: Change own password
       tags:
       - Auth
+  /auth/empty_login:
+    post:
+      consumes:
+      - application/json
+      description: Verifies credentials and issues a claimless password token.
+      parameters:
+      - description: Credentials
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.EmptyLoginResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Empty login
+      tags:
+      - Auth
   /auth/login:
     post:
       consumes:
@@ -4622,6 +5387,20 @@ paths:
       summary: Upload avatar for the current user
       tags:
       - Auth
+  /auth/me/tenants:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.TenantMembership'
+            type: array
+      summary: Tenants the caller can work in
+      tags:
+      - Auth
   /auth/refresh:
     post:
       consumes:
@@ -4765,6 +5544,33 @@ paths:
       security:
       - BearerAuth: []
       summary: Revoke a specific session
+      tags:
+      - Auth
+  /auth/switch-tenant:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Tenant
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SwitchTenantRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.TokenPair'
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Sign into the caller's account in another tenant
       tags:
       - Auth
   /billing/license:
@@ -5958,6 +6764,7 @@ paths:
     put:
       parameters:
       - description: Correlation rule ID
+        format: int64
         in: query
         name: id
         required: true
@@ -6217,11 +7024,16 @@ paths:
   /dashboards:
     get:
       description: Lists dashboards, optionally filtered by name (substring), paginated.
+        Dismissed (user-removed system) dashboards are excluded unless dismissed=true.
       parameters:
       - description: Filter by name (substring)
         in: query
         name: name
         type: string
+      - description: true to list only dismissed system dashboards
+        in: query
+        name: dismissed
+        type: boolean
       - description: Page (0-based)
         in: query
         name: page
@@ -6443,6 +7255,35 @@ paths:
       security:
       - BearerAuth: []
       summary: Number of configured datasources
+      tags:
+      - Datasources
+  /datasources/usage-report:
+    get:
+      description: 'Internal-only: the installer''s daily usage-report job reads this
+        and forwards it to Customer Manager. Defaults to today (UTC) when day is omitted.'
+      parameters:
+      - description: YYYY-MM-DD, UTC
+        in: query
+        name: day
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.TenantUsageDTO'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - InternalKey: []
+      summary: Per-tenant ingest volume for one day
       tags:
       - Datasources
   /date-format:
@@ -6939,6 +7780,219 @@ paths:
       summary: Get regex pattern by patternId
       tags:
       - Event Processing
+  /file:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Stores an encrypted file for the acting tenant. Sniffs the
+      parameters:
+      - description: File (pdf/png/jpeg/gif/webp, ≤10MB)
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "413":
+          description: Request Entity Too Large
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "415":
+          description: Unsupported Media Type
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Upload a file
+      tags:
+      - ServedFiles
+  /file/{filename}:
+    get:
+      description: Retrieves and decrypts a stored file for the acting tenant.
+      parameters:
+      - description: <fileID>-<tenant>.enc
+        in: path
+        name: filename
+        required: true
+        type: string
+      produces:
+      - application/octet-stream
+      responses:
+        "200":
+          description: OK
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+        "500":
+          description: Internal Server Error
+      security:
+      - BearerAuth: []
+      summary: Download a file
+      tags:
+      - ServedFiles
+  /filter:
+    post:
+      consumes:
+      - application/json
+      description: Creates a custom dashboard filter.
+      parameters:
+      - description: DashboardFilter to create
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/domain.DashboardFilter'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.DashboardFilter'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create a dashbaord filter
+      tags:
+      - DashboardFilters
+    put:
+      consumes:
+      - application/json
+      description: Updates an existing dashboard filter
+      parameters:
+      - description: DashboardFilter to update
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/domain.DashboardFilter'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.DashboardFilter'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Update a dashbaord filter
+      tags:
+      - DashboardFilters
+  /filter/{id}:
+    delete:
+      parameters:
+      - description: DashboardFilter id
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: Deleted
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Delete a dashbaord filter by id
+      tags:
+      - DashboardFilters
+  /filters:
+    get:
+      description: Lists dashboard filter.
+      parameters:
+      - description: Filter by dashboard id
+        in: query
+        name: dashboardId
+        type: integer
+      - description: Page (0-based)
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Total-Count:
+              description: Total records
+              type: string
+          schema:
+            items:
+              $ref: '#/definitions/domain.DashboardFilter'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List dashbaord filters
+      tags:
+      - DashboardFilters
   /identity-providers:
     get:
       parameters:
@@ -7496,6 +8550,10 @@ paths:
       - description: Filter by assigned user
         in: query
         name: incidentAssignedTo
+        type: string
+      - description: Filter by severity (low, medium, high)
+        in: query
+        name: incidentSeverity
         type: string
       - description: Page (default 1)
         in: query
@@ -9140,6 +10198,624 @@ paths:
       summary: Count of unread active notifications
       tags:
       - Notifications
+  /platform/compliance/controls/bulk/create:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bulk create control
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkCreateControlRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Bulk create control across tenants
+      tags:
+      - Platform Compliance
+  /platform/compliance/controls/bulk/delete:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bulk delete control
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkDeleteControlRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Bulk delete control across tenants
+      tags:
+      - Platform Compliance
+  /platform/compliance/controls/bulk/update:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bulk update control
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkUpdateControlRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Bulk update control across tenants
+      tags:
+      - Platform Compliance
+  /platform/compliance/frameworks/bulk/create:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bulk create framework
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkCreateFrameworkRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Bulk create framework across tenants
+      tags:
+      - Platform Compliance
+  /platform/compliance/frameworks/bulk/delete:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bulk delete framework
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkDeleteFrameworkRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Bulk delete framework across tenants
+      tags:
+      - Platform Compliance
+  /platform/compliance/frameworks/bulk/update:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bulk update framework
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkUpdateFrameworkRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Bulk update framework across tenants
+      tags:
+      - Platform Compliance
+  /platform/config/smtp/bulk/update:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Fields + selector
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkSMTPUpdateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+      security:
+      - BearerAuth: []
+      summary: Bulk update SMTP config across tenants
+      tags:
+      - Platform Config
+  /platform/eventprocessing/correlation-rule/bulk/activate:
+    post:
+      consumes:
+      - application/json
+      description: Enables or disables the correlation rule per tenant.
+      parameters:
+      - description: selector + relPath + active
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkActivateCorrelationRuleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Bulk activate/deactivate correlation rule
+      tags:
+      - Platform / Correlation Rules
+  /platform/eventprocessing/correlation-rule/bulk/create:
+    post:
+      consumes:
+      - application/json
+      description: Installs the same correlation rule in N tenants (each gets its
+        own copy in its user overlay).
+      parameters:
+      - description: selector + rule
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkCreateCorrelationRuleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Bulk create correlation rule
+      tags:
+      - Platform / Correlation Rules
+  /platform/eventprocessing/correlation-rule/bulk/delete:
+    post:
+      consumes:
+      - application/json
+      description: Deletes the correlation rule with matching relPath across N tenants.
+        System-owned rules refuse per tenant.
+      parameters:
+      - description: selector + relPath
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkDeleteCorrelationRuleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Bulk delete correlation rule
+      tags:
+      - Platform / Correlation Rules
+  /platform/eventprocessing/correlation-rule/bulk/update:
+    post:
+      consumes:
+      - application/json
+      description: Updates the correlation rule with matching relPath across N tenants.
+        System-owned rules refuse per tenant.
+      parameters:
+      - description: selector + rule (includes relPath)
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkUpdateCorrelationRuleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Bulk update correlation rule
+      tags:
+      - Platform / Correlation Rules
+  /platform/eventprocessing/pipelines/bulk/activate:
+    post:
+      consumes:
+      - application/json
+      description: Enables or disables a pipeline per tenant.
+      parameters:
+      - description: selector + relPath + active
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkActivatePipelineRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Bulk activate/deactivate pipeline
+      tags:
+      - Platform / Pipelines
+  /platform/eventprocessing/pipelines/bulk/create:
+    post:
+      consumes:
+      - application/json
+      description: Installs the same pipeline in N tenants (each gets a copy in its
+        user overlay).
+      parameters:
+      - description: selector + relPath + content
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkCreatePipelineRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Bulk create pipeline
+      tags:
+      - Platform / Pipelines
+  /platform/eventprocessing/pipelines/bulk/delete:
+    post:
+      consumes:
+      - application/json
+      description: Deletes the pipeline with matching relPath across N tenants. System-pipeline
+        guard preserved.
+      parameters:
+      - description: selector + relPath
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkDeletePipelineRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Bulk delete pipeline
+      tags:
+      - Platform / Pipelines
+  /platform/eventprocessing/pipelines/bulk/update:
+    post:
+      consumes:
+      - application/json
+      description: Updates the pipeline with matching relPath across N tenants.
+      parameters:
+      - description: selector + relPath + content
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkUpdatePipelineRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Bulk update pipeline
+      tags:
+      - Platform / Pipelines
+  /platform/soar/rules/bulk/create:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkCreateRuleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+      security:
+      - BearerAuth: []
+      summary: Bulk create SOAR rule across tenants
+      tags:
+      - Platform SOAR
+  /platform/soar/rules/bulk/delete:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkDeleteRuleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+      security:
+      - BearerAuth: []
+      summary: Bulk delete SOAR rule across tenants
+      tags:
+      - Platform SOAR
+  /platform/soar/rules/bulk/enable:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkEnableRuleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+      security:
+      - BearerAuth: []
+      summary: Bulk enable/disable SOAR rule across tenants
+      tags:
+      - Platform SOAR
+  /platform/soar/rules/bulk/update:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkUpdateRuleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common_models.BulkResult'
+      security:
+      - BearerAuth: []
+      summary: Bulk update SOAR rule across tenants
+      tags:
+      - Platform SOAR
   /roles:
     get:
       produces:
@@ -9557,15 +11233,50 @@ paths:
       summary: Enable/disable an alert response rule (flow)
       tags:
       - SOAR Rules
-  /soar/rules/resolve-filter-values:
-    get:
+  /soar/rules/{relPath}/trigger:
+    post:
+      consumes:
+      - application/json
+      description: Runs the flow now from a supplied alert JSON, without waiting for
+        an alert match. Flow-level conditions are not evaluated; the run is recorded
+        like any flow execution.
+      parameters:
+      - description: Flow relPath
+        in: path
+        name: relPath
+        required: true
+        type: string
+      - description: Alert payload (+ optional agent override)
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.TriggerFlowRequest'
       produces:
       - application/json
       responses:
-        "200":
-          description: OK
+        "202":
+          description: Accepted
           schema:
-            $ref: '#/definitions/dto.ResolveFilterValuesResponse'
+            $ref: '#/definitions/dto.FlowTriggerResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
         "500":
           description: Internal Server Error
           schema:
@@ -9574,9 +11285,9 @@ paths:
             type: object
       security:
       - BearerAuth: []
-      summary: Resolve filter values for alert response rules
+      summary: Manually trigger a flow
       tags:
-      - SOAR Rules
+      - SOAR Executions
   /soar/variables:
     get:
       description: Returns a paginated list of utm_incident_variables. Secret values
@@ -9700,6 +11411,7 @@ paths:
       description: Deletes a utm_incident_variables record by ID
       parameters:
       - description: Variable ID
+        format: int64
         in: path
         name: id
         required: true
@@ -9729,6 +11441,7 @@ paths:
         as "****".
       parameters:
       - description: Variable ID
+        format: int64
         in: path
         name: id
         required: true
@@ -10012,6 +11725,23 @@ paths:
       summary: Begin single sign-on
       tags:
       - SSO
+  /storage/enabled:
+    get:
+      description: Whether retention nodule is active or not
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.RetentionResponse'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: Whether retention module is active or not
+      tags:
+      - Storage
   /storage/health:
     get:
       produces:
@@ -10102,15 +11832,15 @@ paths:
       consumes:
       - application/json
       description: Writes the bucket into the event store's configuration and makes
-        it read it again. The bucket cannot be changed once records live in it, because
-        the parts already moved carry it; the credentials can.
+        it read it again. The destination can be changed at any time, but records
+        already moved to the previous one are not migrated and stop being readable.
       parameters:
-      - description: Bucket URL and credentials
+      - description: Cold storage kind, and for s3 the bucket URL and credentials
         in: body
         name: input
         required: true
         schema:
-          $ref: '#/definitions/dto.ObjectStoreRequest'
+          $ref: '#/definitions/dto.ColdTargetRequest'
       produces:
       - application/json
       responses:
@@ -10138,7 +11868,7 @@ paths:
             type: object
       security:
       - BearerAuth: []
-      summary: Point cold storage at an object store
+      summary: Point cold storage at an object store or a local folder
       tags:
       - Storage
   /storage/usage:
@@ -10312,49 +12042,52 @@ paths:
       summary: Update a tenant
       tags:
       - Tenants
-  /tenants/{id}/support-access:
-    get:
-      description: Answers for the caller's own tenant only. The platform reads this
-        from the tenant list instead.
+  /tenants/{id}/permanent:
+    delete:
+      description: Hard-deletes the tenant row and all rows scoped by tenant_id across
+        the schema. Only allowed when the tenant is TERMINATED.
       parameters:
       - description: Tenant id
         in: path
         name: id
         required: true
         type: string
-      produces:
-      - application/json
       responses:
-        "200":
-          description: OK
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
           schema:
-            $ref: '#/definitions/dto.SupportAccessResponse'
+            additionalProperties:
+              type: string
+            type: object
         "403":
           description: Forbidden
           schema:
             additionalProperties:
               type: string
             type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
       security:
       - BearerAuth: []
-      summary: Read the support access this tenant has granted
+      summary: Permanently delete a terminated tenant
       tags:
       - Tenants
-    put:
-      consumes:
-      - application/json
+  /tenants/{id}/reactivate:
+    post:
+      description: Flips a TERMINATED tenant back to ACTIVE. Fails if the tenant is
+        not terminated.
       parameters:
       - description: Tenant id
         in: path
         name: id
         required: true
         type: string
-      - description: Access level
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.SupportAccessRequest'
       produces:
       - application/json
       responses:
@@ -10362,15 +12095,27 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/domain.Tenant'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
         "403":
           description: Forbidden
           schema:
             additionalProperties:
               type: string
             type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
       security:
       - BearerAuth: []
-      summary: Grant or revoke platform support access to this tenant
+      summary: Reactivate a terminated tenant
       tags:
       - Tenants
   /tfa/init:
@@ -10394,6 +12139,51 @@ paths:
       summary: Start TFA enrollment
       tags:
       - TFA
+  /threat-intel/feeds/allowlist:
+    get:
+      description: Returns the allowlist the feed matcher skips, normalized as it
+        is stored.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.FeedsAllowlistResponse'
+      security:
+      - BearerAuth: []
+      summary: IPs, CIDRs and domains excluded from the ThreatWinds feed matcher
+      tags:
+      - Threat Intel
+    put:
+      consumes:
+      - application/json
+      description: Every entry must be an IPv4/IPv6 address, an IPv4/IPv6 CIDR, or
+        an exact or wildcard domain. Entries are validated and normalized; an empty
+        value clears the list.
+      parameters:
+      - description: Comma-separated entries
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/dto.FeedsAllowlistRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.FeedsAllowlistResponse'
+        "400":
+          description: An entry failed validation
+          schema:
+            $ref: '#/definitions/gin.H'
+      security:
+      - BearerAuth: []
+      summary: Replace the allowlist excluded from the ThreatWinds feed matcher
+      tags:
+      - Threat Intel
   /threat-intel/feeds/contribution:
     get:
       description: Answers whether sending is on and whether the credentials are in
@@ -10432,28 +12222,6 @@ paths:
       security:
       - BearerAuth: []
       summary: Turn the ThreatWinds contribution on or off
-      tags:
-      - Threat Intel
-  /threat-intel/feeds/credentials:
-    put:
-      consumes:
-      - application/json
-      description: Internal only. The plugin registers itself with ThreatWinds and
-        hands the result here; it is stored encrypted in the file the plugin reads,
-        so the secret never has to be served back.
-      parameters:
-      - description: What the registration returned
-        in: body
-        name: input
-        required: true
-        schema:
-          $ref: '#/definitions/dto.FeedsCredentialsRequest'
-      produces:
-      - application/json
-      responses:
-        "204":
-          description: No Content
-      summary: Store the credentials the feeds plugin registered with
       tags:
       - Threat Intel
   /users:
@@ -10571,6 +12339,22 @@ paths:
       security:
       - BearerAuth: []
       summary: Update user
+      tags:
+      - Users
+  /users/{id}/remove:
+    delete:
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: Removed
+      security:
+      - BearerAuth: []
+      summary: Remove user
       tags:
       - Users
   /users/{id}/roles:

@@ -125,6 +125,12 @@ func RegisterRoutes(api *gin.RouterGroup, m *Module, userAuth gin.HandlerFunc) {
 	if fh := m.FeedsHandler(); fh != nil {
 		g.GET("/feeds/contribution", middleware.RequirePlatform(), fh.Status)
 		g.PUT("/feeds/contribution", middleware.RequirePlatform(), middleware.RequireAdmin(), fh.SetEnabled)
+
+		// The matcher's allowlist: IPs, CIDRs and domains the operator has
+		// already vetted, kept out of the ThreatWinds feed alerts. The file is
+		// written platform-wide, so it is a platform switch like contribution.
+		g.GET("/feeds/allowlist", middleware.RequirePlatform(), fh.GetAllowlist)
+		g.PUT("/feeds/allowlist", middleware.RequirePlatform(), middleware.RequireAdmin(), fh.SetAllowlist)
 	}
 }
 

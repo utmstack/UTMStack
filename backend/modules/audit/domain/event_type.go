@@ -134,8 +134,6 @@ const (
 	TENANT_REACTIVATE_SUCCESS     ApplicationEventType = "TENANT_REACTIVATE_SUCCESS"
 	TENANT_PURGE_ATTEMPT          ApplicationEventType = "TENANT_PURGE_ATTEMPT"
 	TENANT_PURGE_SUCCESS          ApplicationEventType = "TENANT_PURGE_SUCCESS"
-	TENANT_SUPPORT_ACCESS_ATTEMPT ApplicationEventType = "TENANT_SUPPORT_ACCESS_ATTEMPT"
-	TENANT_SUPPORT_ACCESS_SUCCESS ApplicationEventType = "TENANT_SUPPORT_ACCESS_SUCCESS"
 
 	// AI calls spend against a quota the whole instance shares. Until the
 	// per-tenant limit is enforced, this is what attributes the spend.

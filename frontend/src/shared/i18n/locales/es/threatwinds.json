@@ -8,9 +8,19 @@
     "loading": "Cargando estado de la integración…",
     "failed": "No se pudo cargar el estado de la integración de ThreatWinds.",
     "retry": "Reintentar",
+    "allowlist": "Lista de exclusiones de feeds",
+    "allowlistHint": "IPs, CIDRs, dominios y comodines que se excluyen del comparador de feeds de ThreatWinds. Separados por coma.",
+    "allowlistTitle": "Lista de exclusión (IPs, CIDRs, dominios)",
+    "allowlistSubtitle": "Admite IPs individuales (IPv4/IPv6), rangos CIDR, dominios exactos o comodines (*.example.com). Las IPs privadas y de loopback ya se excluyen automáticamente de las alertas de inteligencia de amenazas.",
+    "allowlistPlaceholder": "8.8.8.8, 192.168.0.0/16, 2001:db8::1, example.com, *.example.com",
+    "allowlistInvalidEntry": "Entrada no válida: {{entry}}",
+    "save": "Guardar",
+    "saving": "Guardando…",
     "toast": {
         "enabled": "Contribución activada",
         "disabled": "Contribución desactivada",
-        "failed": "No se pudo actualizar la configuración de contribución"
+        "failed": "No se pudo actualizar la configuración de contribución",
+        "allowlistSaved": "Lista de exclusiones guardada",
+        "allowlistFailed": "No se pudo guardar la lista de exclusiones"
     }
 }

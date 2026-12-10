@@ -545,7 +545,6 @@ export function LogExplorerView({ initial, onConfigChange }: LogExplorerViewProp
   const barFields = useMemo(
     () =>
       fields
-        .filter((f) => !f.name.endsWith('.keyword'))
         .sort((a, b) => a.name.localeCompare(b.name))
         .map((f) => ({ field: f.name, label: f.name })),
     [fields]
@@ -558,11 +557,9 @@ export function LogExplorerView({ initial, onConfigChange }: LogExplorerViewProp
 
   const fetchValues = useCallback(
     (field: string) => {
-      const fieldDef = fields.find((f) => f.name === field)
-      const aggField = fieldDef?.type === 'text' && !field.endsWith('.keyword') ? `${field}.keyword` : field
-      return svc.topValues(dataset, pattern, aggField, activeFilterList, 100).then((r) => r.top ?? [])
+      return svc.topValues(dataset, pattern, field, activeFilterList, 100).then((r) => r.top ?? [])
     },
-    [fields, pattern, activeFilterList]
+    [pattern, activeFilterList]
   )
 
   const barLabels = useMemo(

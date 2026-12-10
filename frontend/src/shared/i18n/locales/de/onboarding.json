@@ -2,11 +2,251 @@
     "adminEmail": {
         "title": "Administrator-E-Mail festlegen",
         "subtitle": "Erforderlich, bevor Sie fortfahren",
-        "description": "Ihr Administratorkonto verwendet noch die Standard-E-Mail. Legen Sie eine echte Adresse fest — sie wird für Passwort-Wiederherstellung, Benachrichtigungen und Alarm-E-Mails benötigt.",
+        "description": "Ihr Administratorkonto verwendet noch die Standard-E-Mail und das Standard-Passwort. Legen Sie eine echte Adresse und ein starkes Passwort fest — sie werden für die Passwort-Wiederherstellung, Benachrichtigungen und Alarm-E-Mails benötigt.",
         "emailLabel": "E-Mail-Adresse",
+        "currentPasswordLabel": "Aktuelles Passwort",
+        "currentPasswordPlaceholder": "Geben Sie Ihr aktuelles Passwort ein",
+        "newPasswordLabel": "Neues Passwort",
+        "newPasswordPlaceholder": "Mindestens 8 Zeichen",
+        "repeatPasswordLabel": "Neues Passwort wiederholen",
+        "repeatPasswordPlaceholder": "Geben Sie das neue Passwort erneut ein",
+        "passwordRules": {
+            "length": "Mindestens 8 Zeichen",
+            "case": "Mindestens ein Groß- und ein Klein Buchstabe",
+            "special": "Mindestens ein Sonderzeichen"
+        },
         "save": "Speichern und fortfahren",
         "saving": "Wird gespeichert…",
-        "success": "Administrator-E-Mail festgelegt. Konfigurieren Sie als Nächstes Ihren Mailserver.",
-        "error": "Ihre E-Mail konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+        "success": "Administrator-E-Mail und -Passwort festgelegt. Konfigurieren Sie als Nächstes Ihren Mailserver.",
+        "currentPasswordError": "Das aktuelle Passwort ist falsch.",
+        "error": "Ihre E-Mail und Ihr Passwort konnten nicht gespeichert werden. Bitte versuchen Sie es erneut."
+    },
+    "tour": {
+        "chapters": {
+            "overview": "Überblick",
+            "threatManagement": "Bedrohungsbewältigung",
+            "investigateAlert": "Einen Alert untersuchen",
+            "logExplorer": "Log Explorer",
+            "dashboards": "Dashboards",
+            "automation": "Automatisierte Reaktion",
+            "threatIntel": "Threat Intelligence",
+            "compliance": "Compliance",
+            "identity": "Identity",
+            "dataCollection": "Datensammlung",
+            "detection": "Detection",
+            "multitenancy": "Multitenancy",
+            "end": "Das war's mit dem Rundgang"
+        },
+        "steps": {
+            "welcome": {
+                "title": "Willkommen in Ihrer UTMStack-Konsole",
+                "body": "Das ist der tägliche Arbeitsplatz des Sicherheitsteams: Jede Quelle, jeder Alert, jeder Vorfall und jeder Rechner, den Sie verbinden, erscheint hier – auf Ihren eigenen Daten.\n\nVerwenden Sie „Weiter“, um fortzufahren. Sie können den Rundgang jederzeit verlassen, um selbst zu erkunden, und mit „Geführter Rundgang“ oben wieder einsteigen."
+            },
+            "overviewKpis": {
+                "title": "Der Tag auf einen Blick",
+                "body": "Alerts der letzten 24 Stunden, offene Vorfälle, Erkennungen mit hoher Schwere und die aktiven Automatisierungs-Playbooks. Jede Karte öffnet die Seite dahinter."
+            },
+            "overviewSources": {
+                "title": "Alle Quellen an einem Ort",
+                "body": "Server, Arbeitsstationen, Firewalls, Microsoft 365 und Cloud-Konten senden ihre Ereignisse an UTMStack. Diese Karte zeigt, was gerade Daten sendet und wie viel."
+            },
+            "overviewAi": {
+                "title": "Fragen Sie Ihre Sicherheitsdaten",
+                "body": "SOC-AI, der integrierte KI-Agent, arbeitet mit Ihren eigenen Logs, Alerts und Vorfällen. Bitten Sie ihn, nach Bedrohungen zu suchen, eine IP-Adresse oder einen Hash zu prüfen, eine Erkennungsregel zu schreiben oder zusammenzufassen, wie es dem System geht."
+            },
+            "overviewAiAnswer": {
+                "title": "Antworten aus Ihren eigenen Daten",
+                "body": "SOC-AI hat Alerts, Vorfälle, Datenquellen und Automatisierung mit seinen eigenen Tools geprüft und diesen Statusbericht geschrieben. Jede Zahl stammt aus der Konsole, und die Buttons führen direkt zur richtigen Seite."
+            },
+            "alertsList": {
+                "title": "Einen Alarm untersuchen",
+                "body": "Öffnen Sie eine Zeile, um den Schweregrad, die MITRE ATT&CK-Technik und die zugehörigen Ereignisse zu sehen. Bei einer Neuinstallation stammen Alarme mit dem Namen „Sample Alert“ vom Installationsprogramm. Die Erkennungen Ihrer Integrationen erscheinen in derselben Liste."
+            },
+            "alertsTriage": {
+                "title": "Nach Status triagieren",
+                "body": "Arbeiten Sie die Warteschlange nach Status ab: Offen, In Prüfung, Abgeschlossen. Darüber können Sie suchen, nach Schwere oder jedem beliebigen Feld filtern, den Zeitraum ändern, in CSV exportieren oder zu den Überblicksdiagrammen wechseln."
+            },
+            "alertOpen": {
+                "title": "Alles über einen Angriff",
+                "body": "Ein geöffneter Alert zeigt, was passiert ist und warum es wichtig ist: die Regel, eine verständliche Beschreibung, wie man es behebt, MITRE-Referenzen und ob er bereits zu einem Vorfall gehört."
+            },
+            "alertActions": {
+                "title": "Handeln, ohne den Alert zu verlassen",
+                "body": "Status setzen, Tags hinzufügen, einen Analysten zuweisen, Notizen schreiben oder den Alert in einen Vorfall umwandeln. Tags können auch automatisch durch Tagging-Regeln vergeben werden, zum Beispiel um bekannte Fehlalarme zu markieren."
+            },
+            "alertEvents": {
+                "title": "Die Beweise dahinter",
+                "body": "„Parties“ zeigt, wer wen angegriffen hat, mit Land und Netzbetreiber. „Events“ listet die rohen Logs, die die Regel ausgelöst haben, und „History“ protokolliert jede Änderung des Teams. Ein Klick öffnet dieselben Logs im Log Explorer."
+            },
+            "alertSocai": {
+                "title": "SOC-AI untersucht für Sie",
+                "body": "Während der Alert geöffnet ist, weiß SOC-AI bereits, was Sie ansehen. Es prüft mit seinen eigenen Tools den Angreifer, den Host und die zugehörigen Logs, erklärt den Angriff und schlägt nächste Schritte vor. Probieren Sie eigene Fragen in diesem Panel."
+            },
+            "incidents": {
+                "title": "Vorfälle bündeln die Geschichte",
+                "body": "Zusammenhängende Alerts werden zu einem Vorfall mit Verantwortlichem, Status und Zeitleiste. Wechseln Sie zu „Board“ für eine Kanban-Ansicht."
+            },
+            "incidentOpen": {
+                "title": "Ein Ort, um den Fall zu bearbeiten",
+                "body": "Der Vorfall behält seine verknüpften Alerts, die Notizen aller Beteiligten und die vollständige Änderungsverwaltung, sodass jeder ihn übernehmen kann. SOC-AI kann ihn zusammenfassen und nächste Schritte vorschlagen."
+            },
+            "adversaries": {
+                "title": "Wer angreift, und womit",
+                "body": "Die Adversary-Ansicht verbindet externe Angreifer mit den Maschinen und Konten, die sie ins Visier nehmen. Fahren Sie mit der Maus über ein Band, um einen Angreifer zu verfolgen, oder ändern Sie den Zeitraum, um zu sehen, wie eine Kampagne wuchs."
+            },
+            "logsSearch": {
+                "title": "Jeden Log durchsuchen, alt oder neu",
+                "body": "Suchen Sie jeden Wert über alle Felder und alle Quellen hinweg. Die Feldliste links zeigt die häufigsten Werte jedes Feldes; ein Klick filtert. Ältere Logs sind sofort durchsuchbar, ohne Wiederherstellungsschritt."
+            },
+            "logsSql": {
+                "title": "Oder fragen Sie in SQL",
+                "body": "Wechseln Sie in den SQL-Modus, um mit normalem SQL zu filtern, zu zählen und zu gruppieren. Speichern Sie nützliche Suchen und teilen Sie sie mit dem Team."
+            },
+            "dashboards": {
+                "title": "Dashboards in Sekunden gebaut",
+                "body": "Diagramme, Zähler, Karten und Tabellen aus jedem Feld beliebiger Logs. Bauen Sie Widgets von Hand, oder klicken Sie auf „Mit KI bearbeiten“ und beschreiben Sie, was Sie sehen möchten."
+            },
+            "dashboardsAi": {
+                "title": "Beschreiben Sie es – das Widget erscheint",
+                "body": "Sagen Sie SOC-AI, was Sie sehen möchten, und es baut das Widget auf dem Dashboard für Sie. So lassen sich auch Diagrammtypen ändern oder Widgets entfernen."
+            },
+            "soarFlows": {
+                "title": "Automatisierungs-Flows (SOAR)",
+                "body": "Flows laufen von selbst, wenn ein Alert ihre Bedingungen erfüllt: Angreifer an der Firewall blockieren, kompromittiertes Konto sperren, Prozess beenden, Vorfall eröffnen, Team benachrichtigen."
+            },
+            "soarEditor": {
+                "title": "Flows visuell bauen",
+                "body": "Ziehen Sie Schritte aus der Palette, verzweigen Sie nach den Ergebnissen, und die Befehle laufen auf dem passenden Agenten ab. Flows, die Ihnen gehören, können Sie auch „Mit KI bearbeiten“ beschreiben – es zeichnet sie für Sie."
+            },
+            "soarHistory": {
+                "title": "Jede Aktion dokumentiert",
+                "body": "Jeder Schritt, den ein Flow ausgeführt hat, auf welcher Maschine und mit welchem Ergebnis. Fehlgeschlagene oder nicht erreichbare Schritte fallen auf, damit nichts stillschweigend untergeht."
+            },
+            "soarConsole": {
+                "title": "Eine Remote-Konsole auf jedem Agenten",
+                "body": "Führen Sie Befehle auf jedem Rechner mit UTMStack-Agenten aus – Windows, Linux oder macOS – direkt aus dem Browser. Jeder Befehl wird protokolliert."
+            },
+            "threatIntel": {
+                "title": "Wissen, wen Sie vor sich haben",
+                "body": "Die Seite „Indicators“ prüft jede IP, Domain, jeden Hash, jede URL und jede CVE gleichzeitig gegen Threat-Feeds und Ihre eigenen Logs. Indikatoren, Threat Actors und Feeds bleiben automatisch aktuell, und bekannte bösartige Adressen lösen eigene Alerts aus."
+            },
+            "tiAnalyst": {
+                "title": "Ein KI-Analyst für Threat Intelligence",
+                "body": "Fragen Sie zu jeder IP-Adresse, Domain, jedem Hash, jeder URL, jeder CVE oder jedem Threat Actor. Der KI-Analyst prüft die ThreatWinds-Intelligence zusammen mit Ihren eigenen Alerts und Vorfällen, zeigt seine Arbeit Schritt für Schritt und fällt ein Urteil mit den Belegen."
+            },
+            "compliance": {
+                "title": "Compliance, abgebildet und gemessen",
+                "body": "Frameworks wie CMMC, NIST, ISO 27001 und PCI DSS sind bereits enthalten. Jede Kontrolle wird gegen Ihre echten Logs geprüft, und Berichte können geplant und an Prüfer per E-Mail versendet werden."
+            },
+            "complianceReport": {
+                "title": "Beweise für jede Kontrolle",
+                "body": "Öffnen Sie ein Framework, um zu sehen, welche Kontrollen bestehen, welche fehlschlagen und welche Beweise dahinterstehen – und exportieren Sie anschließend den Bericht."
+            },
+            "userAuditor": {
+                "title": "Jedes Konto, jede Änderung",
+                "body": "Der User Auditor verfolgt Active-Directory- und Linux-Konten aus den Logs: Wer sich angemeldet hat, wer erstellt wurde, einer Admin-Gruppe hinzugefügt, gesperrt oder monatelang ungenutzt blieb."
+            },
+            "datasources": {
+                "title": "Datenquellen",
+                "body": "Agenten auf Servern und Laptops, Firewalls und Switches, die Syslog oder NetFlow senden, und Cloud-Dienste, die über ihre APIs gelesen werden. Sehen Sie Status, Volumen und letztes Ereignis jeder Quelle und öffnen Sie eine Konsole auf jedem Agenten."
+            },
+            "integrations": {
+                "title": "Fast alles anbinden",
+                "body": "Schritt-für-Schritt-Anleitungen für Windows-, Linux- und macOS-Agenten, Firewalls, Antivirus, Microsoft 365, Azure, AWS, Google Cloud, GitHub und mehr. Unbekannte Formate können als eigene Integrationen hinzugefügt werden."
+            },
+            "alertingRules": {
+                "title": "Erkennungsregeln, die Sie lesen und ändern können",
+                "body": "Hunderte Korrelationsregeln sind in UTMStack enthalten, jede mit ihrer MITRE-Technik und ihrem Einfluss. Schalten Sie sie ein oder aus, bearbeiten Sie sie, schreiben Sie eigene oder testen Sie sie vor dem Speichern an einem Beispiel."
+            },
+            "pipelines": {
+                "title": "Parsing-Pipelines",
+                "body": "Pipelines verwandeln rohe Logs in saubere, benannte Felder, die Regeln, Suchen und Dashboards nutzen können. Testen Sie eine an einem Beispiel-Log, bevor Sie sie speichern."
+            },
+            "tenants": {
+                "title": "Viele Firmen, eine Konsole",
+                "body": "Betreuen Sie mehrere Firmen oder Geschäftsbereiche aus einer Installation, jeweils mit eigenen Daten, Nutzern und Einstellungen. Managed Service Provider nutzen das, um alle ihre Kunden zu bedienen."
+            },
+            "finish": {
+                "title": "Vielen Dank",
+                "body": "Danke, dass Sie den Rundgang mitgemacht haben. Die Konsole gehört jetzt ganz Ihnen – entdecken Sie sie in Ihrem eigenen Tempo und fragen Sie SOC-AI alles über Ihre Daten."
+            },
+            "firstIntegration": {
+                "title": "Verbinden Sie Ihre erste Integration",
+                "body": "Wählen Sie einen Windows- oder Linux-Host und öffnen Sie die Installationsanleitung. Führen Sie das Installationsprogramm auf diesem Host aus. Prüfen Sie anschließend im Log Explorer, ob ein Protokolleintrag des Hosts erscheint. Im Integrationskatalog können Sie auch eine andere Quelle wählen."
+            },
+            "firstDashboard": {
+                "title": "Erstellen Sie ein Dashboard",
+                "body": "Stellen Sie Protokollfelder im Dashboard-Editor als Diagramme, Tabellen und Zähler dar. Erstellen Sie ein Dashboard und fügen Sie die Kennzahlen hinzu, die Ihr Team verfolgen möchte."
+            },
+            "firstLogs": {
+                "title": "Ereignisse im Log Explorer untersuchen",
+                "body": "Filtern Sie nach dataSource, um die Ereignisse eines Hosts zu finden. Die Beispielereignisse des Installationsprogramms verwenden sample-host. Wählen Sie nach dem Verbinden Ihres Agents dessen Host aus und öffnen Sie ein Ereignis, um die analysierten Felder zu prüfen."
+            },
+            "liveOps": {
+                "title": "Alarme im Livebetrieb verfolgen",
+                "body": "Verfolgen Sie eingehende Alarme oder spielen Sie einen Alarm erneut ab, um betroffene Systeme, den Ereignisablauf und mögliche Reaktionen zu sehen."
+            }
+        },
+        "ui": {
+            "stepAria": "Rundgang-Schritt {{step}} von {{total}}: {{title}}",
+            "pause": "Pause",
+            "resume": "Fortsetzen",
+            "finish": "Beenden",
+            "next": "Weiter",
+            "back": "Zurück",
+            "showCard": "Rundgangskarte anzeigen",
+            "foldCard": "Karte einklappen",
+            "exit": "Rundgang verlassen",
+            "exitTitle": "Rundgang verlassen und selbst erkunden (Esc)",
+            "working": "Ich zeige Ihnen die Konsole…",
+            "autoplay": "Autoplay",
+            "autoplayOn": "Autoplay an",
+            "autoplayTitleOff": "Rundgang automatisch abspielen",
+            "autoplayTitleOn": "Automatisches Abspielen stoppen"
+        },
+        "dock": {
+            "wizard": "Onboarding-Assistent",
+            "guided": "Geführter Rundgang",
+            "tour": "Rundgang",
+            "resume": "Fortsetzen",
+            "resumeFull": "Rundgang fortsetzen {{step}}/{{total}}",
+            "guidedTitle": "Geführten Rundgang starten",
+            "guidedTitleResume": "Geführten Rundgang dort fortsetzen, wo Sie aufgehört haben",
+            "ignore": "Onboarding ignorieren und nie wieder anzeigen",
+            "autoplay": "Autoplay",
+            "autoplayTitle": "Demo selbst abspielen lassen"
+        }
+    },
+    "welcome": {
+        "close": "Schließen und Demo ansehen",
+        "badge": "Online-Demo",
+        "title": "Die UTMStack-Konsole erkunden",
+        "subtitle": "Die echte Konsole, die mit Ihren echten Daten läuft. Der Rundgang zeigt nur und erklärt – er ändert nichts:",
+        "smallScreen": "Die Konsole ist für Computerbildschirme gemacht. Sie funktioniert hier, aber ein Laptop oder Desktop zeigt sie am besten.",
+        "how": "Wie möchten Sie starten?",
+        "ignore": "Nicht mehr anzeigen",
+        "mode": {
+            "guided": "Geführter Rundgang",
+            "guidedHint": "In Ihrem eigenen Tempo",
+            "auto": "Zuschauen",
+            "autoHint": "Ohne Eingreifen",
+            "explore": "Selbst erkunden",
+            "exploreHint": "Frei umherklicken"
+        },
+        "button": {
+            "guided": "Rundgang starten",
+            "auto": "Demo abspielen",
+            "explore": "Zur Konsole"
+        }
+    },
+    "firstVisit": {
+        "intro": "Erfahren Sie, wie Sie einen Alarm untersuchen, eine Reaktion automatisieren, Protokolle durchsuchen und ein Dashboard erstellen. Zum Abschluss verbinden Sie Ihre erste Datenquelle.",
+        "close": "Zu den Integrationen",
+        "connect": "Erste Integration verbinden",
+        "windows": "Windows-Agent einrichten",
+        "linux": "Linux-Agent einrichten",
+        "setupNow": "Quelle einrichten",
+        "skipTour": "Tour überspringen",
+        "askAdmin": "Bitten Sie Ihren Administrator, den Windows- oder Linux-Agenten auf einem Host zu installieren. Prüfen Sie anschließend im Log Explorer, ob ein Ereignis dieses Hosts erscheint."
     }
 }

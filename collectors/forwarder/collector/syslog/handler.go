@@ -166,22 +166,33 @@ func (inst *syslogInstance) handleMessage(ctx context.Context, logsChannel chan 
 			if !ok {
 				return // channel closed
 			}
-			message := strings.TrimSuffix(msgDS.Message, "\n")
-			message, _, err := entities.ValidateString(message, false)
-			if err != nil {
-				utils.Logger.ErrorF("error validating string: %v: message: %s", err, message)
-				continue
-			}
-
-			select {
-			case <-ctx.Done():
-				return
-			case queue <- &plugins.Log{
-				DataType:   inst.DataType,
-				DataSource: msgDS.DataSource,
-				Raw:        message,
-			}:
-			}
+			inst.processSingleMessage(ctx, msgDS, queue)
 		}
+	}
+}
+
+// A malformed message must not take down the whole forwarder pipeline: recover
+// per message instead of per connection.
+func (inst *syslogInstance) processSingleMessage(ctx context.Context, msgDS MSGDS, queue chan *plugins.Log) {
+	defer func() {
+		if r := recover(); r != nil {
+			utils.Logger.ErrorF("panic in syslog handleMessage for %s: %v", inst.DataType, r)
+		}
+	}()
+
+	message := strings.TrimSuffix(msgDS.Message, "\n")
+	message, _, err := entities.ValidateString(message, false)
+	if err != nil {
+		utils.Logger.ErrorF("error validating string: %v: message: %s", err, message)
+		return
+	}
+
+	select {
+	case <-ctx.Done():
+	case queue <- &plugins.Log{
+		DataType:   inst.DataType,
+		DataSource: msgDS.DataSource,
+		Raw:        message,
+	}:
 	}
 }

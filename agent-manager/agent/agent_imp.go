@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"crypto/subtle"
 	"errors"
 	"fmt"
 	"io"
@@ -92,6 +93,32 @@ func InitAgentService() error {
 	return err
 }
 
+// hasAgentKeyProof reports whether the caller presented the credentials of an
+// already registered agent.
+func hasAgentKeyProof(ctx context.Context, oldAgent *models.Agent) bool {
+	md, ok := metadata.FromIncomingContext(ctx)
+	if !ok {
+		return false
+	}
+
+	ids := md.Get("agent-id")
+	keys := md.Get("agent-key")
+	if len(ids) == 0 || len(keys) == 0 {
+		return false
+	}
+
+	id, err := strconv.ParseUint(ids[0], 10, 32)
+	if err != nil || uint(id) != oldAgent.ID {
+		return false
+	}
+
+	if keys[0] == "" {
+		return false
+	}
+
+	return subtle.ConstantTimeCompare([]byte(keys[0]), []byte(oldAgent.AgentKey)) == 1
+}
+
 func (s *AgentService) RegisterAgent(ctx context.Context, req *AgentRequest) (*AuthResponse, error) {
 	tenantID, ok := s.tenantFromEnrolment(ctx)
 	if !ok {
@@ -117,6 +144,13 @@ func (s *AgentService) RegisterAgent(ctx context.Context, req *AgentRequest) (*A
 	oldAgent := &models.Agent{}
 	err := s.DBConnection.GetFirst(oldAgent, "hostname = ? AND mac = ?", agent.Hostname, agent.Mac)
 	if err == nil {
+		if !hasAgentKeyProof(ctx, oldAgent) {
+			catcher.Error("registration rejected for an already registered agent",
+				errors.New("no proof of possession of the current agent key"),
+				map[string]any{"hostname": oldAgent.Hostname, "id": oldAgent.ID, "process": "agent-manager"})
+			return nil, status.Error(codes.AlreadyExists,
+				"an agent is already registered for this hostname and mac: delete it from the panel before installing again")
+		}
 		if oldAgent.NoRemoteControl != agent.NoRemoteControl {
 			if _, uErr := s.DBConnection.UpdateOnly(&models.Agent{}, "id = ?",
 				map[string]interface{}{"no_remote_control": agent.NoRemoteControl}, oldAgent.ID); uErr != nil {
@@ -258,7 +292,7 @@ func (s *AgentService) DeleteAgent(ctx context.Context, req *DeleteRequest) (*Au
 	delete(s.AgentStreamMap, uint(idInt))
 	s.AgentStreamMutex.Unlock()
 
-	catcher.Info("Agent deleted", map[string]any{"key": key, "deleted_by": req.DeletedBy, "process": "agent-manager"})
+	catcher.Info("Agent deleted", map[string]any{"id": idInt, "deleted_by": req.DeletedBy, "process": "agent-manager"})
 
 	return &AuthResponse{
 		Id:  uint32(idInt),

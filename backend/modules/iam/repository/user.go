@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/utmstack/utmstack/backend/modules/iam/connectors"
 	"github.com/utmstack/utmstack/backend/modules/iam/domain"
+	"github.com/utmstack/utmstack/backend/pkg/tenancy"
 	"gorm.io/gorm"
 )
 
@@ -96,9 +97,68 @@ func (r *pgUserRepository) List(ctx context.Context, f connectors.ListUsersFilte
 	return users, total, nil
 }
 
+func (r *pgUserRepository) FindAccountsByIdentity(ctx context.Context, identityID uuid.UUID) ([]domain.User, error) {
+	var accounts []domain.User
+	err := r.db.WithContext(tenancy.WithAllTenants(ctx)).
+		Where("identity_id = ?", identityID).Order("created_at ASC").Find(&accounts).Error
+	return accounts, err
+}
+
+func (r *pgUserRepository) FindAccountsByEmail(ctx context.Context, email string) ([]domain.User, *domain.Identity, error) {
+	all := tenancy.WithAllTenants(ctx)
+	email = normalizeEmail(email)
+
+	var accounts []domain.User
+	if err := r.db.WithContext(all).Where("email = ?", email).Order("created_at ASC").Find(&accounts).Error; err != nil {
+		return nil, nil, err
+	}
+	if len(accounts) == 0 {
+		return nil, nil, nil
+	}
+
+	var identity *domain.Identity
+	for _, a := range accounts {
+		if a.IdentityID == nil {
+			continue
+		}
+		var i domain.Identity
+		err := r.db.WithContext(all).First(&i, "id = ?", *a.IdentityID).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, nil, err
+		}
+		identity = &i
+		break
+	}
+	return accounts, identity, nil
+}
+
+// Create makes the account and attaches it to the person's identity, creating the identity if this is the
+// first account with that email. When the identity already exists its password stays: whoever creates an
+// account in a tenant must not be able to choose the password the person signs in to every other tenant with.
 func (r *pgUserRepository) Create(ctx context.Context, u *domain.User) error {
 	u.Email = normalizeEmail(u.Email)
-	return r.db.WithContext(ctx).Create(u).Error
+	all := tenancy.WithAllTenants(ctx)
+
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var identity domain.Identity
+		err := tx.WithContext(all).Where("email = ?", u.Email).First(&identity).Error
+		switch {
+		case err == nil:
+			u.PasswordHash = identity.PasswordHash
+		case errors.Is(err, gorm.ErrRecordNotFound):
+			identity = domain.Identity{ID: uuid.New(), Email: u.Email, PasswordHash: u.PasswordHash}
+			if err := tx.WithContext(all).Create(&identity).Error; err != nil {
+				return err
+			}
+		default:
+			return err
+		}
+		u.IdentityID = &identity.ID
+		return tx.Create(u).Error
+	})
 }
 
 func (r *pgUserRepository) Update(ctx context.Context, u *domain.User) error {
@@ -106,10 +166,26 @@ func (r *pgUserRepository) Update(ctx context.Context, u *domain.User) error {
 	return r.db.WithContext(ctx).Save(u).Error
 }
 
+// UpdatePassword changes the person's password, which is one for all their tenants. The account is looked up
+// in the caller's tenant, so a tenant can only reach its own accounts; the identity and the copy each of the
+// person's accounts keeps are then updated together.
 func (r *pgUserRepository) UpdatePassword(ctx context.Context, userID uuid.UUID, hash string) error {
-	return r.db.WithContext(ctx).Model(&domain.User{}).
-		Where("id = ?", userID).
-		Update("password_hash", hash).Error
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		var u domain.User
+		if err := tx.WithContext(ctx).Select("id", "identity_id").First(&u, "id = ?", userID).Error; err != nil {
+			return err
+		}
+		if u.IdentityID == nil {
+			return tx.WithContext(ctx).Model(&domain.User{}).Where("id = ?", userID).Update("password_hash", hash).Error
+		}
+		all := tenancy.WithAllTenants(ctx)
+		if err := tx.WithContext(all).Model(&domain.Identity{}).Where("id = ?", *u.IdentityID).
+			Update("password_hash", hash).Error; err != nil {
+			return err
+		}
+		return tx.WithContext(all).Model(&domain.User{}).Where("identity_id = ?", *u.IdentityID).
+			Update("password_hash", hash).Error
+	})
 }
 
 func (r *pgUserRepository) UpdateStatus(ctx context.Context, userID uuid.UUID, status domain.UserStatus) error {

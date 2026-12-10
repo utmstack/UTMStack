@@ -34,11 +34,9 @@ function FieldSidebarImpl({
     [],
   )
 
-  // Hide raw .keyword variants — the base field covers them.
   const visible = useMemo(
     () =>
       fields
-        .filter((f) => !f.name.endsWith('.keyword'))
         .filter((f) => (q ? f.name.toLowerCase().includes(q.toLowerCase()) : true))
         .sort((a, b) => a.name.localeCompare(b.name)),
     [fields, q]

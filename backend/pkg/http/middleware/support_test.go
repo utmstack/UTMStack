@@ -2,47 +2,37 @@ package middleware
 
 import (
 	"context"
-	"github.com/google/uuid"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+
 	"github.com/utmstack/utmstack/backend/pkg/authz"
 )
 
 const otherTenant = "8f1c1b8e-0000-4000-8000-000000000001"
 
-// cross runs setActor for a credential belonging to one tenant against a host
-// belonging to another, and reports what the request was allowed to become.
-func cross(t *testing.T, method string, host string, support string, a Actor) (*authz.Actor, bool) {
-	t.Helper()
-
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(method, "/x", nil)
-	c.Set(HostTenantKey, host)
-	c.Set(HostSupportKey, support)
-
-	if !setActor(c, a, nil, nil) {
-		return nil, false
-	}
-	return ActorFromGin(c), true
-}
-
-// crossByHeader is the other way in: the credential is on its own host and names
-// the tenant it wants to support.
-func crossByHeader(t *testing.T, method, target, support string, a Actor) (*authz.Actor, bool) {
+// enter runs setActor for a credential that names a tenant by header, and reports what the request was
+// allowed to become. exists says whether the named tenant exists.
+func enter(t *testing.T, method, target string, exists bool, a Actor) (*authz.Actor, bool) {
 	t.Helper()
 
 	c, _ := gin.CreateTestContext(httptest.NewRecorder())
 	c.Request = httptest.NewRequest(method, "/x", nil)
 	c.Request.Header.Set(TenantHeader, target)
-	c.Set(HostTenantKey, a.TenantID)
 
-	supportOf := func(context.Context, string) (string, error) { return support, nil }
+	tenantExists := func(context.Context, string) error {
+		if !exists {
+			return errors.New("no such tenant")
+		}
+		return nil
+	}
 
-	if !setActor(c, a, supportOf, nil) {
+	if !setActor(c, a, tenantExists, nil) {
 		return nil, false
 	}
 	return ActorFromGin(c), true
@@ -58,99 +48,71 @@ func platformAdmin() Actor {
 	}
 }
 
-// A tenant that has granted nothing is unreachable, which is the state every
-// tenant is in until its administrator says otherwise.
-func TestSupportDeniedWhenNotGranted(t *testing.T) {
-	for _, level := range []string{"", authz.SupportNone, "anything-else"} {
-		if _, ok := cross(t, http.MethodGet, otherTenant, level, platformAdmin()); ok {
-			t.Errorf("support access %q let a platform admin in", level)
+// The platform works inside any tenant, reads and writes alike, without the tenant having to allow it.
+func TestPlatformEntersAnyTenant(t *testing.T) {
+	for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete} {
+		a := platformAdmin()
+		actor, ok := enter(t, method, otherTenant, true, a)
+		if !ok {
+			t.Fatalf("%s: the platform was turned away from a tenant", method)
+		}
+		if actor.TenantID != otherTenant {
+			t.Errorf("%s: tenant = %q, want the one named", method, actor.TenantID)
+		}
+		if !slices.Equal(actor.Permissions, a.Permissions) {
+			t.Errorf("%s: permissions = %v, want them untouched", method, actor.Permissions)
 		}
 	}
 }
 
-func TestSupportReadAllowsReadsOnly(t *testing.T) {
-	actor, ok := cross(t, http.MethodGet, otherTenant, authz.SupportRead, platformAdmin())
-	if !ok {
-		t.Fatal("a READ grant turned away a GET")
-	}
-
-	if actor.TenantID != otherTenant {
-		t.Errorf("tenant = %q, want the supported tenant %q", actor.TenantID, otherTenant)
-	}
-	if actor.Support != authz.SupportRead {
-		t.Errorf("support = %q, want READ", actor.Support)
-	}
-
-	// The allowlist keeps reads and drops everything else, including
-	// users.delete, which is neither a read nor a write by name.
-	want := []string{"alerts.read", "users.read"}
-	if !slices.Equal(actor.Permissions, want) {
-		t.Errorf("permissions = %v, want %v", actor.Permissions, want)
+func TestPlatformCannotEnterATenantThatDoesNotExist(t *testing.T) {
+	if _, ok := enter(t, http.MethodGet, otherTenant, false, platformAdmin()); ok {
+		t.Error("a tenant that does not exist was entered")
 	}
 }
 
-// The permission allowlist alone is not enough: a route that requires no
-// permission would be a way through, so the method is checked too.
-func TestSupportReadRefusesWrites(t *testing.T) {
-	for _, method := range []string{http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete} {
-		if _, ok := cross(t, method, otherTenant, authz.SupportRead, platformAdmin()); ok {
-			t.Errorf("a READ grant allowed %s", method)
-		}
-	}
-}
-
-func TestSupportFullAllowsWrites(t *testing.T) {
-	actor, ok := cross(t, http.MethodDelete, otherTenant, authz.SupportFull, platformAdmin())
-	if !ok {
-		t.Fatal("a FULL grant turned away a DELETE")
-	}
-	if actor.TenantID != otherTenant {
-		t.Errorf("tenant = %q, want the supported tenant", actor.TenantID)
-	}
-	if !slices.Contains(actor.Permissions, "alerts.write") {
-		t.Errorf("permissions = %v, want writes kept", actor.Permissions)
-	}
-}
-
-// Support access is what the platform may use, not a door into any tenant from
-// any other. An administrator of one customer stays inside it even where a
-// grant exists, because the grant was made to the platform.
-func TestSupportIsNotAWayBetweenTenants(t *testing.T) {
+// Working inside any tenant is the platform's, not a door between customers: an administrator of one
+// customer stays inside it.
+func TestATenantAdministratorCannotEnterAnotherTenant(t *testing.T) {
 	a := platformAdmin()
 	a.TenantID = "some-other-customer"
 
-	for _, level := range []string{authz.SupportRead, authz.SupportFull} {
-		if _, ok := cross(t, http.MethodGet, otherTenant, level, a); ok {
-			t.Errorf("a tenant administrator crossed into another tenant under %s", level)
-		}
+	if _, ok := enter(t, http.MethodGet, otherTenant, true, a); ok {
+		t.Error("a tenant administrator crossed into another tenant by naming it")
 	}
 }
 
-// Belonging to the default tenant is not itself the platform plane; an analyst
-// there is an ordinary user of an ordinary tenant.
-func TestSupportRequiresAdminNotJustDefaultTenant(t *testing.T) {
+// Belonging to the default tenant is not itself the platform plane; an analyst there is an ordinary user.
+func TestPlatformRequiresAdminNotJustDefaultTenant(t *testing.T) {
 	a := platformAdmin()
 	a.Roles = []string{"ROLE_USER"}
 
-	if _, ok := cross(t, http.MethodGet, otherTenant, authz.SupportFull, a); ok {
+	if _, ok := enter(t, http.MethodGet, otherTenant, true, a); ok {
 		t.Error("a non-administrator of the default tenant crossed into a tenant")
 	}
 }
 
-// Nothing changes for a credential used against its own tenant: no support
-// session, no narrowing.
-func TestOwnTenantIsUntouched(t *testing.T) {
+// An API key has no session. Entering a customer's tenant is a person looking at its data, and a key
+// outlives the reason it was issued for.
+func TestPlatformKeysWithoutASessionCannotEnter(t *testing.T) {
+	a := platformAdmin()
+	a.SessionID = uuid.Nil
+
+	if _, ok := enter(t, http.MethodGet, otherTenant, true, a); ok {
+		t.Error("an API key crossed into a tenant by naming it")
+	}
+}
+
+// Naming its own tenant is not a crossing, so nothing about the request changes.
+func TestOwnTenantHeaderIsNotACrossing(t *testing.T) {
 	a := platformAdmin()
 
-	actor, ok := cross(t, http.MethodDelete, authz.DefaultTenantID, authz.SupportNone, a)
+	actor, ok := enter(t, http.MethodDelete, a.TenantID, false, a)
 	if !ok {
-		t.Fatal("a credential was turned away from its own tenant")
+		t.Fatal("naming its own tenant turned a request away")
 	}
-	if actor.Support != "" {
-		t.Errorf("support = %q, want empty on an ordinary request", actor.Support)
-	}
-	if !slices.Equal(actor.Permissions, a.Permissions) {
-		t.Errorf("permissions = %v, want them untouched", actor.Permissions)
+	if actor.Support != "" || !slices.Equal(actor.Permissions, a.Permissions) {
+		t.Errorf("support = %q permissions = %v, want the request untouched", actor.Support, actor.Permissions)
 	}
 }
 
@@ -162,71 +124,5 @@ func TestReadOnlyPermissionsIsAnAllowlist(t *testing.T) {
 
 	if !slices.Equal(got, want) {
 		t.Errorf("ReadOnlyPermissions = %v, want %v", got, want)
-	}
-}
-
-func TestSupportByHeader(t *testing.T) {
-	actor, ok := crossByHeader(t, http.MethodGet, otherTenant, authz.SupportRead, platformAdmin())
-	if !ok {
-		t.Fatal("a READ grant turned away a platform administrator naming the tenant")
-	}
-	if actor.TenantID != otherTenant {
-		t.Errorf("tenant = %q, want the supported tenant", actor.TenantID)
-	}
-	if actor.Support != authz.SupportRead {
-		t.Errorf("support = %q, want READ", actor.Support)
-	}
-	if slices.Contains(actor.Permissions, "alerts.write") {
-		t.Errorf("permissions = %v, want writes dropped", actor.Permissions)
-	}
-}
-
-// Naming a tenant is not itself permission to enter it.
-func TestSupportByHeaderNeedsTheGrant(t *testing.T) {
-	if _, ok := crossByHeader(t, http.MethodGet, otherTenant, authz.SupportNone, platformAdmin()); ok {
-		t.Error("a header let a platform admin into a tenant that granted nothing")
-	}
-}
-
-func TestSupportByHeaderRefusesNonPlatform(t *testing.T) {
-	a := platformAdmin()
-	a.TenantID = "some-other-customer"
-
-	if _, ok := crossByHeader(t, http.MethodGet, otherTenant, authz.SupportFull, a); ok {
-		t.Error("a tenant administrator crossed into another tenant by naming it")
-	}
-}
-
-func TestSupportByHeaderKeepsTheMethodGuard(t *testing.T) {
-	if _, ok := crossByHeader(t, http.MethodPost, otherTenant, authz.SupportRead, platformAdmin()); ok {
-		t.Error("a READ grant allowed a POST")
-	}
-}
-
-// An API key has no session. Support access is a person looking at a customer's
-// data, and a key outlives the reason it was issued for.
-func TestSupportRefusesCredentialsWithoutASession(t *testing.T) {
-	a := platformAdmin()
-	a.SessionID = uuid.Nil
-
-	if _, ok := crossByHeader(t, http.MethodGet, otherTenant, authz.SupportFull, a); ok {
-		t.Error("an API key crossed into a tenant by naming it")
-	}
-	if _, ok := cross(t, http.MethodGet, otherTenant, authz.SupportFull, a); ok {
-		t.Error("an API key crossed into a tenant by host")
-	}
-}
-
-// A tenant that granted nothing is not a reason to reject a request that was
-// not trying to cross in the first place.
-func TestOwnTenantHeaderIsNotACrossing(t *testing.T) {
-	a := platformAdmin()
-
-	actor, ok := crossByHeader(t, http.MethodDelete, a.TenantID, authz.SupportNone, a)
-	if !ok {
-		t.Fatal("naming its own tenant turned a request away")
-	}
-	if actor.Support != "" {
-		t.Errorf("support = %q, want empty", actor.Support)
 	}
 }

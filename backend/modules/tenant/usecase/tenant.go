@@ -3,7 +3,6 @@ package usecase
 import (
 	"context"
 	"fmt"
-	"net"
 	"strings"
 
 	"github.com/google/uuid"
@@ -33,23 +32,9 @@ func (u *tenantUsecase) Create(ctx context.Context, req dto.CreateRequest) (*dom
 		return nil, domain.ErrNameRequired
 	}
 
-	host, err := normalizeDomain(req.Domain)
-	if err != nil {
-		return nil, err
-	}
-
-	existing, err := u.repo.FindByDomain(ctx, host)
-	if err != nil {
-		return nil, err
-	}
-	if existing != nil {
-		return nil, domain.ErrDomainTaken
-	}
-
 	t := &domain.Tenant{
 		ID:     uuid.New(),
 		Name:   name,
-		Domain: host,
 		Status: domain.StatusActive,
 	}
 	if err := u.repo.Create(ctx, t); err != nil {
@@ -79,23 +64,6 @@ func (u *tenantUsecase) Update(ctx context.Context, id uuid.UUID, req dto.Update
 
 	if name := strings.TrimSpace(req.Name); name != "" {
 		t.Name = name
-	}
-
-	if req.Domain != "" {
-		host, err := normalizeDomain(req.Domain)
-		if err != nil {
-			return nil, err
-		}
-		if host != t.Domain {
-			taken, err := u.repo.FindByDomain(ctx, host)
-			if err != nil {
-				return nil, err
-			}
-			if taken != nil {
-				return nil, domain.ErrDomainTaken
-			}
-			t.Domain = host
-		}
 	}
 
 	if req.Status != "" {
@@ -143,30 +111,6 @@ func (u *tenantUsecase) List(ctx context.Context, f dto.Filter) ([]domain.Tenant
 	}
 	return u.repo.List(ctx, f)
 }
-
-func (u *tenantUsecase) SetSupportAccess(ctx context.Context, id uuid.UUID, level domain.SupportAccess) (*domain.Tenant, error) {
-	if level != domain.SupportNone && level != domain.SupportRead && level != domain.SupportFull {
-		return nil, domain.ErrSupportInvalid
-	}
-	if id.String() == authz.DefaultTenantID {
-		return nil, domain.ErrDefaultTenant
-	}
-
-	t, err := u.GetByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	if t.Status == domain.StatusTerminated {
-		return nil, domain.ErrAlreadyTerminated
-	}
-
-	t.SupportAccess = level
-	if err := u.repo.Update(ctx, t); err != nil {
-		return nil, err
-	}
-	return t, nil
-}
-
 func (u *tenantUsecase) Terminate(ctx context.Context, id uuid.UUID) error {
 	// Authorisation reads from this tenant: terminating it leaves no way back.
 	if id.String() == authz.DefaultTenantID {
@@ -226,68 +170,10 @@ func (u *tenantUsecase) PermanentlyDelete(ctx context.Context, id uuid.UUID) err
 	return u.repo.Delete(ctx, id)
 }
 
-func (u *tenantUsecase) ResolveDomain(ctx context.Context, host string) (*domain.Tenant, error) {
-	if h, _, err := net.SplitHostPort(host); err == nil {
-		host = h
-	}
-
-	t, err := u.repo.FindByDomain(ctx, strings.ToLower(strings.TrimSpace(host)))
-	if err != nil {
-		return nil, err
-	}
-	if t == nil {
-		return nil, domain.ErrNotFound
-	}
-
-	return t, nil
-}
-
 func validStatus(s domain.TenantStatus) bool {
 	switch s {
 	case domain.StatusActive, domain.StatusSuspended, domain.StatusTerminated:
 		return true
 	}
 	return false
-}
-
-func normalizeDomain(raw string) (string, error) {
-	host := strings.ToLower(strings.TrimSpace(raw))
-	host = strings.TrimSuffix(host, ".")
-
-	if host == "" {
-		return "", domain.ErrDomainRequired
-	}
-	if len(host) > 253 || strings.Contains(host, " ") {
-		return "", domain.ErrDomainInvalid
-	}
-
-	labels := strings.Split(host, ".")
-	if len(labels) < 2 {
-		return "", domain.ErrDomainInvalid
-	}
-
-	for _, l := range labels {
-		if !validLabel(l) {
-			return "", domain.ErrDomainInvalid
-		}
-	}
-
-	return host, nil
-}
-
-func validLabel(l string) bool {
-	if l == "" || len(l) > 63 {
-		return false
-	}
-	if strings.HasPrefix(l, "-") || strings.HasSuffix(l, "-") {
-		return false
-	}
-	for _, r := range l {
-		switch {
-		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '-':
-		default:
-			return false
-		}
-	}
-	return true
 }

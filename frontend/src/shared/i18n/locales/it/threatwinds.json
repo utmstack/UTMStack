@@ -8,9 +8,19 @@
     "loading": "Caricamento stato integrazione…",
     "failed": "Impossibile caricare lo stato dell'integrazione ThreatWinds.",
     "retry": "Riprova",
+    "allowlist": "Elenco di esclusione dei feed",
+    "allowlistHint": "IP, CIDR, domini e wildcard esclusi dal comparatore dei feed ThreatWinds. Separati da virgola.",
+    "allowlistTitle": "Elenco di esclusione (IP, CIDR, domini)",
+    "allowlistSubtitle": "Supporta IP singoli (IPv4/IPv6), intervalli CIDR, domini esatti o wildcard (*.example.com). Gli IP privati e di loopback sono già esclusi automaticamente dalle avvisi di threat intelligence.",
+    "allowlistPlaceholder": "8.8.8.8, 192.168.0.0/16, 2001:db8::1, example.com, *.example.com",
+    "allowlistInvalidEntry": "Voce non valida: {{entry}}",
+    "save": "Salva",
+    "saving": "Salvataggio…",
     "toast": {
         "enabled": "Contribuzione attivata",
         "disabled": "Contribuzione disattivata",
-        "failed": "Impossibile aggiornare l'impostazione di contribuzione"
+        "failed": "Impossibile aggiornare l'impostazione di contribuzione",
+        "allowlistSaved": "Elenco di esclusione salvato",
+        "allowlistFailed": "Impossibile salvare l'elenco di esclusione"
     }
 }

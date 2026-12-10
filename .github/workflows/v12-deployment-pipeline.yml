@@ -598,7 +598,7 @@ jobs:
       API_SECRET: ${{ secrets.API_SECRET }}
       CM_ENCRYPT_SALT: ${{ secrets.CM_ENCRYPT_SALT }}
       CM_SIGN_PUBLIC_KEY: ${{ secrets.CM_SIGN_PUBLIC_KEY }}
-      
+
   publish_new_version:
     name: Publish New Version to Customer Manager
     needs: [all_builds_complete, generate_changelog, setup_deployment]
@@ -634,12 +634,25 @@ jobs:
           fi
 
           if [ "$ENVIRONMENT" = "dev" ]; then
-            cmAuth='${{ secrets.CM_SERVICE_ACCOUNT_DEV }}'
+            auth_token="$CM_AUTH_DEV"
+            auth_headers=(-H "authorization: Bearer $auth_token")
+          else
+            auth_json="$CM_AUTH_PROD"
+            auth_headers=(-H "id: $(echo "$auth_json" | jq -r '.id')"
+                         -H "key: $(echo "$auth_json" | jq -r '.key')")
+          fi
+
+
+
+          if [ "$ENVIRONMENT" = "dev" ]; then
+            auth_token='${{ secrets.CM_SERVICE_ACCOUNT_DEV }}'
+            auth_headers=(-H "authorization: Bearer $auth_token")
+
           else
             cmAuth='${{ secrets.CM_SERVICE_ACCOUNT_PROD }}'
+            auth_headers=(-H "id: $(echo "$cmAuth" | jq -r '.id')"
+                         -H "key: $(echo "$cmAuth" | jq -r '.key')")
           fi
-          id=$(echo "$cmAuth" | jq -r '.id')
-          key=$(echo "$cmAuth" | jq -r '.key')
 
           for product_id in $(echo "$SCHEDULE_INSTANCES" | jq -r 'keys[]'); do
             echo "Registering $TAG for product: $product_id"
@@ -653,8 +666,7 @@ jobs:
 
             response=$(curl -s -X POST "${CM_URL}/api/v1/versions/register" \
               -H "Content-Type: application/json" \
-              -H "id: $id" \
-              -H "key: $key" \
+              "${auth_headers[@]}" \
               -d "$body")
 
             echo "Response: $response"
@@ -697,12 +709,13 @@ jobs:
           fi
 
           if [ "$ENVIRONMENT" = "dev" ]; then
-            auth_json="$CM_AUTH_DEV"
+            auth_token="$CM_AUTH_DEV"
+            auth_headers=(-H "authorization: Bearer $auth_token")
           else
             auth_json="$CM_AUTH_PROD"
+            auth_headers=(-H "id: $(echo "$auth_json" | jq -r '.id')"
+                         -H "key: $(echo "$auth_json" | jq -r '.key')")
           fi
-          auth_id=$(echo "$auth_json" | jq -r '.id')
-          auth_key=$(echo "$auth_json" | jq -r '.key')
 
           scheduled=0
           for product_id in $(echo "$SCHEDULE_INSTANCES" | jq -r 'keys[]'); do
@@ -717,9 +730,12 @@ jobs:
 
               response=$(curl -s -w "\n%{http_code}" -X POST "${CM_URL}/api/v1/updates" \
                 -H "Content-Type: application/json" \
-                -H "id: $auth_id" \
-                -H "key: $auth_key" \
+                "${auth_headers[@]}" \
                 -d "{\"instances_ids\": [\"$instance_id\"], \"version\": \"$TAG\", \"product_id\": \"$product_id\"}")
+
+
+
+
 
               http_code=$(echo "$response" | tail -n1)
               body=$(echo "$response" | sed '$d')

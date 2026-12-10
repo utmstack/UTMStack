@@ -21,8 +21,10 @@ import (
 	"github.com/utmstack/utmstack/backend/modules/iam/connectors"
 	"github.com/utmstack/utmstack/backend/modules/iam/domain"
 	"github.com/utmstack/utmstack/backend/modules/iam/dto"
+	"github.com/utmstack/utmstack/backend/pkg/authz"
 	"github.com/utmstack/utmstack/backend/pkg/jwt"
 	"github.com/utmstack/utmstack/backend/pkg/ratelimit"
+	"github.com/utmstack/utmstack/backend/pkg/tenancy"
 )
 
 const (
@@ -167,13 +169,15 @@ func (u *tfaUsecase) VerifyLoginCode(ctx context.Context, input dto.TfaVerifyCod
 		return nil, domain.ErrLoginBlocked
 	}
 
-	user, err := u.userRepo.FindByID(ctx, userID)
+	// The pre-auth token names a person, not a tenant: find the account, then act in its tenant.
+	user, err := u.userRepo.FindByID(tenancy.WithAllTenantsRead(ctx), userID)
 	if err != nil {
 		return nil, err
 	}
 	if user == nil || user.Status != domain.UserStatusActive {
 		return nil, domain.ErrInvalidCredentials
 	}
+	ctx = authz.WithTenantID(ctx, user.TenantID.String())
 
 	if err := u.acceptCode(ctx, user.ID, input.Code); err != nil {
 		if u.limiter != nil {

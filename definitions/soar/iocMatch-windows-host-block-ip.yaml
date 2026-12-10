@@ -1,11 +1,4 @@
 # UTMStack system SOAR flow
-#
-# Standard response for the 'iocMatch' liveops template. The relpath
-# 'iocMatch-windows-host-block-ip' is the resolver key (frontend common-response.ts matches
-# template + platform, linux preferred when the host is unknown).
-# The trigger is a placeholder on purpose: a broad condition would
-# auto-fire this on every alert, and these are destructive actions.
-#
 - name: 'Block threat IP'
   description: 'Threat feed indicator matched. Block the bad IP in both directions at the Windows Firewall.'
   conditions:
@@ -18,16 +11,15 @@
     step_0:
         kind: executor
         executor: shell
-        command: 'netsh advfirewall firewall add rule name="BlockIOC-$(alert.adversary.ip)" dir=in action=block remoteip="$(alert.adversary.ip)"'
-        shell: powershell
-        platform: windows
-        onSuccess:
-          - step_1
-        onError:
-          - step_1
-    step_1:
-        kind: executor
-        executor: shell
-        command: 'netsh advfirewall firewall add rule name="BlockIOC-$(alert.adversary.ip)-out" dir=out action=block remoteip="$(alert.adversary.ip)"'
+        command: >-
+          $ip = $(alert.adversary.ip);
+          foreach ($direction in 'Inbound','Outbound') {
+          $name = 'UTMStack-Block-{0}-{1}' -f $ip,$direction;
+          $rule = @{Name=$name; Direction=$direction; Enabled='True'; Profile='Any'; Action='Block'; RemoteAddress=$ip; ErrorAction='Stop'};
+          if (Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue) {
+          Set-NetFirewallRule @rule
+          } else {
+          New-NetFirewallRule @rule -DisplayName $name
+          } }
         shell: powershell
         platform: windows
