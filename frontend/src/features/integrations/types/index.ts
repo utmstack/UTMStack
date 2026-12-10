@@ -21,7 +21,7 @@ export interface IntegrationResponse {
   description?: string;
   icon?: string;
   systemOwner: boolean;
-  /** Whether this tenant has any configuration group for it (pullers only). */
+  technology?: TechnologyEntry | null;
   configured: boolean;
 }
 
@@ -138,7 +138,7 @@ export interface Integration {
   guideChannel?: IntegrationGuideChannel;
   /** Forwarder configuration data type when it differs from the integration's log data type. */
   forwarderDataType?: string;
-  /** This entry is a presentation/demo fallback and has no catalog row of its own. */
+  /** This card rides a shared standard channel and is Basic by construction. */
   guideOnly?: boolean;
   /** Technology-specific filters passed to Log Explorer. */
   logFilters?: IntegrationLogFilter[];

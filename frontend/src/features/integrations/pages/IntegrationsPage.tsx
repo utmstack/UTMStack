@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -11,11 +11,11 @@ import { IntegrationsHeader } from '@/features/integrations/components/Integrati
 import { IntegrationCard } from '@/features/integrations/components/IntegrationCard'
 import { IntegrationDrawer } from '@/features/integrations/components/IntegrationDrawer'
 import { AddCustomIntegrationCard } from '@/features/integrations/components/AddCustomIntegrationCard'
+import { InfiniteScrollSentinel } from '@/shared/components/ui/infinite-scroll'
 import { CreateIntegrationDrawer } from '@/features/integrations/components/CreateIntegrationDrawer'
 import { KIND_META, categoryLabel } from '@/features/integrations/constants'
 import { SYSTEM_MODULES } from '@/features/integrations/constants/systemModules'
-import { BUILTIN_ALIASES } from '@/features/integrations/constants/technologyCatalog'
-import { TECHNOLOGY_GUIDES } from '@/features/integrations/constants/technologyGuides'
+import { BUILTIN_ALIASES } from '@/features/integrations/constants/systemModules'
 import { integrationLevel, type IntegrationLevel } from '@/features/integrations/constants/integrationLevel'
 import { technologyToIntegration } from '@/features/integrations/utils/technologyIntegration'
 import { useAvailableDataTypes } from '@/features/log-explorer/services/useAvailableDataTypes'
@@ -47,6 +47,16 @@ function displayModuleName(moduleName: string): string {
 }
 
 function mapModuleToIntegration(module: IntegrationResponse, t: TFunction): Integration {
+  if (module.technology) {
+    const card = technologyToIntegration(
+      module.technology,
+      t,
+      module.id,
+      module.configured ? 'configured' : 'available',
+    )
+    const aliases = BUILTIN_ALIASES[module.name]
+    return { ...card, guideOnly: true, aliases: aliases ?? card.aliases }
+  }
   const isSystem = module.systemOwner
   // System integrations: icon, description and category are owned by the frontend
   // (per-theme icons + i18n). Custom ones keep using the catalog row's own icon
@@ -189,15 +199,32 @@ export function IntegrationsPage() {
 
   const { dataTypes, isReady } = useAvailableDataTypes()
 
-  const modules = integrations.integrations.data || []
-  // Catalog integrations from the backend, then the technology cards: products
-  // with no integration of their own that reach UTMStack through a channel the
-  // release ships (syslog, JSON lines, NetFlow, the agents, the cloud
-  // integrations). They are frontend-owned and Basic by construction.
+  const listQuery = integrations.integrations
+  const modules = useMemo(
+    () => (listQuery.data ? listQuery.data.pages.flatMap((p) => p.items) : []),
+    [listQuery.data],
+  )
+  // The catalog is large (seeded technology rows), so pages load on scroll.
+  const loadMore = () => { void listQuery.fetchNextPage() }
+  // Onboarding deep-links ?agent=windows|linux straight to an agent card; make
+  // sure the page holding it is loaded before deciding it's missing.
+  const agent = params.get('agent')
+  const agentName = agent === 'windows' || agent === 'linux' ? `${agent.toUpperCase()}_AGENT` : null
+  useEffect(() => {
+    if (
+      agentName &&
+      !modules.some((m) => m.name === agentName) &&
+      listQuery.hasNextPage &&
+      !listQuery.isFetchingNextPage
+    ) {
+      void listQuery.fetchNextPage()
+    }
+  }, [agentName, modules, listQuery.hasNextPage, listQuery.isFetchingNextPage])
+  // Catalog integrations from the backend: system modules, the technology cards
+  // (their guide payload rides on the row's `technology` field) and the custom
+  // ones. All identity, ordering and status is backend-owned.
   const displayList = useMemo(() => {
-    const catalog = modules.map((module) => mapModuleToIntegration(module, t))
-    const technologies = TECHNOLOGY_GUIDES.map((tech) => technologyToIntegration(tech, t))
-    return [...catalog, ...technologies]
+    return modules.map((module) => mapModuleToIntegration(module, t))
   }, [modules, t])
 
   // The raw catalog row for the module being edited (for its actual stored icon).
@@ -235,9 +262,8 @@ export function IntegrationsPage() {
 
   // The drawer reads the live mapped integration (by id) so its status reflects
   // enable/disable toggles immediately after the modules query refetches.
-  const agent = params.get('agent')
-  const requestedAgent = agent === 'windows' || agent === 'linux'
-    ? displayList.find((i) => i.systemOwner && i.moduleName === `${agent.toUpperCase()}_AGENT`)
+  const requestedAgent = agentName
+    ? displayList.find((i) => i.systemOwner && i.moduleName === agentName)
     : null
   const openLive = open ? displayList.find((d) => d.id === open.id) ?? open : requestedAgent
   const closeDrawer = () => {
@@ -339,6 +365,12 @@ export function IntegrationsPage() {
           )}
         </div>
       </div>
+
+      <InfiniteScrollSentinel
+        onReach={loadMore}
+        hasMore={!!listQuery.hasNextPage}
+        loading={listQuery.isFetchingNextPage}
+      />
 
       {openLive && (
         <IntegrationDrawer

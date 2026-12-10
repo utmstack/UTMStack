@@ -51,3 +51,26 @@ export const SYSTEM_MODULES: Record<string, SystemModuleMeta> = {
   UTMSTACK: { icon: 'utmstack.svg', category: 'siem' },
   FILE_CLASSIFICATION:{ category: 'operating-system',icon: 'file-classification.svg', iconDark: 'file-classification.svg' }
 }
+
+// Search aliases for built-in system modules, keyed by module name.
+export const BUILTIN_ALIASES: Record<string, string[]> = {
+  AWS_IAM_USER: ["AWS CloudTrail", "Amazon Web Services"],
+  AZURE: ["Azure Event Hubs", "Microsoft", "Microsoft Azure", "Microsoft Entra ID"],
+  BITDEFENDER: ["Bitdefender", "Bitdefender GravityZone"],
+  CISCO: ["Cisco", "Cisco Secure Client (AnyConnect) VPN", "Cisco Secure Firewall ASA"],
+  CROWDSTRIKE: ["CrowdStrike", "CrowdStrike Falcon"],
+  ESET: ["ESET", "ESET PROTECT"],
+  FIRE_POWER: ["Cisco", "Cisco Secure Firewall Threat Defense"],
+  FORTIGATE: ["FortiAnalyzer", "Fortinet", "Fortinet Zero Trust Network Access"],
+  GCP: ["Google", "Google Cloud", "Google Cloud Audit Logs"],
+  LINUX_AGENT: ["AppArmor", "CRI-O", "ConfigServer Security & Firewall (CSF)", "DNF / YUM package manager", "K3s", "Kubernetes kubelet", "Linux Audit Logs (auditd)", "Linux Audit project", "Linux Kernel", "Linux-PAM", "Linux-PAM (Pluggable Authentication Modules)", "OpenSSH Server", "OpenSSH Server (sshd)", "PackageKit", "Podman", "RKE2", "SELinux", "SELinux (with setroubleshoot)", "UFW (Uncomplicated Firewall)", "UFW", "Uncomplicated Firewall (UFW)", "cron (cronie / Vixie cron)", "firewalld", "iptables (netfilter LOG target)", "nftables", "nftables / iptables (netfilter)", "polkit", "polkit (pkexec)", "rsyslog", "shadow-utils (useradd, usermod, groupadd, passwd)", "su (util-linux)", "sudo", "systemd journald", "systemd project", "systemd timers"],
+  MERAKI: ["Cisco", "Cisco Meraki"],
+  O365: ["Microsoft", "Microsoft 365 Audit Logs", "Microsoft 365 Copilot"],
+  O365_GRAPH: ["Microsoft", "Microsoft Graph"],
+  PALO_ALTO: ["Palo Alto Networks", "Palo Alto Networks Next-Generation Firewall (PAN-OS)", "Panorama"],
+  SENTINEL_ONE: ["SentinelOne", "SentinelOne Singularity"],
+  SONIC_WALL: ["SonicWall", "SonicWall Firewall (SonicOS)"],
+  SOPHOS: ["Sophos", "Sophos Central"],
+  SURICATA: ["Open Information Security Foundation (OISF)", "Suricata"],
+  WINDOWS_AGENT: ["Active Directory Certificate Services", "Active Directory Certificate Services (AD CS)", "Active Directory Domain Services", "Group Policy", "Kerberos Key Distribution Center", "Microsoft", "Microsoft Defender Antivirus", "NTLM authentication", "Task Scheduler", "Windows Defender Firewall and IPsec", "Windows Event Forwarding / Windows Event Collector", "Windows Event Log", "Windows File Server share auditing (SMB server)", "Windows Management Instrumentation (WMI)", "Windows Remote Management (WinRM) and PowerShell Remoting"],
+}

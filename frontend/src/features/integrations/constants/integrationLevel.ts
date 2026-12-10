@@ -64,8 +64,8 @@ export type IntegrationLevel = 'advanced' | 'basic'
  * them stays Basic. That is why technology cards are Basic by construction
  * and only catalog integrations are looked up here.
  */
-export function integrationLevel(i: Pick<Integration, 'dataType' | 'systemOwner' | 'guideOnly'>): IntegrationLevel {
-  if (i.guideOnly || i.systemOwner === false) return 'basic'
+export function integrationLevel(i: Pick<Integration, 'dataType' | 'systemOwner'>): IntegrationLevel {
+  if (i.systemOwner === false) return 'basic'
   const shipped = i.dataType ? SHIPPED_CONTENT[i.dataType] : undefined
   return shipped && shipped.filter && shipped.rules > 0 ? 'advanced' : 'basic'
 }

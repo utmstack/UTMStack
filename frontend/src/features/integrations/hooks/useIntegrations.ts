@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation, useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { createIntegrationsService } from '@/features/integrations/service/integrations.service'
 import type {
   IntegrationResponse,
@@ -20,7 +20,7 @@ const INTEGRATIONS_QUERY_KEYS = {
 
 export interface UseIntegrationsResult {
   // Queries
-  integrations: ReturnType<typeof useQuery<IntegrationResponse[]>>
+  integrations: ReturnType<typeof useInfiniteQuery<{ items: IntegrationResponse[]; total: number; page: number }>>
   integration: (id: string) => ReturnType<typeof useQuery<IntegrationResponse>>
   dataTypes: ReturnType<typeof useQuery<DataTypeOption[]>>
   configGroups: (integration: string) => ReturnType<typeof useQuery<ConfigGroupResponse[]>>
@@ -48,9 +48,12 @@ export function useIntegrations(baseUrl?: string): UseIntegrationsResult {
   const queryClient = useQueryClient()
   const service = createIntegrationsService(baseUrl)
 
-  const integrations = useQuery({
+  const integrations = useInfiniteQuery({
     queryKey: INTEGRATIONS_QUERY_KEYS.list(),
-    queryFn: () => service.listIntegrations(),
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => service.listIntegrations({ page: pageParam, size: 200 }),
+    getNextPageParam: (last, all) =>
+      all.length >= last.total ? undefined : last.page + 1,
   })
 
   const integration = (id: string) =>
@@ -119,13 +122,15 @@ export function useIntegrations(baseUrl?: string): UseIntegrationsResult {
     () =>
       integrations.isLoading ||
       dataTypes.isLoading ||
-      createIntegration.isPending ||
-      updateIntegration.isPending ||
-      deleteIntegration.isPending ||
-      saveConfigGroup.isPending ||
-      deleteConfigGroup.isPending,
+    createIntegration.isPending ||
+    updateIntegration.isPending ||
+    deleteIntegration.isPending ||
+    saveConfigGroup.isPending ||
+    deleteConfigGroup.isPending ||
+    integrations.isFetching,
     [
       integrations.isLoading,
+      integrations.isFetching,
       dataTypes.isLoading,
       createIntegration.isPending,
       updateIntegration.isPending,

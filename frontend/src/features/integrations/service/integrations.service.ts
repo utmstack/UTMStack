@@ -8,8 +8,8 @@ import type {
 } from '@/features/integrations/types'
 
 export interface IntegrationsService {
-  // Catalog
-  listIntegrations(): Promise<IntegrationResponse[]>
+  // Catalog — paged; the integrations page appends pages on scroll.
+  listIntegrations(params: { page: number; size: number }): Promise<{ items: IntegrationResponse[]; total: number; page: number }>
   getIntegration(id: string): Promise<IntegrationResponse>
   createIntegration(data: CreateIntegrationRequest): Promise<IntegrationResponse>
   updateIntegration(id: string, data: UpdateIntegrationRequest): Promise<IntegrationResponse>
@@ -28,10 +28,12 @@ export function createIntegrationsService(baseUrl?: string): IntegrationsService
   const api = createApiClient(baseUrl)
 
   return {
-    // The integrations page is a full catalog (cards/tabs), not a paginated table.
-    // GET /integrations defaults to page size 20 (database.Params), so request the
-    // backend max (MaxPageSize=200) to bring everything in one call.
-    listIntegrations: () => api.get<IntegrationResponse[]>(`${BASE}?size=200`),
+    // One page of the catalog; the page loops through them on scroll. The
+    // backend caps a single page at MaxPageSize=200 and paginates 0-based.
+    listIntegrations: async ({ page, size }) => {
+      const res = await api.getPaged<IntegrationResponse[]>(`${BASE}?page=${page}&size=${size}`)
+      return { items: res.data, total: res.total, page }
+    },
 
     getIntegration: (id) => api.get<IntegrationResponse>(`${BASE}/${id}`),
 
