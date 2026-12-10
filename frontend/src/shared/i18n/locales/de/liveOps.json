@@ -13,6 +13,7 @@
     "eventOrigin": "Ereignisquelle",
     "eventDestination": "Ereignisziel",
     "noEndpoint": "Keine Endpunktidentität angegeben",
+    "highlights": "Auswahl",
     "header": "Live-Betrieb",
     "live": "LIVE",
     "replay": "WIEDERGABE",

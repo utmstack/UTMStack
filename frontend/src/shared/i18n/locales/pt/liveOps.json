@@ -13,6 +13,7 @@
     "eventOrigin": "Origem do evento",
     "eventDestination": "Destino do evento",
     "noEndpoint": "Identidade do dispositivo ausente",
+    "highlights": "Destaques",
     "header": "Operações ao vivo",
     "live": "AO VIVO",
     "replay": "REPRODUÇÃO",

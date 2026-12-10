@@ -13,6 +13,7 @@
     "eventOrigin": "Origen del evento",
     "eventDestination": "Destino del evento",
     "noEndpoint": "Sin identidad del equipo",
+    "highlights": "Destacadas",
     "header": "Operaciones en vivo",
     "live": "EN VIVO",
     "replay": "REPRODUCCIÓN",

@@ -91,3 +91,8 @@ describe('waitForAiSummary', () => {
     expect(fetchAlert.mock.calls.length).toBeLessThanOrEqual(2)
   })
 })
+
+it('recognizes populated legacy notes and leaves an empty assessment marker eligible for analysis', () => {
+  expect(hasAiSummary({ id: 'a', notes: '"[AI SOC Agent]  "' })).toBe(false)
+  expect(hasAiSummary({ id: 'a', notes: 'Straße\n[ai soc agent] Reviewed the session' })).toBe(true)
+})

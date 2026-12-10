@@ -66,7 +66,18 @@ func (c *SocAIClient) StreamAgentTask(ctx context.Context, body []byte) (*http.R
 }
 
 func (c *SocAIClient) Analyze(ctx context.Context, alertJSON []byte) (int, []byte, error) {
-	url := c.baseURL + "/api/v1/analyze"
+	return c.postAlert(ctx, "/api/v1/analyze", alertJSON)
+}
+
+func (c *SocAIClient) StartAssessment(ctx context.Context, alertJSON []byte) (int, []byte, error) {
+	return c.postAlert(ctx, "/api/v1/assessments", alertJSON)
+}
+
+func (c *SocAIClient) postAlert(ctx context.Context, path string, alertJSON []byte) (int, []byte, error) {
+	if c == nil {
+		return 0, nil, fmt.Errorf("SOC AI service unavailable")
+	}
+	url := c.baseURL + path
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(alertJSON))
 	if err != nil {

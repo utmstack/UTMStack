@@ -20,7 +20,7 @@ var (
 	alertFields = []string{
 		"id", "name", "severity", "status", "category", "technique", "@timestamp", "dataSource", "dataType",
 		"description", "adversary.ip", "adversary.host", "adversary.user", "adversary.port", "target.ip",
-		"target.host", "target.user", "target.port", "tags", "notes", "impactScore", "echoes", "tenantId", "parentId",
+		"target.host", "target.user", "target.port", "tags", "notes", "statusObservation", "impactScore", "echoes", "tenantId", "parentId",
 	}
 	relatedFields = []string{"id", "name", "severity", "status", "@timestamp", "adversary.ip", "target.ip", "target.host", "tags"}
 )

@@ -13,6 +13,7 @@
     "eventOrigin": "Origine de l’événement",
     "eventDestination": "Destination de l’événement",
     "noEndpoint": "Aucune identité de terminal fournie",
+    "highlights": "À la une",
     "header": "Opérations en direct",
     "live": "EN DIRECT",
     "replay": "LECTURE",

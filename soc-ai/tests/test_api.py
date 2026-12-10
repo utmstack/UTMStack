@@ -111,3 +111,30 @@ async def test_a_throttled_model_is_reported_as_such_not_as_a_generic_error():
         r = await c.post("/api/v1/agent/task", json={"task": "hi"}, headers=KEY)
 
     assert "event: error" in r.text and "too many requests" in r.text and "An error has occurred" not in r.text
+
+
+async def test_assessment_uses_authenticated_tenant_and_coalesces_simultaneous_requests():
+    import asyncio
+    finish = asyncio.Event()
+    seen = []
+
+    class Rt(Runtime):
+        async def triage(self, alert_id, tenant, **kwargs):
+            seen.append((alert_id, tenant, kwargs))
+            await finish.wait()
+            return "written"
+
+    rt = Rt(Settings(internal_key="k", triage_concurrency=1), FakeBackend(), Scripted())
+    url = "/api/v1/assessments"
+    body = {"id": "a", "tenantId": "wrong"}
+    headers = {**KEY, "X-Tenant-Id": "right"}
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(rt)), base_url="http://t") as c:
+        assert (await c.post(url, json=body)).status_code == 401
+        assert (await c.post(url, json=body, headers=KEY)).status_code == 400
+        assert (await c.post(url, json={}, headers=headers)).status_code == 422
+        for _ in range(2):
+            assert (await c.post(url, json=body, headers=headers)).status_code == 202
+        assert (await c.post(url, json={"id": "b"}, headers=headers)).status_code == 429
+        finish.set()
+        await asyncio.sleep(0)
+        assert seen == [("a", "right", {"assessment_only": True})]

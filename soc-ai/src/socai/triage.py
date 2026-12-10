@@ -8,6 +8,7 @@ four steps.
 
 from __future__ import annotations
 
+import json
 from typing import Any, Literal
 
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -26,6 +27,15 @@ from .shaping import render
 from .tools import Toolbox
 
 MARK = "[AI SOC Agent]"
+
+
+def has_assessment(text: str) -> bool:
+    if text.startswith('"') and text.endswith('"'):
+        try:
+            text = json.loads(text)
+        except ValueError:
+            pass
+    return bool(text.lower().partition(MARK.lower())[2].strip())
 
 
 class Verdict(BaseModel):
@@ -70,9 +80,9 @@ def risk_for(score: int) -> str:
     return "High" if score >= 70 else "Medium" if score >= 40 else "Low"
 
 
-def format_note(v: Verdict, score: int | None = None) -> str:
+def format_note(v: Verdict, score: int | None = None, *, status: str | None = None) -> str:
     """The single line the alerts page parses. The order and the separators are its contract."""
-    state = "Completed" if v.classification == "possible false positive" else "Open"
+    state = status or ("Completed" if v.classification == "possible false positive" else "Open")
     score = score if score is not None else (v.score if v.score is not None else 50)
 
     return (f"{MARK} Score: {score}/100 - {state} - {risk_for(score)} Risk | Threat Assessment: {_clean(v.threat_assessment)} "
@@ -96,6 +106,7 @@ enough. Say you are not confident only when a specific lookup would change your 
 class TriageState(TypedDict, total=False):
     alert_id: str
     facts: dict[str, Any]
+    assessment_only: bool
     force: bool  # a person asked for this one: assess it again even if it was assessed before
     verdict: Verdict
     investigation: str
@@ -121,13 +132,19 @@ def triage_graph(model: BaseChatModel, backend: Backend, settings: Settings, age
                 return {"outcome": f"failed: {exc}"}
 
         # An echo repeats its parent, which is the alert a person sees and the one worth a model call.
-        if not state.get("force") and (facts.get("alert") or {}).get("parentId"):
+        if not (state.get("force") or state.get("assessment_only")) and (facts.get("alert") or {}).get("parentId"):
             return {"outcome": "skipped: echo of a grouped alert"}
 
-        if not state.get("force") and MARK in str((facts.get("alert") or {}).get("notes") or ""):
+        alert = facts.get("alert") or {}
+        if not state.get("force") and any(
+            has_assessment(str(alert.get(field) or ""))
+            for field in ("notes", "statusObservation")
+        ):
             return {"outcome": "skipped: already assessed"}
 
+        # A legacy observation is read to detect a saved assessment, not sent to the model.
         facts, hidden = hide_people(facts)
+        facts["alert"].pop("statusObservation", None)
 
         if hidden:
             facts["anonymizedFields"] = sorted(set(hidden))
@@ -168,10 +185,12 @@ def triage_graph(model: BaseChatModel, backend: Backend, settings: Settings, age
         alert_id = state["alert_id"]
 
         try:
-            await tb.add_alert_note(alert_id, format_note(v, final_score(v, state["facts"])))
+            facts = state["facts"]
+            status = (facts["alert"].get("status") or "Assessed") if state.get("assessment_only") else None
+            await tb.add_alert_note(alert_id, format_note(v, final_score(v, facts), status=status))
 
             # Only what an administrator turned on, and only when the verdict is firm.
-            if v.confident:
+            if v.confident and not state.get("assessment_only"):
                 if v.classification == "possible false positive" and "alert_actions" in settings.triage_groups:
                     await tb.set_alert_status([alert_id], "closed", "Closed by the AI SOC agent: possible false positive")
                 elif v.classification == "possible incident" and "incident_actions" in settings.triage_groups:

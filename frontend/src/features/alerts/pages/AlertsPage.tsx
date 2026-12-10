@@ -21,6 +21,9 @@ import {
 } from '../types/alert.types'
 import { useAlertsList } from '../hooks/use-alerts-list'
 import { useListScrollReset } from '@/shared/hooks/use-list-scroll-reset'
+import { combineUserNote, parseAiNote, userNotePart } from '../lib/ai-note'
+import { hasAiSummary } from '../lib/ai-analysis'
+import { useAlertAssessment } from '../hooks/use-alert-assessment'
 import { useAlertStats } from '../hooks/use-alert-stats'
 import { useAlertTagCatalog } from '../hooks/use-alert-tag-catalog'
 import { useAlertMutations } from '../hooks/use-alert-mutations'
@@ -262,6 +265,17 @@ export function AlertsPage() {
 
   }, [page, refreshList, refreshStats])
 
+  const assessment = useAlertAssessment(openAlert)
+  useEffect(() => {
+    const fresh = assessment.data
+    if (!fresh || !openAlert || fresh.id !== openAlert.id || hasAiSummary(openAlert)) return
+    // A cached result may predate an analyst's edits. Copy only the generated block.
+    const patch = parseAiNote(fresh.notes)
+      ? { notes: combineUserNote(userNotePart(openAlert.notes), fresh.notes) }
+      : { statusObservation: combineUserNote(userNotePart(openAlert.statusObservation), fresh.statusObservation) }
+    setOpenAlert({ ...openAlert, ...patch })
+    patchAlerts([fresh.id], patch)
+  }, [assessment.data, openAlert, patchAlerts])
   const socAiConfigured = useSocAiConfigured()
   const { applyStatus, applyTags, updateNotes, updateAssignee, exportCsv, generateAiSummary, aiGenerating } = useAlertMutations({
     refresh,
@@ -480,6 +494,7 @@ export function AlertsPage() {
 
       {openAlert && (
         <AlertDrawer
+          key={openAlert.id}
           alert={openAlert}
           tagCatalog={tagCatalog}
           onClose={() => setOpenAlert(null)}
@@ -493,7 +508,8 @@ export function AlertsPage() {
           onNotes={(notes) => void updateNotes(openAlert.id, notes)}
           onAssign={(assignee) => void updateAssignee(openAlert.id, assignee)}
           onGenerateAi={socAiConfigured ? () => void generateAiSummary(openAlert) : undefined}
-          aiGenerating={aiGenerating.has(openAlert.id)}
+          aiError={assessment.error?.message}
+          aiGenerating={aiGenerating.has(openAlert.id) || assessment.isFetching}
         />
       )}
 

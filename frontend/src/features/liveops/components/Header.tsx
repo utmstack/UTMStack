@@ -8,6 +8,7 @@ import type { Alert } from '@/features/alerts/types/alert.types'
 
 /** The floating LiveOps header: brand + LIVE chip, new-alert badge and the stat pills. */
 export function Header({
+  highlights,
   replaying,
   following,
   newCount,
@@ -15,6 +16,7 @@ export function Header({
   total,
   onNewAlerts,
 }: {
+  highlights: boolean
   following: boolean
   replaying: boolean
   newCount: number
@@ -37,9 +39,9 @@ export function Header({
       <div className="flex shrink-0 items-center gap-2.5">
         <Radio size={20} className="text-primary" />
         <h1 className="text-[18px] font-semibold text-foreground">{t('liveOps.header')}</h1>
-        <span className={cn('flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide', following ? 'bg-red-500/15 text-red-600 dark:text-red-400' : 'bg-primary/15 text-primary')}>
-          <span className={cn('h-2 w-2 rounded-full', following ? 'lo-live-dot bg-red-500' : 'bg-primary')} />
-          {t(replaying ? 'liveOps.replay' : following ? 'liveOps.live' : 'liveOps.inspecting')}
+        <span className={cn('flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide', following && !highlights ? 'bg-red-500/15 text-red-600 dark:text-red-400' : 'bg-primary/15 text-primary')}>
+          <span className={cn('h-2 w-2 rounded-full', following && !highlights ? 'lo-live-dot bg-red-500' : 'bg-primary')} />
+          {t(highlights ? 'liveOps.highlights' : replaying ? 'liveOps.replay' : following ? 'liveOps.live' : 'liveOps.inspecting')}
         </span>
         {newCount > 0 && !checked && (
           <button

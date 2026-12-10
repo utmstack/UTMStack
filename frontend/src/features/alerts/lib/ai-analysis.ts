@@ -1,5 +1,5 @@
 import type { Alert } from '../types/alert.types'
-import { isAiNote } from './ai-note'
+import { parseAiNote } from './ai-note'
 
 // The plugin decodes what it is sent into its own alert type, so this is the
 // alert's own fields — not the inline events, history or notes, which the
@@ -32,7 +32,7 @@ export function aiAnalysisPayload(alert: Alert): Partial<Alert> {
 }
 
 export function hasAiSummary(alert: Alert | null | undefined): boolean {
-  return !!alert && (isAiNote(alert.notes) || isAiNote(alert.statusObservation))
+  return !!alert && !!(parseAiNote(alert.notes) ?? parseAiNote(alert.statusObservation))
 }
 
 /**

@@ -32,6 +32,13 @@ func IsAIAssessment(notes string) bool {
 	return loc != nil && loc[0] == 0
 }
 
+// HasAIAssessment recognizes a populated assessment following an analyst's own notes.
+func HasAIAssessment(notes string) bool {
+	text := unquoteNotes(notes)
+	loc := aiMarker.FindStringIndex(text)
+	return loc != nil && strings.TrimSpace(text[loc[1]:]) != ""
+}
+
 // MergeAssessment writes an assessment beside what the analyst wrote. Notes are
 // one string holding the analyst's text followed by the assessment block, so a
 // plain replace — what the notes endpoint does — would erase the analyst's

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { alertsHttpService } from '@/features/alerts/services/alerts-http.service'
@@ -70,4 +70,31 @@ it('places a recent alert near the end of the selected search window even when i
   fireEvent.wheel(lane, { clientX: 0, deltaY: -1200 })
   expect(screen.queryByRole('button', { name: 'liveOps.alertAt' })).not.toBeInTheDocument()
   expect(screen.queryByText('liveOps.timNow')).not.toBeInTheDocument()
+})
+
+
+it('plays different drawings on entry, then fetches the latest alert and resumes live updates', async () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  const rows = ['Network scan', 'Port scan', 'Phishing'].map((name, i) => ({
+    id: String(i), name, '@timestamp': new Date(Date.now() - i * 1000).toISOString(),
+    events: [{ id: String(i) }],
+  }))
+  const latest = { id: 'new', name: 'New alert', '@timestamp': new Date().toISOString() }
+  const list = vi.mocked(alertsHttpService.list).mockReset()
+  list.mockResolvedValueOnce({ data: rows, total: 3 }).mockResolvedValue({ data: [latest, ...rows], total: 4 })
+  try {
+    await act(async () => { render(<MemoryRouter><LiveOpsPage /></MemoryRouter>) })
+    expect(screen.getByRole('group', { name: 'Network scan' })).toBeVisible()
+    expect(screen.getByText('liveOps.highlights')).toBeVisible()
+    await act(async () => { await vi.advanceTimersByTimeAsync(10_000) })
+    expect(screen.getByRole('group', { name: 'Phishing' })).toBeVisible()
+    expect(list).toHaveBeenCalledTimes(1)
+    await act(async () => { await vi.advanceTimersByTimeAsync(10_000) })
+    expect(screen.getByRole('group', { name: 'New alert' })).toBeVisible()
+    expect(screen.queryByText('liveOps.highlights')).toBeNull()
+    expect(list).toHaveBeenCalledTimes(2)
+  } finally {
+    vi.useRealTimers()
+  }
 })

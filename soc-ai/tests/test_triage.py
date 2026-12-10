@@ -1,6 +1,6 @@
 from socai.agents.registry import build_subagents
 from socai.config import Settings
-from socai.triage import MARK, Verdict, format_note, triage_graph
+from socai.triage import MARK, Verdict, format_note, has_assessment, triage_graph
 from fakes import FakeBackend, Scripted, call, say
 
 ALERT = {"id": "a1", "name": "Impossible travel", "severity": "high", "status": 0, "notes": "",
@@ -186,3 +186,24 @@ async def test_an_echo_of_a_grouped_alert_is_not_assessed_unless_asked_for():
     out = await triage_graph(model, backend(), Settings(), agents).ainvoke({"alert_id": "e1", "facts": facts, "force": True})
 
     assert out["outcome"] == "written" and len(model.asked) == 1
+
+
+async def test_assessment_only_writes_a_note_and_preserves_the_historical_status():
+    from socai.runtime import Runtime
+    settings = Settings(triage_groups=frozenset({"alert_actions", "incident_actions"}))
+    for classification in ("possible false positive", "possible incident"):
+        b = backend()
+        rt = Runtime(settings, b, Scripted(script=[verdict(classification=classification)]))
+        facts = {"alert": {"id": "e1", "parentId": "parent", "status": "In review", "notes": MARK}}
+        assert await rt.triage("e1", "tenant", facts, assessment_only=True) == "written"
+        assert b.names() == ["alerts.update_notes"]
+        assert "In review" in b.calls[0][1]["notes"]
+        facts["alert"]["statusObservation"] = f"analyst\n{MARK.lower()} Already reviewed"
+        assert (await rt.triage("e1", "tenant", facts, assessment_only=True)).startswith("skipped")
+        assert b.names() == ["alerts.update_notes"]
+
+
+def test_legacy_quoted_empty_marker_can_still_be_assessed():
+    import json
+    assert not has_assessment(json.dumps(MARK + "\n "))
+    assert has_assessment(json.dumps("Analyst note\n" + MARK + " Open"))

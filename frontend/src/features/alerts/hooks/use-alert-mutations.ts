@@ -172,7 +172,7 @@ export function useAlertMutations({
         return
       }
 
-      const fresh = await waitForAiSummary(() => svc.getById(alert.id), { isCancelled: () => !mounted.current })
+      const fresh = await waitForAiSummary(() => svc.getById(alert.id, alert['@timestamp']), { isCancelled: () => !mounted.current })
       if (!mounted.current) return
       setGenerating(false)
       if (!fresh) {

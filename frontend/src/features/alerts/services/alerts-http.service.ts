@@ -96,15 +96,17 @@ export const alertsHttpService = {
     }),
 
   // Re-fetch a single alert (e.g. to refresh its history after an action).
-  getById: async (id: string): Promise<Alert | null> => {
+  getById: async (id: string, at?: string, signal?: AbortSignal): Promise<Alert | null> => {
+    const timestamp = Date.parse(at ?? '')
+    const knownTime = Number.isFinite(timestamp)
     const r = await api.post<{ data: Alert[] }>('/log-analyzer/search', {
       dataset: ALERT_DATASET,
-      filters: [{ field: 'id', operator: 'CONTAIN', value: id }],
-      from: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
-      to:new Date(),
+      filters: [{ field: 'id', operator: 'IS', value: id }],
+      from: new Date(knownTime ? timestamp - 60_000 : Date.now() - 30 * 24 * 60 * 60 * 1000),
+      to: new Date(knownTime ? timestamp + 60_000 : Date.now()),
       page: 0,
       size: 1,
-    })
+    }, { signal })
     return r.data?.[0] ?? null
   },
 
@@ -183,6 +185,11 @@ export const alertsHttpService = {
   // Asks SOC-AI to investigate an alert. It answers "queued" at once; the
   // assessment lands on the alert's notes when the agent finishes.
   analyzeWithAi: (alert: Alert) => api.post<{ status: string; message?: string }>('/soc-ai/analyze', aiAnalysisPayload(alert)),
+
+  ensureAssessment: (id: string, at: string | undefined, signal: AbortSignal) =>
+    api.post<{ status: 'ready' | 'queued' | 'disabled' | 'ingesting' }>(
+      `/soc-ai/assessments/${encodeURIComponent(id)}${at ? `?at=${encodeURIComponent(at)}` : ''}`, undefined, { signal },
+    ),
 
   // Actions (operate on one or many alert ids).
   updateStatus: (alertIds: string[], status: string, statusObservation = '', addFalsePositiveTag = false) =>

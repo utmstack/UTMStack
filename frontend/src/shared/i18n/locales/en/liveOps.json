@@ -13,6 +13,7 @@
     "eventOrigin": "Event origin",
     "eventDestination": "Event destination",
     "noEndpoint": "No endpoint identity supplied",
+    "highlights": "Highlights",
     "header": "Live Operations",
     "live": "LIVE",
     "replay": "REPLAY",

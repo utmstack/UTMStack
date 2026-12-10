@@ -13,6 +13,7 @@
     "eventOrigin": "Origine evento",
     "eventDestination": "Destinazione evento",
     "noEndpoint": "Identità endpoint assente",
+    "highlights": "In evidenza",
     "header": "Operazioni live",
     "live": "LIVE",
     "replay": "RIPRODUZIONE",

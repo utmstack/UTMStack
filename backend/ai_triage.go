@@ -38,7 +38,9 @@ func enableAITriage(
 		return scoring.GetScoringUsecase().ScoreAlert(ctx, alertID)
 	}
 
-	alertsMod.AddRaisedHook(socai.NewTriage(socAIMod.Config(), quota, score, events, pub).AlertRaised)
+	triage := socai.NewTriage(socAIMod.Config(), quota, score, events, pub)
+	socAIMod.EnableAlertAssessments(triage)
+	alertsMod.AddRaisedHook(triage.AlertRaised)
 
 	// The service picks its model from the configuration of the tenant an alert belongs to, and reads it
 	// from NATS: this keeps that copy current.

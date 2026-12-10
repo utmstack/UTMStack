@@ -23,7 +23,7 @@ export function unquoteNotes(s?: string): string {
 // slightly different case, so we look for it anywhere, case-insensitively.
 export function aiMarkerIndex(s?: string): number {
   const v = unquoteNotes(s)
-  return v ? v.toUpperCase().indexOf(AI_NOTE_MARKER.toUpperCase()) : -1
+  return v ? v.search(/\[ai soc agent\]/i) : -1
 }
 
 export function isAiNote(s?: string): boolean {
@@ -87,6 +87,7 @@ export function parseAiNote(notes?: string): AiNote | null {
   const idx = aiMarkerIndex(notes)
   if (idx < 0 || !v) return null
   const body = v.slice(idx + AI_NOTE_MARKER.length)
+  if (!body.trim()) return null
   const parts = splitSections(body)
   const headline = parts[0] ?? ''
   const sections = parts.slice(1).map((p) => {

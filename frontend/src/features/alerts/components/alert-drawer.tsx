@@ -41,6 +41,7 @@ export function AlertDrawer({
   onAssign,
   onGenerateAi,
   aiGenerating = false,
+  aiError,
 }: {
   alert: Alert
   tagCatalog: AlertTag[]
@@ -56,6 +57,7 @@ export function AlertDrawer({
   onAssign: (assignee: string) => void
   /** Absent when SOC-AI is not configured, which hides the generate button. */
   onGenerateAi?: () => void
+  aiError?: string
   aiGenerating?: boolean
 }) {
   const { t } = useTranslation()
@@ -265,7 +267,7 @@ export function AlertDrawer({
               {aiNote ? (
                 <AlertAiAssessment note={aiNote} />
               ) : (
-                onGenerateAi && <AlertAiGenerate generating={aiGenerating} onGenerate={onGenerateAi} />
+                <AlertAiGenerate alert={a} error={aiError} generating={aiGenerating} onGenerate={onGenerateAi} />
               )}
               <Section title={aiNote ? t('alerts.drawer.section.yourNotes') : t('alerts.drawer.section.notes')}>
                 <textarea

@@ -2,7 +2,7 @@ import { List, PanelLeftClose } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { useTranslation } from 'react-i18next'
 import { templateFor, tsMs } from '../model'
-import { useLiveOpsData } from '../liveops-data'
+import type { Alert } from '@/features/alerts/types/alert.types'
 import { SEV_META } from '@/features/alerts/lib/alert-meta'
 
 const sevBar = (severity: string) => (SEV_META[severity as keyof typeof SEV_META] ?? SEV_META.low).bar
@@ -16,6 +16,7 @@ function ago(iso: string | undefined, t: (k: string, o?: Record<string, unknown>
 }
 
 export function LeftSidebar({
+  list,
   open,
   panelBox,
   collapsedStyle,
@@ -25,6 +26,7 @@ export function LeftSidebar({
   onOpen,
   onClose,
 }: {
+  list: Alert[]
   open: boolean
   panelBox: { top: number; bottom: number }
   collapsedStyle: { top: number; left: number }
@@ -35,10 +37,6 @@ export function LeftSidebar({
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  const { alerts } = useLiveOpsData()
-
-  const list = alerts ?? []
-
 
   if (!open) {
     return (

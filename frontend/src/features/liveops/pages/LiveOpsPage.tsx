@@ -7,6 +7,7 @@ import { useSocAi, useSocAiFocus } from '@/features/soc-ai'
 import { alertFocus } from '@/features/alerts/lib/alert-focus'
 import { useAlertCount } from '@/features/alerts/hooks/use-alert-count'
 import { buildScene, type Party, tsMs } from '../model'
+import { openingScenes } from '../opening-scenes'
 import { Stage } from '../components/Stage'
 import { AlertActions } from '../components/AlertActions'
 import { Timeline } from '../components/Timeline'
@@ -54,7 +55,8 @@ function LiveOpsWall() {
   const { t } = useTranslation()
   const soc = useSocAi()
   const [following, setFollowing] = useState(true)
-  const data = useLiveOpsAlerts(following)
+  const [openingStep, setOpeningStep] = useState<number | null>(0)
+  const data = useLiveOpsAlerts(following && openingStep === null)
   const { alerts, total, page, loading, error } = data
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [party, setParty] = useState<Party | null>(null)
@@ -80,8 +82,19 @@ function LiveOpsWall() {
 
 
   const list = useMemo(() => [...(alerts ?? [])].sort((a, b) => tsMs(b['@timestamp']) - tsMs(a['@timestamp'])), [alerts])
+  const highlights = useMemo(() => openingScenes(list), [list])
+  const openingAlert = openingStep !== null ? highlights[openingStep] : undefined
+  const hasHighlights = highlights.length > 1 || highlights[0]?.id !== list[0]?.id
+  useEffect(() => {
+    if (error || (alerts && !hasHighlights)) setOpeningStep(null)
+  }, [alerts, error, hasHighlights])
+  const sidebarAlerts = useMemo(() => {
+    if (!openingAlert) return list
+    const highlighted = new Set(highlights.map(a => a.id))
+    return [...highlights, ...list.filter(a => !highlighted.has(a.id))]
+  }, [list, highlights, openingAlert])
   const windowAlerts = list
-  const alert = list.find(a => a.id === selectedId) ?? (replaying ? list[list.length - 1] : list[0])
+  const alert = list.find(a => a.id === selectedId) ?? openingAlert ?? (replaying ? list[list.length - 1] : list[0])
   const scene = useMemo(() => (alert ? buildScene(alert, t) : null), [alert, t])
 
   useSocAiFocus(useMemo(() => (alert ? alertFocus(alert) : null), [alert]))
@@ -105,6 +118,7 @@ function LiveOpsWall() {
   const openRight = () => setRight(true)
 
   function show(id: string) {
+    setOpeningStep(null)
     setFollowing(false)
     setReplaying(false)
     setSelectedId(id)
@@ -112,6 +126,7 @@ function LiveOpsWall() {
   }
 
   function inspect() {
+    setOpeningStep(null)
     if (alert) setSelectedId(alert.id)
     setFollowing(false)
     setReplaying(false)
@@ -124,6 +139,7 @@ function LiveOpsWall() {
   }
 
   function live() {
+    setOpeningStep(null)
     setReplaying(false)
     setFollowing(true)
     setSelectedId(null)
@@ -136,6 +152,11 @@ function LiveOpsWall() {
   }
 
   function onSceneEnded() {
+    if (openingAlert && openingStep !== null) {
+      if (openingStep + 1 < highlights.length) setOpeningStep(openingStep + 1)
+      else live()
+      return
+    }
     if (!replaying || !alert) return
     const i = windowAlerts.findIndex((a:any) => a.id === alert.id)
     const next = windowAlerts[i - 1]
@@ -145,6 +166,7 @@ function LiveOpsWall() {
   }
 
   function goPage(p: number) {
+    setOpeningStep(null)
     setSelectedId(null)
     setFollowing(false)
     data.goPage(p)
@@ -180,7 +202,14 @@ function LiveOpsWall() {
   }
   const panelBox = { top: TOP, bottom }
 
-  const ctx = useMemo(() => ({ ...data, alerts: windowAlerts }), [data, windowAlerts])
+  const ctx = {
+    ...data,
+    alerts: windowAlerts,
+    setWin: (win: typeof data.win) => {
+      setOpeningStep(null)
+      data.setWin(win)
+    },
+  }
 
   if (!alerts) {
     return (
@@ -216,6 +245,7 @@ function LiveOpsWall() {
         {error && <div role="status" className="lo-panel absolute left-1/2 top-12 z-30 -translate-x-1/2 rounded px-3 py-1 text-sm">{t('liveOps.error',{msg:error})}</div>}
         {/* Header */}
         <Header
+          highlights={!!openingAlert && hasHighlights}
           replaying={replaying}
           following={following && page === 0}
           newCount={alert_ctx.newCount}
@@ -229,6 +259,7 @@ function LiveOpsWall() {
 
         {/* Incoming alerts (floating, folds away) */}
         <LeftSidebar
+          list={sidebarAlerts}
           open={leftOpen}
           panelBox={panelBox}
           collapsedStyle={{ top: TOP, left: EDGE }}
@@ -262,12 +293,13 @@ function LiveOpsWall() {
           <Timeline
             t={t}
             selectedId={alert?.id ?? null}
-            live={following && page === 0}
+            live={following && page === 0 && !(openingAlert && hasHighlights)}
             onPage={goPage}
             onSelect={show}
             onLive={live}
             replaying={replaying}
             onReplay={() => {
+              setOpeningStep(null)
               if (replaying) {
                 setReplaying(false)
                 return

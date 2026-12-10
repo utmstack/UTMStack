@@ -79,11 +79,17 @@ class Runtime:
         return supervisor(model, agents, settings)
 
     async def triage(self, alert_id: str, tenant: str | None, facts: dict[str, Any] | None = None,
-                     force: bool = False) -> str:
+                     force: bool = False, *, assessment_only: bool = False) -> str:
         model, settings = self.model_for(tenant)
+        if assessment_only:
+            # Viewing a historical alert may write its assessment, never trigger a response.
+            settings = replace(settings, triage_groups=frozenset())
         agents = await self.agents(tenant=tenant, groups=settings.triage_groups, hide_people=True, settings=settings)
+        if assessment_only and (investigator := agents.get("alerts")):
+            # The graph itself writes the single note after the model returns its verdict.
+            investigator.tools.pop("add_alert_note", None)
         graph = triage_graph(model, self.backend, settings, agents, tenant=tenant)
-        state: dict[str, Any] = {"alert_id": alert_id}
+        state: dict[str, Any] = {"alert_id": alert_id, "assessment_only": assessment_only}
 
         if facts:
             state["facts"] = facts

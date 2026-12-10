@@ -40,6 +40,23 @@ func TestAlertsQueueUntilTheServiceTakesThem(t *testing.T) {
 	}
 	defer pub.Close()
 
+	release, claimed, err := pub.ClaimAssessment(ctx, "one", "a1")
+	if !claimed || err != nil {
+		t.Fatalf("claim: %v %v", claimed, err)
+	}
+	if _, again, err := pub.ClaimAssessment(ctx, "one", "a1"); again || err != nil {
+		t.Fatal("duplicate", again, err)
+	}
+	if _, other, err := pub.ClaimAssessment(ctx, "two", "a1"); !other || err != nil {
+		t.Fatal("other tenant", other, err)
+	}
+	if err := release(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, retry, err := pub.ClaimAssessment(ctx, "one", "a1"); !retry || err != nil {
+		t.Fatal("retry", retry, err)
+	}
+
 	// Published while nobody is listening.
 	if err := pub.Publish(ctx, AlertsSubject, []byte(`{"alertId":"a1"}`)); err != nil {
 		t.Fatal(err)

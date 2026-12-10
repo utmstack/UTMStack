@@ -22,6 +22,7 @@ export function AlertAiAssessment({ note }: { note: AiNote }) {
           )}
         </div>
       </div>
+      {note.sections.length === 0 && <p className="mt-3 text-xs leading-relaxed">{note.headline}</p>}
       <dl className="mt-3 space-y-2.5 text-xs">
         {note.sections.map((s, i) => (
           <div key={i}>

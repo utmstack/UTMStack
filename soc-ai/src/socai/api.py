@@ -37,6 +37,10 @@ class TaskRequest(BaseModel):
     history: list[Turn] = Field(default_factory=list)
 
 
+class AssessmentRequest(BaseModel):
+    id: str = Field(min_length=1)
+
+
 class AlertRequest(BaseModel):
     alert_id: str
     tenant: str | None = None
@@ -164,6 +168,36 @@ def create_app(rt: Runtime) -> FastAPI:
         task.add_done_callback(background.discard)
 
         return {"status": "queued", "alertId": str(alert_id), "message": "Alert queued for analysis"}
+
+    assessing: set[tuple[str, str]] = set()
+
+    @app.post("/api/v1/assessments", status_code=202)
+    async def ensure_assessment(request: AssessmentRequest, x_internal_key: str | None = Header(None),
+                                x_tenant_id: str | None = Header(None)) -> dict[str, str]:
+        authorize(x_internal_key)
+        if not x_tenant_id:
+            raise HTTPException(status_code=400, detail="Tenant is required")
+        alert_id = request.id
+        key = (x_tenant_id, alert_id)
+        if key in assessing:
+            return {"status": "queued", "alertId": alert_id}
+        if len(assessing) >= rt.settings.triage_concurrency:
+            raise HTTPException(status_code=429, detail="Assessment workers are busy")
+        assessing.add(key)
+
+        async def assess() -> None:
+            try:
+                outcome = await rt.triage(alert_id, x_tenant_id, assessment_only=True)
+                log.info("missing assessment of %s: %s", alert_id, outcome)
+            except Exception:
+                log.exception("missing assessment of %s failed", alert_id)
+            finally:
+                assessing.discard(key)
+
+        job = asyncio.create_task(assess())
+        background.add(job)
+        job.add_done_callback(background.discard)
+        return {"status": "queued", "alertId": alert_id}
 
     @app.post("/api/v1/agent/alert")
     async def alert(req: AlertRequest, x_internal_key: str | None = Header(None)) -> dict[str, str]:

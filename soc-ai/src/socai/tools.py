@@ -30,7 +30,7 @@ ALERT_FIELDS = [
     "id", "name", "severity", "status", "category", "technique", "@timestamp", "dataSource", "dataType", "description",
     "adversary.ip", "adversary.host", "adversary.user", "adversary.port",
     "target.ip", "target.host", "target.user", "target.port",
-    "tags", "notes", "impactScore", "echoes", "tenantId", "parentId",
+    "tags", "notes", "statusObservation", "impactScore", "echoes", "tenantId", "parentId",
 ]
 
 RELATED_FIELDS = ["id", "name", "severity", "status", "@timestamp", "adversary.ip", "target.ip", "target.host", "tags"]

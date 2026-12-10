@@ -9,11 +9,12 @@ import (
 )
 
 type Module struct {
-	client *SocAIClient
-	config *usecase.ConfigService
-	quota  *AIQuota
-	store  *repository.ConfigStore
-	cipher *secret.Cipher
+	assessments *Triage
+	client      *SocAIClient
+	config      *usecase.ConfigService
+	quota       *AIQuota
+	store       *repository.ConfigStore
+	cipher      *secret.Cipher
 }
 
 func NewModule(
@@ -46,3 +47,6 @@ func (m *Module) Client() *SocAIClient { return m.client }
 
 // Config returns the soc-ai configuration service.
 func (m *Module) Config() *usecase.ConfigService { return m.config }
+
+// EnableAlertAssessments connects the drawer and the ingestion hook to the same tenant configuration.
+func (m *Module) EnableAlertAssessments(t *Triage) { m.assessments = t }

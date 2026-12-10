@@ -17,6 +17,8 @@ func RegisterRoutes(api *gin.RouterGroup, m *Module, userAuth gin.HandlerFunc) {
 	analyze := handler.NewSocAIHandler(m.client)
 	api.POST("/soc-ai/analyze", userAuth, use, quota, analyze.Analyze)
 
+	api.POST("/soc-ai/assessments/:id", userAuth, use, middleware.RequirePermission("alerts.read"), m.ensureAssessment)
+
 	g := api.Group("/soc-ai", userAuth)
 
 	cfg := handler.NewConfigHandler(m.config)
