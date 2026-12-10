@@ -5,7 +5,7 @@ import fs from 'fs'
 import path from 'path'
 import yaml from 'js-yaml'
 import { SHIPPED_CONTENT, integrationLevel } from './integrationLevel'
-import { TECHNOLOGIES } from './technologyCatalog'
+import { TECHNOLOGY_GUIDES } from './technologyGuides'
 
 // The repository's shipped content: frontend/ sits next to definitions/.
 const DEFINITIONS = path.resolve(__dirname, '../../../../../definitions')
@@ -97,22 +97,22 @@ describe('technology catalog', () => {
   const PUBLIC = path.resolve(__dirname, '../../../../public')
 
   it('has unique ids and names', () => {
-    expect(new Set(TECHNOLOGIES.map((t) => t.id)).size).toBe(TECHNOLOGIES.length)
-    expect(new Set(TECHNOLOGIES.map((t) => t.name.toLowerCase())).size).toBe(TECHNOLOGIES.length)
+    expect(new Set(TECHNOLOGY_GUIDES.map((t) => t.id)).size).toBe(TECHNOLOGY_GUIDES.length)
+    expect(new Set(TECHNOLOGY_GUIDES.map((t) => t.name.toLowerCase())).size).toBe(TECHNOLOGY_GUIDES.length)
   })
 
   it('links to the product vendor, not to Datadog', () => {
-    const datadogDocs = TECHNOLOGIES.filter((t) => t.docs?.includes('datadoghq.com') && !/datadog/i.test(t.vendor))
+    const datadogDocs = TECHNOLOGY_GUIDES.filter((t) => t.docs?.includes('datadoghq.com') && !/datadog/i.test(t.vendor))
     expect(datadogDocs.map((t) => t.id)).toEqual([])
   })
 
   it('sets a transport only on Collector cards and a Windows channel only on Windows agent cards', () => {
-    expect(TECHNOLOGIES.filter((t) => t.proto && t.channel !== 'syslog' && t.channel !== 'json-tcp').map((t) => t.id)).toEqual([])
-    expect(TECHNOLOGIES.filter((t) => t.windowsChannel && t.channel !== 'windows-agent').map((t) => t.id)).toEqual([])
+    expect(TECHNOLOGY_GUIDES.filter((t) => t.proto && t.channel !== 'syslog' && t.channel !== 'json-tcp').map((t) => t.id)).toEqual([])
+    expect(TECHNOLOGY_GUIDES.filter((t) => t.windowsChannel && t.channel !== 'windows-agent').map((t) => t.id)).toEqual([])
   })
 
   it('gives every connector a name and an https link', () => {
-    const broken = TECHNOLOGIES.filter((t) => t.bridge && (!t.bridge.name || !t.bridge.url.startsWith('https://')))
+    const broken = TECHNOLOGY_GUIDES.filter((t) => t.bridge && (!t.bridge.name || !t.bridge.url.startsWith('https://')))
     expect(broken.map((t) => t.id)).toEqual([])
   })
 
@@ -120,8 +120,8 @@ describe('technology catalog', () => {
     const translations = JSON.parse(fs.readFileSync(
       path.resolve(__dirname, '../../../shared/i18n/locales', locale, 'integrations.json'), 'utf8',
     )).technology as { note: Record<string, string>; format: Record<string, string> }
-    expect(Object.keys(translations.note).sort()).toEqual(TECHNOLOGIES.map((tech) => tech.id).sort())
-    for (const tech of TECHNOLOGIES) {
+    expect(Object.keys(translations.note).sort()).toEqual(TECHNOLOGY_GUIDES.map((tech) => tech.id).sort())
+    for (const tech of TECHNOLOGY_GUIDES) {
       const note = translations.note[tech.id]
       expect(note.trim(), tech.id).not.toBe('')
       expect(translations.format[tech.format], tech.id).toBeTruthy()
@@ -132,14 +132,14 @@ describe('technology catalog', () => {
   })
 
   it('links every technology to its source and keeps additional channels on Windows cards', () => {
-    for (const tech of TECHNOLOGIES) {
+    for (const tech of TECHNOLOGY_GUIDES) {
       expect(new URL(tech.docs!).protocol, tech.id).toBe('https:')
       if (tech.extraChannels?.length) expect(tech.channel, tech.id).toBe('windows-agent')
     }
   })
 
   it('ships every logo it names', () => {
-    const missing = TECHNOLOGIES.flatMap((t) => [t.logo, t.logoDark])
+    const missing = TECHNOLOGY_GUIDES.flatMap((t) => [t.logo, t.logoDark])
       .filter((file): file is string => !!file && !file.startsWith('data:'))
       .filter((file) => !fs.existsSync(path.join(PUBLIC, 'integrations/technologies', path.basename(file))))
     expect(missing).toEqual([])

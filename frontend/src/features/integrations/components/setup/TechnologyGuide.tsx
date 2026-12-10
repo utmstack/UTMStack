@@ -5,6 +5,7 @@ import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/components/ui/button'
 import { Section } from '@/features/integrations/components/ui/Section'
 import { CodeBlock } from '@/features/integrations/components/ui/CodeBlock'
+import { RecipeSteps, SetupWithAI } from './SetupWithAI'
 import { AgentSetup } from '@/features/integrations/components/setup/AgentSetup'
 import { FlowDiagram, ForwarderGuide } from '@/features/integrations/components/setup/collector/ForwarderGuide'
 import type { RemoteEnableSelection } from '@/features/integrations/components/setup/collector/RemoteEnablePanel'
@@ -29,18 +30,21 @@ export function TechnologyGuide({ integration, onOpenIntegration }: TechnologyGu
   const tech = integration.technology
   if (!tech) return null
 
+  const ai = <SetupWithAI key={tech.id} integration={integration} />
   switch (tech.channel) {
+    case 'application-json':
+      return <div className="space-y-4">{ai}<RecipeSteps id={tech.id} /></div>
     case 'syslog':
     case 'json-tcp':
     case 'netflow':
       return <CollectorChannelGuide integration={integration} tech={tech} />
     case 'windows-agent':
     case 'linux-agent':
-      return <AgentChannelGuide integration={integration} tech={tech} />
+      return <div className="space-y-4">{ai}<AgentChannelGuide integration={integration} tech={tech} /></div>
     case 'aws':
     case 'azure':
     case 'gcp':
-      return <CloudChannelGuide tech={tech} onOpenIntegration={onOpenIntegration} />
+      return <div className="space-y-4">{ai}<CloudChannelGuide tech={tech} onOpenIntegration={onOpenIntegration} /></div>
   }
   return null
 }
@@ -115,6 +119,7 @@ function WhatYouGet({ integration, tech }: { integration: Integration; tech: Tec
 
 // ── Collector channels: syslog, JSON lines, NetFlow ─────────────────────────
 
+const TCP_EXAMPLE: Proto[] = ['tcp']
 const JSON_PROTOS: Proto[] = ['tcp', 'tls']
 const RECIPE_PROTOS: Record<'udp' | 'tls', Proto[]> = { udp: ['udp'], tls: ['tls'] }
 
@@ -125,7 +130,8 @@ function CollectorChannelGuide({ integration, tech }: { integration: Integration
   const isNetflow = tech.channel === 'netflow'
   const fallbackPort = isJson ? '7015' : isNetflow ? '2055' : '7014'
   const initialProto: Proto = isNetflow ? 'udp' : tech.proto ?? 'tcp'
-  const supportedProtos = tech.proto === 'udp' || tech.proto === 'tls'
+  const supportedProtos = tech.id === 'docker-engine' || tech.id === 'kubernetes' ? TCP_EXAMPLE
+    : tech.proto === 'udp' || tech.proto === 'tls'
     ? RECIPE_PROTOS[tech.proto]
     : isJson ? JSON_PROTOS : undefined
   const [selection, setSelection] = useState<RemoteEnableSelection>({
@@ -135,6 +141,7 @@ function CollectorChannelGuide({ integration, tech }: { integration: Integration
   const onSetSelection = useCallback((s: RemoteEnableSelection) => setSelection(s), [])
 
   const host = selection.collector?.ip || '<collector-host>'
+  const receiver = { host: selection.collector?.ip, port: selection.port || fallbackPort, proto: selection.proto }
   const proto = selection.proto.toUpperCase()
   const port = selection.port || fallbackPort
 
@@ -154,14 +161,15 @@ function CollectorChannelGuide({ integration, tech }: { integration: Integration
       defaultProto={initialProto}
       availableProtos={supportedProtos}
       onSetSelection={onSetSelection}
-      header={
+      header={<>
+        <SetupWithAI integration={integration} receiver={receiver} />
         <Section title={t(`${ROOT}.intro.title`)}>
           <p className="text-sm text-foreground/90">
             {t(`${ROOT}.intro.${tech.bridge ? 'bodyBridge' : 'body'}`, { source: tech.name, bridge: tech.bridge?.name })}
           </p>
           <FlowDiagram source={tech.name} port={port} targetSub={t(`${ROOT}.intro.target`)} />
         </Section>
-      }
+      </>}
     >
       <Section title={t(`${ROOT}.product.title`, { name: tech.name })} step={2}>
         <p className="text-sm text-foreground/90">
@@ -179,6 +187,7 @@ function CollectorChannelGuide({ integration, tech }: { integration: Integration
         )}
         <BridgeNote tech={tech} />
         <Note tech={tech} />
+        <RecipeSteps id={tech.id} receiver={receiver} />
         {tech.proto === 'udp' && (
           <p className="mt-2 rounded-md bg-amber-500/10 px-3 py-2 text-[11px] text-amber-700 dark:text-amber-300">
             {t(`${ROOT}.shared.udpOnly`, { name: tech.name })}

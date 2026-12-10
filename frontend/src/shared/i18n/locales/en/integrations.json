@@ -1112,7 +1112,7 @@
                 },
                 "step2": {
                     "title": "Create a Syslog Server Profile",
-                    "body": "In PAN-OS, go to <hl>Device → Server Profiles → Syslog</hl> and add a profile. Set the server address to <hl>{{host}}</hl>, transport <hl>UDP</hl>, port <hl>{{port}}</hl> and format <hl>BSD</hl>."
+                    "body": "In PAN-OS, go to <hl>Device → Server Profiles → Syslog</hl> and add a profile. Set the server address to <hl>{{host}}</hl>, transport <hl>{{transport}}</hl>, port <hl>{{port}}</hl> and format <hl>BSD</hl>."
                 },
                 "step3": {
                     "title": "Forward logs and commit",
@@ -1963,7 +1963,8 @@
             "linux-agent": "Stores {{name}} logs from the Linux journal through the UTMStack agent.",
             "aws": "Stores {{name}} logs from CloudWatch Logs through the AWS integration.",
             "azure": "Stores {{name}} logs from an Azure Event Hub through the Azure integration.",
-            "gcp": "Reads {{name}} events from a Google Cloud Pub/Sub subscription."
+            "gcp": "Reads {{name}} events from a Google Cloud Pub/Sub subscription.",
+            "application-json": "Send application logs as JSON over HTTPS or collect them with a host agent."
         },
         "format": {
             "cef": "CEF",
@@ -2063,5 +2064,27 @@
             },
             "original": "Original instructions in English"
         }
+    },
+    "ai": {
+        "setup": "Set up with AI",
+        "client": "Coding agent",
+        "paste": "Open {{client}} in the project you want to configure and paste these instructions.",
+        "connect": "Connect to UTMStack MCP",
+        "endpoint": "Use this instance’s built-in Streamable HTTP endpoint.",
+        "check": "Check server with my session",
+        "checking": "Checking…",
+        "ready": "The MCP server is available to your signed-in session.",
+        "unavailable": "Could not reach the MCP server. Check your session and ask your administrator whether MCP_ENABLED is on.",
+        "auth": "Authentication",
+        "key": "API key",
+        "token": "Access token",
+        "keys": "Manage API keys",
+        "setKey": "Set {{variable}} to your UTMStack API key in the environment that starts your client.",
+        "setToken": "Set {{variable}} to a valid UTMStack access token in the environment that starts your client. Renew it when it expires.",
+        "merge": "Merge this entry into {{file}}, preserving your existing servers.",
+        "verify": "Restart {{client}} and ask it to list resources on the utmstack server. Select a guide under mcp://utmstack/guides/.",
+        "asaTcp": "With TCP logging, an unreachable syslog server can cause ASA to block new connections. Review your availability policy before enabling it.",
+        "signInHelp": "Use the access_token from your UTMStack sign-in. For password sign-in, POST login and password to /api/v1/auth/login. If tfa_required is true, POST pre_auth_token and code to /api/v1/auth/tfa/verify-code.",
+        "howToken": "How to obtain an access token"
     }
 }

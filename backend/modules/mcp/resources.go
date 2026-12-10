@@ -18,6 +18,7 @@ import (
 func registerResources(m *Module) {
 	registerCatalogResources(m)
 	registerDocResources(m)
+	registerIntegrationGuides(m.server)
 }
 
 // ---- mcp://utmstack/catalog/* — live, server-backed catalogs ---------------

@@ -1112,7 +1112,7 @@
                 },
                 "step2": {
                     "title": "Criar um perfil de servidor Syslog",
-                    "body": "No PAN-OS, vá para <hl>Device → Server Profiles → Syslog</hl> e adicione um perfil. Defina o endereço do servidor como <hl>{{host}}</hl>, transporte <hl>UDP</hl>, porta <hl>{{port}}</hl> e formato <hl>BSD</hl>."
+                    "body": "No PAN-OS, vá para <hl>Device → Server Profiles → Syslog</hl> e adicione um perfil. Defina o endereço do servidor como <hl>{{host}}</hl>, transporte <hl>{{transport}}</hl>, porta <hl>{{port}}</hl> e formato <hl>BSD</hl>."
                 },
                 "step3": {
                     "title": "Encaminhar logs e confirmar",
@@ -1963,7 +1963,8 @@
             "linux-agent": "Armazena logs de {{name}} do journal do Linux por meio do agente UTMStack.",
             "aws": "Armazena logs de {{name}} do CloudWatch Logs por meio da integração AWS.",
             "azure": "Armazena logs de {{name}} de um Azure Event Hub por meio da integração Azure.",
-            "gcp": "Lê eventos de {{name}} de uma assinatura do Google Cloud Pub/Sub."
+            "gcp": "Lê eventos de {{name}} de uma assinatura do Google Cloud Pub/Sub.",
+            "application-json": "Envie eventos JSON do servidor da aplicação ao serviço HTTPS ou a um Forwarder local. Como alternativa, escreva no log do sistema coletado pelo agente do host. Escolha um caminho por fluxo."
         },
         "format": {
             "cef": "CEF",
@@ -2902,7 +2903,95 @@
             "zoom-activity-logs": "No Zoom App Marketplace, como administrador de contas, crie um aplicativo geral e adicione uma assinatura de eventos para eventos de atividade do usuário, como user.signed_in, user.signed_out e user.updated, mais eventos de configuração de conta. Escolha autenticação básica como o cabeçalho de autenticação com um longo nome de usuário aleatório e senha, e copie o token secreto do aplicativo. Execução Filebeat em um hospedeiro com um endereço público HTTPS: um nome totalmente qualificado, uma cadeia de certificados de uma autoridade pública de certificação, e TLS 1.2 ou posterior, usando Filebeat configurações ssl ou um HTTPS proxy inverso. Use uma entrada http_endpoint com basic_auth turned on com esse nome de usuário e senha, crc.provider: zoom, e crc.secret configurado para o token secreto para que o Filebeat responda a verificação do endereço do Zoom, que se repete a cada 72 horas. Também defina content_type: \"\", porque o Zoom envia o aplicativo/json; charset=utf-8 e o Filebeat o rejeita, e deixe include_headers off para que a senha nunca seja armazenada. Enviar saída de Filebeat para um Logstash local (beats input) cuja saída de tcp com the json_lines pontos de codec na porta de entrada do UTMStack Collector JSON, para que cada evento Zoom se torne uma JSON linha.",
             "zscaler-deception": "No Portal de Admin de Decepção vá para Orchestra, SIEM Integrações, Adicionar Integração, Syslog e selecione Activado. Escolha o Conector de Serviço que deve enviar os logs e definir o Tipo de logs para Eventos; adicione uma segunda integração com os Logs de Auditoria se você quiser também. Set Host para o UTMStack Collector e Port para o Forwarder do syslog porto (7014 por padrão). Definir o nome do aplicativo para uma palavra sem espaços, como ZscalerDecepção, porque um espaço quebra o cabeçalho RFC 5424. Oferece apenas TCP ou UDP. Zscaler recomenda TCP, mas o seu enquadramento de mensagem TCP não está documentado, e UTMStack precisa de cada mensagem TCP para terminar com uma nova linha, por isso use UDP, a menos que um teste TCP mostre cada evento como seu próprio registro. As mensagens são RFC 5424 com um corpo de eventos JSON.",
             "zscaler-internet-access": "Necessita an on-premises NSS máquina virtual, porque a Cloud NSS envia apenas mais de HTTPS; os logs web precisam de um NSS para servidor Web e firewall registra um NSS para servidor Firewall. No Zscaler Admin Console vá para o Explorador de Dados > Streaming de Registro > Streamment de Registro de Internet - Serviço de Streaming Nanolog, abra a aba NSS Feeds e clique em Adicionar TCP NSS Feed. Selecione o servidor NSS, digite o endereço UTMStack Collector como o endereço IP SIEM ou FQDN e 7014 como o SIEM TCP Port, e defina o Tipo de Saída de Feed para Arcsight CEF, que preenche uma cadeia de formato CEF. NSS envia apenas simples TCP (não TLS) e termina cada registro com um feed de linha, que combina com o enquadramento do colecionador TCP. Adicione um feed separado para cada tipo de log que deseja.",
-            "zscaler-private-access": "Necessita de Conectores de App implantados, porque eles entregam os logs. No Zscaler Console de administração vá para o Explorador de Dados > Streaming de Log > Receptores de Log e clique em Adicionar. Digite o endereço UTMStack Collector e a sua porta json-input TCP (por exemplo 7015), desligue TLS a criptografia e escolha os grupos App Connector que podem alcançar o Collector nessa porta. Na aba Log Stream escolha um Tipo de Registro e defina o Modelo de Registro para JSON. Mantenha o conteúdo padrão do Log Stream: ele escreve um JSON objeto por registro e termina com uma nova linha, e se você edita-o você deve manter um \\n após o último campo. Crie um receptor por tipo de log (por exemplo, Atividade do usuário, Estado do usuário, estado do conector da aplicação, registros de auditoria)."
+            "zscaler-private-access": "Necessita de Conectores de App implantados, porque eles entregam os logs. No Zscaler Console de administração vá para o Explorador de Dados > Streaming de Log > Receptores de Log e clique em Adicionar. Digite o endereço UTMStack Collector e a sua porta json-input TCP (por exemplo 7015), desligue TLS a criptografia e escolha os grupos App Connector que podem alcançar o Collector nessa porta. Na aba Log Stream escolha um Tipo de Registro e defina o Modelo de Registro para JSON. Mantenha o conteúdo padrão do Log Stream: ele escreve um JSON objeto por registro e termina com uma nova linha, e se você edita-o você deve manter um \\n após o último campo. Crie um receptor por tipo de log (por exemplo, Atividade do usuário, Estado do usuário, estado do conector da aplicação, registros de auditoria).",
+            "custom-application": "Envie eventos JSON do servidor da aplicação ao serviço HTTPS ou a um Forwarder local. Como alternativa, escreva no log do sistema coletado pelo agente do host. Escolha um caminho por fluxo."
+        }
+    },
+    "ai": {
+        "setup": "Configurar com IA",
+        "client": "Agente de programação",
+        "paste": "Abra {{client}} no projeto que deseja configurar e cole estas instruções.",
+        "connect": "Conectar ao MCP do UTMStack",
+        "endpoint": "Use o endpoint Streamable HTTP integrado a esta instância.",
+        "check": "Verificar com minha sessão",
+        "checking": "Verificando…",
+        "ready": "Sua sessão tem acesso ao servidor MCP.",
+        "unavailable": "Não foi possível acessar o servidor MCP. Verifique sua sessão e se MCP_ENABLED está ativo.",
+        "auth": "Autenticação",
+        "key": "Chave de API",
+        "token": "Token de acesso",
+        "keys": "Gerenciar chaves de API",
+        "setKey": "Defina {{variable}} com sua chave de API do UTMStack no ambiente que inicia o cliente.",
+        "setToken": "Defina {{variable}} com um token de acesso válido no ambiente do cliente. Renove-o quando expirar.",
+        "merge": "Adicione esta entrada a {{file}}, preservando os servidores existentes.",
+        "verify": "Reinicie {{client}} e peça a lista de recursos do servidor utmstack. Escolha um guia em mcp://utmstack/guides/.",
+        "asaTcp": "Com TCP, o ASA pode bloquear novas conexões se o servidor syslog estiver inacessível. Revise a política de disponibilidade antes de ativar.",
+        "signInHelp": "Use o access_token retornado pelo login no UTMStack. Com senha, envie login e password por POST para /api/v1/auth/login. Se tfa_required for true, envie pre_auth_token e code por POST para /api/v1/auth/tfa/verify-code.",
+        "howToken": "Como obter um token de acesso"
+    },
+    "detailedGuides": {
+        "docker-engine": {
+            "title": "Logs de contêineres do Docker Engine",
+            "steps": {
+                "receiver": {
+                    "title": "Escolha o receptor",
+                    "text": "Ative syslog TCP em um Forwarder acessível pelo daemon do Docker. Use o DNS privado ou IP e a porta selecionada. O exemplo usa TCP sem criptografia em uma rede confiável. Uma configuração por host pode cobrir novos contêineres."
+                },
+                "container": {
+                    "title": "Teste um contêiner",
+                    "text": "Substitua FORWARDER_HOST e PORT se aparecerem. Execute o comando duas vezes e procure as duas mensagens em syslog no Log Explorer. Se houver restrição de downloads, use uma imagem local aprovada com shell."
+                },
+                "daemon": {
+                    "title": "Configure os próximos contêineres",
+                    "text": "No Linux, acrescente as chaves a /etc/docker/daemon.json preservando os ajustes existentes. Valide com dockerd --validate --config-file=/etc/docker/daemon.json. Agende a reinicialização do Docker e recrie os contêineres pelo deployment. Reiniciar um contêiner mantém o driver anterior. A configuração por serviço tem precedência."
+                },
+                "verify": {
+                    "title": "Confirme a cobertura",
+                    "text": "Em um contêiner novo, execute docker inspect --format '{{.HostConfig.LogConfig.Type}}' CONTÊINER. Envie um marcador por stdout ou stderr e procure-o em syslog. Logs gravados apenas em arquivo precisam de um leitor próprio. Com systemd, o agente do host também pode coletar mensagens do daemon pelo journal."
+                }
+            }
+        },
+        "kubernetes": {
+            "title": "Logs de workloads do Kubernetes em nós Linux",
+            "steps": {
+                "receiver": {
+                    "title": "Escolha o receptor e o coletor",
+                    "text": "Ative a entrada JSON TCP em um Forwarder acessível pelos nós. Use uma rede privada. Confira o contexto do cluster e os coletores existentes antes de instalar o DaemonSet. O exemplo coleta stdout e stderr nos arquivos de contêineres do kubelet no Linux."
+                },
+                "values": {
+                    "title": "Salve utmstack-values.yaml",
+                    "text": "Ajuste FORWARDER_HOST e PORT. O chart oficial preserva o filtro de metadados, a conta de serviço, RBAC e as montagens de logs. Na primeira execução, lê os arquivos existentes desde o início. Avalie o volume esperado. O banco local do nó guarda a posição de leitura. Adicione tolerations para os nós desejados."
+                },
+                "deploy": {
+                    "title": "Instale e verifique",
+                    "text": "Use o namespace utmstack-logging. Confirme que o DaemonSet está pronto nos nós desejados. Emita um marcador em um pod de aplicação e procure-o em json-input. Confira o pod e o namespace no registro. A auditoria do plano de controle gerenciado exige a integração do provedor."
+                }
+            }
+        },
+        "custom-application": {
+            "title": "Enviar logs de uma aplicação",
+            "steps": {
+                "https": {
+                    "title": "Envie JSON por HTTPS",
+                    "text": "Solicite a URL HTTPS completa do serviço log-input com /v1/ingest e uma chave de API do tenant. A instalação padrão não publica esse caminho na URL do painel. A criação de chaves exige Enterprise. Em Community, use o Forwarder local ou o agente do host. Defina UTMSTACK_INGEST_URL e UTMSTACK_API_KEY no servidor. raw contém uma string JSON. Use um marcador exclusivo."
+                },
+                "verify": {
+                    "title": "Confira a entrega",
+                    "text": "Para um evento, espere HTTP 200, accepted igual a 1 e failed vazio. Confira cada lote e tente novamente as entradas com falha com espera progressiva. Procure o marcador e a origem my-app em json-input. Encaminhe eventos web e móveis pelo backend."
+                },
+                "publisher": {
+                    "title": "Inclua o envio no código",
+                    "text": "O exemplo usa a biblioteca padrão do Python 3. Chame a função em um processo em segundo plano que consome a fila de logs. Limite as novas tentativas e mantenha o identificador do evento para reconhecer duplicatas."
+                },
+                "forwarder": {
+                    "title": "Use um Forwarder local",
+                    "text": "Ative o receptor HTTP local em um host com Forwarder registrado. Guarde o token gerado como UTMSTACK_FORWARDER_TOKEN. Envie o próprio evento JSON a partir do mesmo namespace de rede. O endereço de loopback pertence ao chamador. Confira HTTP 204 e procure o marcador em json-input."
+                },
+                "agent": {
+                    "title": "Use o agente do host",
+                    "text": "Instale o agente Linux no host em Integrações. Configure o systemd como indicado e escreva um evento por linha em stdout ou stderr. Após o deployment, verifique o marcador com journalctl -u YOUR.service e procure-o em linux. No Windows, registre uma origem e escreva em Application com o agente instalado. Use o logger habitual da aplicação."
+                }
+            }
         }
     }
 }

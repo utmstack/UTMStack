@@ -1112,7 +1112,7 @@
                 },
                 "step2": {
                     "title": "Créer un profil de serveur Syslog",
-                    "body": "Dans PAN-OS, accédez à <hl>Device → Server Profiles → Syslog</hl> et ajoutez un profil. Définissez l'adresse du serveur sur <hl>{{host}}</hl>, le transport sur <hl>UDP</hl>, le port sur <hl>{{port}}</hl> et le format sur <hl>BSD</hl>."
+                    "body": "Dans PAN-OS, accédez à <hl>Device → Server Profiles → Syslog</hl> et ajoutez un profil. Définissez l'adresse du serveur sur <hl>{{host}}</hl>, le transport sur <hl>{{transport}}</hl>, le port sur <hl>{{port}}</hl> et le format sur <hl>BSD</hl>."
                 },
                 "step3": {
                     "title": "Transmettre les journaux et valider",
@@ -1963,7 +1963,8 @@
             "linux-agent": "Stocke les journaux {{name}} du journal Linux via l'agent UTMStack.",
             "aws": "Stocke les journaux {{name}} provenant de CloudWatch Logs via l'intégration AWS.",
             "azure": "Stocke les journaux {{name}} provenant d'un Azure Event Hub via l'intégration Azure.",
-            "gcp": "Lit les événements de {{name}} depuis un abonnement Google Cloud Pub/Sub."
+            "gcp": "Lit les événements de {{name}} depuis un abonnement Google Cloud Pub/Sub.",
+            "application-json": "Envoyez les événements JSON depuis le serveur applicatif au service HTTPS ou au Forwarder local. Vous pouvez aussi écrire dans le journal système collecté par l’agent de l’hôte. Choisissez un seul chemin par flux."
         },
         "format": {
             "cef": "CEF",
@@ -2902,7 +2903,95 @@
             "zoom-activity-logs": "Dans le Zoom App Marketplace, en tant qu'administrateur de compte, créez une application générale et ajoutez un abonnement à un événement pour les événements d'activité utilisateur tels que user.signed_in, user.signed_out et user.updated, plus les événements de paramètres de compte. Choisissez Authentification de base comme en-tête d'authentification avec un nom d'utilisateur et un mot de passe aléatoire et copiez le jeton secret de l'application. Exécutez Filebeat sur un hôte avec une adresse publique HTTPS : un nom entièrement qualifié, une chaîne de certificats d'une autorité publique de certification, et TLS 1.2 ou plus tard, en utilisant les paramètres Filebeat ssl ou un mandataire inversé HTTPS. Utilisez une entrée http_endpoint avec basic_auth turned on avec ce nom d'utilisateur et ce mot de passe, crc.provider: zoom, et crc.secret défini sur le jeton secret pour que Filebeat réponde à la vérification de l'adresse de Zoom, qui se répète toutes les 72 heures. Configurez aussi content_type: \"\", parce que Zoom envoie application/json; charset=utf-8 et Filebeat le rejette autrement, et laissez include_headers off afin que le mot de passe ne soit jamais stocké. Envoyez la sortie Filebeat à un Logstash local (beats input) dont la sortie tcp avec the json_lines points de codec au port d'entrée UTMStack Collector JSON, de sorte que chaque événement Zoom devient une ligne JSON.",
             "zscaler-deception": "Dans le Portail d'administration de la déception, allez à Orchestre, SIEM Intégrations, Ajouter l'intégration, Syslog, et sélectionnez Activé. Choisissez le Connecteur de service qui doit envoyer les journaux et définir le type de journaux aux événements; ajoutez une seconde intégration avec les journaux d'audit si vous voulez aussi. Définir l'hôte sur le UTMStack Collector et le port sur le port Forwarder du syslog (7014 par défaut). Définir le nom de l'application à un mot sans espaces, comme ZscalerDéception, parce qu'un espace casse l'en-tête RFC 5424. Le transport n'offre que TCP ou UDP. Zscaler recommande TCP, mais son cadrage de message TCP n'est pas documenté, et UTMStack a besoin que chaque message TCP se termine par une nouvelle ligne, donc utilisez UDP à moins qu'un test TCP ne montre chaque événement comme son propre dossier. Les messages sont RFC 5424 avec un corps d'événements JSON.",
             "zscaler-internet-access": "Needs an on-premises machine virtuelle NSS, parce que Cloud NSS n'envoie que plus de HTTPS; les journaux web ont besoin d'un NSS pour serveur Web et les journaux de pare-feu d'unNSS pour serveur de Pare-feu. Dans la Zscaler Console d'administration, allez à Data Explorer > Log Streaming > Log streaming Internet - Nanolog Streaming Service, ouvrez l'onglet NSS Flux et cliquez sur Ajouter TCP NSS Flux. Sélectionnez le serveur NSS, entrez l'adresse UTMStack Collector sous la forme de SIEM IP ou FQDN et 7014 sous la rubrique SIEM TCP et définissez le type de sortie de flux à Arcsight CEF, qui remplit une chaîne de formats CEF. NSS n'envoie qu'une seule ligne TCP (non TLS) et termine chaque enregistrement avec une ligne d'alimentation, qui correspond à l'encadrement TCP du Collector. Ajoutez un flux distinct pour chaque type de journal que vous voulez.",
-            "zscaler-private-access": "Besoin de connecteurs d'application déployés, parce qu'ils livrent les journaux. Dans la Zscaler Console d'administration, allez à Data Explorer > Streaming de journaux > Récepteurs de journaux et cliquez sur Ajouter. Entrez l'adresse UTMStack Collector et son port json-input TCP (par exemple 7015), laissez le cryptage hors TLS et choisissez les groupes App Connector qui peuvent atteindre le Collector de ce port. Sur l'onglet Log Stream choisissez un Type de journal et définissez le modèle de journal en JSON. Conserver le contenu par défaut du flux Log : il écrit un JSON objet par enregistrement et le termine avec une nouvelle ligne, et si vous l'éditez, vous devez garder un \\n après le dernier champ. Créer un récepteur par type de journal (par exemple Activité utilisateur, État utilisateur, État du connecteur d'application, journal d'audit)."
+            "zscaler-private-access": "Besoin de connecteurs d'application déployés, parce qu'ils livrent les journaux. Dans la Zscaler Console d'administration, allez à Data Explorer > Streaming de journaux > Récepteurs de journaux et cliquez sur Ajouter. Entrez l'adresse UTMStack Collector et son port json-input TCP (par exemple 7015), laissez le cryptage hors TLS et choisissez les groupes App Connector qui peuvent atteindre le Collector de ce port. Sur l'onglet Log Stream choisissez un Type de journal et définissez le modèle de journal en JSON. Conserver le contenu par défaut du flux Log : il écrit un JSON objet par enregistrement et le termine avec une nouvelle ligne, et si vous l'éditez, vous devez garder un \\n après le dernier champ. Créer un récepteur par type de journal (par exemple Activité utilisateur, État utilisateur, État du connecteur d'application, journal d'audit).",
+            "custom-application": "Envoyez les événements JSON depuis le serveur applicatif au service HTTPS ou au Forwarder local. Vous pouvez aussi écrire dans le journal système collecté par l’agent de l’hôte. Choisissez un seul chemin par flux."
+        }
+    },
+    "ai": {
+        "setup": "Configurer avec l’IA",
+        "client": "Agent de programmation",
+        "paste": "Ouvrez {{client}} dans le projet à configurer et collez ces instructions.",
+        "connect": "Se connecter au MCP UTMStack",
+        "endpoint": "Utilisez le point de terminaison Streamable HTTP intégré à cette instance.",
+        "check": "Tester avec ma session",
+        "checking": "Vérification…",
+        "ready": "Votre session peut accéder au serveur MCP.",
+        "unavailable": "Serveur MCP inaccessible. Vérifiez votre session et demandez si MCP_ENABLED est activé.",
+        "auth": "Authentification",
+        "key": "Clé API",
+        "token": "Jeton d’accès",
+        "keys": "Gérer les clés API",
+        "setKey": "Affectez votre clé API UTMStack à {{variable}} dans l’environnement qui lance le client.",
+        "setToken": "Affectez un jeton d’accès valide à {{variable}} dans l’environnement du client. Renouvelez-le à son expiration.",
+        "merge": "Ajoutez cette entrée à {{file}} en conservant les serveurs existants.",
+        "verify": "Redémarrez {{client}} et demandez-lui de lister les ressources du serveur utmstack. Choisissez un guide sous mcp://utmstack/guides/.",
+        "asaTcp": "En TCP, ASA peut bloquer les nouvelles connexions si le serveur syslog est indisponible. Vérifiez votre politique de disponibilité avant activation.",
+        "signInHelp": "Utilisez le champ access_token de votre connexion UTMStack. Avec un mot de passe, envoyez login et password par POST à /api/v1/auth/login. Si tfa_required vaut true, envoyez pre_auth_token et code par POST à /api/v1/auth/tfa/verify-code.",
+        "howToken": "Obtenir un jeton d’accès"
+    },
+    "detailedGuides": {
+        "docker-engine": {
+            "title": "Journaux des conteneurs Docker Engine",
+            "steps": {
+                "receiver": {
+                    "title": "Choisir un récepteur",
+                    "text": "Activez syslog TCP sur un Forwarder accessible depuis le démon Docker. Utilisez son IP ou son DNS privé et le port sélectionné. Cet exemple utilise TCP en clair sur un réseau de confiance. Un réglage par hôte peut couvrir les nouveaux conteneurs."
+                },
+                "container": {
+                    "title": "Tester un conteneur",
+                    "text": "Remplacez FORWARDER_HOST et PORT si besoin. Exécutez la commande deux fois et cherchez les deux messages sous syslog dans Log Explorer. Si les téléchargements sont restreints, utilisez une image locale autorisée contenant un shell."
+                },
+                "daemon": {
+                    "title": "Configurer les futurs conteneurs",
+                    "text": "Sous Linux, intégrez ces clés dans /etc/docker/daemon.json en conservant les réglages existants. Validez avec dockerd --validate --config-file=/etc/docker/daemon.json. Planifiez le redémarrage du démon puis recréez les conteneurs via leur déploiement. Le redémarrage d’un conteneur conserve son pilote. Le réglage du service est prioritaire."
+                },
+                "verify": {
+                    "title": "Vérifier la couverture",
+                    "text": "Sur un nouveau conteneur, lancez docker inspect --format '{{.HostConfig.LogConfig.Type}}' CONTENEUR. Écrivez un marqueur sur stdout ou stderr et vérifiez sa réception sous syslog. Un journal uniquement sur fichier nécessite un lecteur dédié. Avec systemd, l’agent hôte peut aussi lire les messages du démon dans le journal."
+                }
+            }
+        },
+        "kubernetes": {
+            "title": "Journaux des charges Kubernetes sur Linux",
+            "steps": {
+                "receiver": {
+                    "title": "Choisir le récepteur et le collecteur",
+                    "text": "Activez l’entrée JSON TCP sur un Forwarder joignable depuis les nœuds. Utilisez un réseau privé. Vérifiez le contexte du cluster et les collecteurs existants avant d’installer le DaemonSet. Ce guide couvre stdout et stderr des fichiers de conteneurs kubelet sous Linux."
+                },
+                "values": {
+                    "title": "Enregistrer utmstack-values.yaml",
+                    "text": "Renseignez FORWARDER_HOST et PORT. Le chart officiel conserve le filtre de métadonnées Kubernetes, le compte de service, RBAC et les montages de journaux. Au premier démarrage, les fichiers existants sont lus depuis le début. Évaluez le volume. La base locale au nœud conserve le curseur. Ajoutez les tolerations nécessaires."
+                },
+                "deploy": {
+                    "title": "Installer et vérifier",
+                    "text": "Utilisez le namespace utmstack-logging. Vérifiez que le DaemonSet est prêt sur les nœuds prévus. Émettez un nouveau marqueur depuis un pod de travail, cherchez-le sous json-input et contrôlez le pod et le namespace. L’audit du plan de contrôle managé nécessite l’intégration du fournisseur."
+                }
+            }
+        },
+        "custom-application": {
+            "title": "Envoyer les journaux d’une application",
+            "steps": {
+                "https": {
+                    "title": "Envoyer du JSON en HTTPS",
+                    "text": "Demandez l’URL HTTPS complète du service log-input avec /v1/ingest et une clé API du tenant. L’installation standard ne publie pas ce chemin sur l’URL du tableau de bord. La création de clés requiert Enterprise. Avec Community, utilisez le Forwarder local ou l’agent hôte. Définissez UTMSTACK_INGEST_URL et UTMSTACK_API_KEY côté serveur. raw contient du JSON encodé en chaîne. Utilisez un marqueur unique."
+                },
+                "verify": {
+                    "title": "Vérifier la livraison",
+                    "text": "Pour un événement, attendez HTTP 200, accepted égal à 1 et un tableau failed vide. Contrôlez chaque lot et réessayez les entrées en échec avec un délai croissant. Retrouvez le marqueur et la source my-app sous json-input. Faites transiter les événements web et mobiles par votre backend."
+                },
+                "publisher": {
+                    "title": "Intégrer l’envoi à l’application",
+                    "text": "Cet exemple utilise la bibliothèque standard Python 3. Appelez la fonction depuis un traitement en arrière-plan qui vide la file de journaux. Limitez les tentatives et conservez l’identifiant de l’événement pour repérer les doublons."
+                },
+                "forwarder": {
+                    "title": "Utiliser un Forwarder local",
+                    "text": "Activez le récepteur HTTP sur un hôte avec un Forwarder enregistré. Conservez son jeton sous UTMSTACK_FORWARDER_TOKEN. Envoyez directement l’événement JSON depuis le même espace de noms réseau. L’adresse de bouclage désigne l’espace de l’appelant. Vérifiez HTTP 204 puis le marqueur sous json-input."
+                },
+                "agent": {
+                    "title": "Utiliser l’agent hôte",
+                    "text": "Installez l’agent Linux sur l’hôte depuis Intégrations. Configurez systemd comme ci-dessous et écrivez une ligne par événement sur stdout ou stderr. Déployez, vérifiez avec journalctl -u YOUR.service puis cherchez le marqueur sous linux. Sous Windows, enregistrez une source et écrivez dans Application sur un hôte équipé de l’agent. Votre application utilise son système de journalisation habituel."
+                }
+            }
         }
     }
 }

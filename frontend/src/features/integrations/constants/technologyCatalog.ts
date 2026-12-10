@@ -3976,7 +3976,7 @@ export const TECHNOLOGIES: TechnologyEntry[] = [
     name: "HPE Aruba Networking EdgeConnect SD-WAN",
     vendor: "Hewlett Packard Enterprise",
     channel: "syslog",
-    format: "rfc3164",
+    format: "syslog",
     proto: "udp",
     category: "network",
     note: "In Orchestrator, open the Logging template, or for one appliance go to Administration, General Settings, Setup, Logging. Under Remote Log Receivers click Add. Enter the Collector IP address, Port 7014, Protocol UDP, Minimum Severity Notice (HPE warns against lower levels) and Facility all. TCP SSL is also offered, but it needs a client certificate on the appliance and the receiver certificate loaded on the Forwarder. HPE does not document plain TCP framing, so prefer UDP. You can tick Jsonify in the log settings so that firewall and IDS/IPS messages are sent as JSON inside the syslog message. HPE does not state the syslog header format, and the Collector accepts both RFC 3164 and RFC 5424.",
