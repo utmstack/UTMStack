@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -11,11 +11,11 @@ import { IntegrationsHeader } from '@/features/integrations/components/Integrati
 import { IntegrationCard } from '@/features/integrations/components/IntegrationCard'
 import { IntegrationDrawer } from '@/features/integrations/components/IntegrationDrawer'
 import { AddCustomIntegrationCard } from '@/features/integrations/components/AddCustomIntegrationCard'
+import { InfiniteScrollSentinel } from '@/shared/components/ui/infinite-scroll'
 import { CreateIntegrationDrawer } from '@/features/integrations/components/CreateIntegrationDrawer'
 import { KIND_META, categoryLabel } from '@/features/integrations/constants'
 import { SYSTEM_MODULES } from '@/features/integrations/constants/systemModules'
-import { BUILTIN_ALIASES } from '@/features/integrations/constants/technologyCatalog'
-import { TECHNOLOGY_GUIDES } from '@/features/integrations/constants/technologyGuides'
+import { BUILTIN_ALIASES } from '@/features/integrations/constants/systemModules'
 import { integrationLevel, type IntegrationLevel } from '@/features/integrations/constants/integrationLevel'
 import { technologyToIntegration } from '@/features/integrations/utils/technologyIntegration'
 import { useAvailableDataTypes } from '@/features/log-explorer/services/useAvailableDataTypes'
@@ -47,6 +47,16 @@ function displayModuleName(moduleName: string): string {
 }
 
 function mapModuleToIntegration(module: IntegrationResponse, t: TFunction): Integration {
+  if (module.technology) {
+    const card = technologyToIntegration(
+      module.technology,
+      t,
+      module.id,
+      module.configured ? 'configured' : 'available',
+    )
+    const aliases = BUILTIN_ALIASES[module.name]
+    return { ...card, guideOnly: true, aliases: aliases ?? card.aliases }
+  }
   const isSystem = module.systemOwner
   // System integrations: icon, description and category are owned by the frontend
   // (per-theme icons + i18n). Custom ones keep using the catalog row's own icon
@@ -115,10 +125,6 @@ function sortRank(i: Integration): number {
   return integrationLevel(i) === 'advanced' ? base : base + 1
 }
 
-function searchText(i: Integration): string {
-  return [i.name, i.description, i.category, ...(i.aliases ?? [])].join(' ').toLowerCase()
-}
-
 // Delete affordance overlaid on custom integration cards. Sibling of the card
 // button (not nested) to keep valid markup; stops propagation so it never opens
 // the drawer.
@@ -182,22 +188,51 @@ export function IntegrationsPage() {
   const [customOnly, setCustomOnly] = useState(false)
   const [levelFilter, setLevelFilter] = useState<'' | IntegrationLevel>('')
   const [search, setSearch] = useState('')
+  // Debounced, server-side: the name input filters by nameContains on the
+  // backend, so the list query is keyed per search term.
+  const [term, setTerm] = useState('')
+  useEffect(() => {
+    const h = setTimeout(() => setTerm(search.trim()), 300)
+    return () => clearTimeout(h)
+  }, [search])
   const [open, setOpen] = useState<Integration | null>(null)
+  // Scroll parent for the infinite-scroll sentinel — the observer only fires
+  // for elements inside this container, so the sentinel must live within it.
+  const scrollRef = useRef<HTMLDivElement | null>(null)
   const [params, setParams] = useSearchParams()
   const [createDrawerOpen, setCreateDrawerOpen] = useState(false)
   const [editing, setEditing] = useState<Integration | null>(null)
 
   const { dataTypes, isReady } = useAvailableDataTypes()
 
-  const modules = integrations.integrations.data || []
-  // Catalog integrations from the backend, then the technology cards: products
-  // with no integration of their own that reach UTMStack through a channel the
-  // release ships (syslog, JSON lines, NetFlow, the agents, the cloud
-  // integrations). They are frontend-owned and Basic by construction.
+  const listQuery = integrations.integrations(term || undefined)
+  const modules = useMemo(
+    () => (listQuery.data ? listQuery.data.pages.flatMap((p) => p.items) : []),
+    [listQuery.data],
+  )
+  // The catalog is large (seeded technology rows), so pages load on scroll.
+  const loadMore = () => { void listQuery.fetchNextPage() }
+  // Onboarding deep-links ?agent=windows|linux straight to an agent card; make
+  // sure the page holding it is loaded before deciding it's missing. Only when
+  // unfiltered — a search term may legitimately exclude the agent row.
+  const agent = params.get('agent')
+  const agentName = agent === 'windows' || agent === 'linux' ? `${agent.toUpperCase()}_AGENT` : null
+  useEffect(() => {
+    if (
+      agentName &&
+      !term &&
+      !modules.some((m) => m.name === agentName) &&
+      listQuery.hasNextPage &&
+      !listQuery.isFetchingNextPage
+    ) {
+      void listQuery.fetchNextPage()
+    }
+  }, [agentName, term, modules, listQuery.hasNextPage, listQuery.isFetchingNextPage])
+  // Catalog integrations from the backend: system modules, the technology cards
+  // (their guide payload rides on the row's `technology` field) and the custom
+  // ones. All identity, ordering and status is backend-owned.
   const displayList = useMemo(() => {
-    const catalog = modules.map((module) => mapModuleToIntegration(module, t))
-    const technologies = TECHNOLOGY_GUIDES.map((tech) => technologyToIntegration(tech, t))
-    return [...catalog, ...technologies]
+    return modules.map((module) => mapModuleToIntegration(module, t))
   }, [modules, t])
 
   // The raw catalog row for the module being edited (for its actual stored icon).
@@ -223,9 +258,8 @@ export function IntegrationsPage() {
       .filter((i) => (categoryFilter ? i.category === categoryFilter : true))
       .filter((i) => (customOnly ? !i.systemOwner : true))
       .filter((i) => (levelFilter ? integrationLevel(i) === levelFilter : true))
-      .filter((i) => (search ? searchText(i).includes(search.toLowerCase()) : true))
       .sort((a, b) => sortRank(a) - sortRank(b) || (a.technology && b.technology ? a.name.localeCompare(b.name) : 0))
-  }, [categoryFilter, customOnly, levelFilter, search, displayList])
+  }, [categoryFilter, customOnly, levelFilter, displayList])
 
   const levelCounts = useMemo(() => {
     const counts = { advanced: 0, basic: 0 }
@@ -235,9 +269,8 @@ export function IntegrationsPage() {
 
   // The drawer reads the live mapped integration (by id) so its status reflects
   // enable/disable toggles immediately after the modules query refetches.
-  const agent = params.get('agent')
-  const requestedAgent = agent === 'windows' || agent === 'linux'
-    ? displayList.find((i) => i.systemOwner && i.moduleName === `${agent.toUpperCase()}_AGENT`)
+  const requestedAgent = agentName
+    ? displayList.find((i) => i.systemOwner && i.moduleName === agentName)
     : null
   const openLive = open ? displayList.find((d) => d.id === open.id) ?? open : requestedAgent
   const closeDrawer = () => {
@@ -252,7 +285,7 @@ export function IntegrationsPage() {
   return (
     <div className="flex h-full w-full flex-col px-6 pt-6">
       {/* Loading overlay */}
-      {(integrations.isLoading || !isReady) && (
+      {(integrations.isLoading || (term && listQuery.isLoading) || !isReady) && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-card/60 backdrop-blur-sm">
           <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -310,7 +343,7 @@ export function IntegrationsPage() {
         </button>
       </div>
 
-      <div className="-mx-6 mt-5 min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+      <div ref={scrollRef} className="-mx-6 mt-5 min-h-0 flex-1 overflow-y-auto px-6 pb-6">
         <div className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-4">
           {filtered.map((i) => (
             <div key={i.id} className="group/card relative">
@@ -338,6 +371,14 @@ export function IntegrationsPage() {
             </div>
           )}
         </div>
+
+        {listQuery.hasNextPage && (
+          <InfiniteScrollSentinel
+            onReach={loadMore}
+            hasMore={!!listQuery.hasNextPage}
+            loading={listQuery.isFetchingNextPage}
+          />
+        )}
       </div>
 
       {openLive && (

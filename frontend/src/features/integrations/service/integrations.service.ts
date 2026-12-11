@@ -8,8 +8,8 @@ import type {
 } from '@/features/integrations/types'
 
 export interface IntegrationsService {
-  // Catalog
-  listIntegrations(): Promise<IntegrationResponse[]>
+  // Catalog — paged by the integrations page; nameContains is server-side search.
+  listIntegrations(params: { page: number; size: number; nameContains?: string }): Promise<{ items: IntegrationResponse[]; total: number; page: number }>
   getIntegration(id: string): Promise<IntegrationResponse>
   createIntegration(data: CreateIntegrationRequest): Promise<IntegrationResponse>
   updateIntegration(id: string, data: UpdateIntegrationRequest): Promise<IntegrationResponse>
@@ -28,10 +28,14 @@ export function createIntegrationsService(baseUrl?: string): IntegrationsService
   const api = createApiClient(baseUrl)
 
   return {
-    // The integrations page is a full catalog (cards/tabs), not a paginated table.
-    // GET /integrations defaults to page size 20 (database.Params), so request the
-    // backend max (MaxPageSize=200) to bring everything in one call.
-    listIntegrations: () => api.get<IntegrationResponse[]>(`${BASE}?size=200`),
+    // One page of the catalog; the page loops through them on scroll. The
+    // backend caps a single page at MaxPageSize=200, paginates 0-based, and
+    // reports the total in the body ({data, total}, like log-analyzer/search).
+    listIntegrations: async ({ page, size, nameContains }) => {
+      const search = nameContains ? `&nameContains=${encodeURIComponent(nameContains)}` : ''
+      const res = await api.getPaged<{ data: IntegrationResponse[]; total: number }>(`${BASE}?page=${page}&size=${size}${search}`)
+      return { items: res.data.data ?? [], total: res.data.total ?? 0, page }
+    },
 
     getIntegration: (id) => api.get<IntegrationResponse>(`${BASE}/${id}`),
 
