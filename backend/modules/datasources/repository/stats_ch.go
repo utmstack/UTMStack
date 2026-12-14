@@ -137,3 +137,55 @@ func (r *chStatsReader) TenantUsageByDay(ctx context.Context, day time.Time) ([]
 	}
 	return out, nil
 }
+
+// DataSourceUsageByDay sums the same "enqueue_success" counters TenantUsageByDay
+// reads, grouped by data source instead of by tenant, for one UTC calendar day.
+// day's time-of-day is ignored — only its UTC date matters. A row here is one
+// (tenant, dataSource) pair; a data source active across data types counts once.
+func (r *chStatsReader) DataSourceUsageByDay(ctx context.Context, day time.Time) ([]connectors.SourceUsage, error) {
+	q := fmt.Sprintf(`
+		SELECT tenantId, dataSource, sum(count) AS events
+		FROM %s
+		WHERE type = '%s'
+		  AND toDate(`+"`@timestamp`"+`) = toDate('%s')
+		GROUP BY tenantId, dataSource`,
+		r.store.TableName(eventstore.DatasetStats),
+		enqueueSuccessType,
+		day.UTC().Format("2006-01-02"))
+
+	rows, err := r.store.Query(ctx, q)
+	if err != nil {
+		return nil, fmt.Errorf("datasources: reading data source usage: %w", err)
+	}
+
+	out := make([]connectors.SourceUsage, 0, 128)
+	var unparseable int
+	for _, row := range rows {
+		var u struct {
+			Tenant string  `json:"tenantId"`
+			Source string  `json:"dataSource"`
+			Events *uint64 `json:"events"`
+		}
+		if err := json.Unmarshal(row, &u); err != nil {
+			return nil, err
+		}
+		if u.Source == "" {
+			continue
+		}
+		id, err := uuid.Parse(u.Tenant)
+		if err != nil {
+			unparseable++
+			continue
+		}
+		src := connectors.SourceUsage{TenantID: id, DataSource: u.Source}
+		if u.Events != nil {
+			src.EventCount = int64(*u.Events)
+		}
+		out = append(out, src)
+	}
+	if unparseable > 0 {
+		_ = catcher.Error("datasources: data source usage carried unusable tenants", nil,
+			map[string]any{"rows": unparseable})
+	}
+	return out, nil
+}
