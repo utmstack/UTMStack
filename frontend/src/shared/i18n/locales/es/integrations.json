@@ -1930,15 +1930,8 @@
         "basicTitle": "Integración básica",
         "advancedBody": "Un filtro específico asigna los eventos al diccionario de datos de UTMStack. Las reglas de correlación incluidas pueden generar alertas cuando los campos cumplen sus condiciones.",
         "basicBody": "UTMStack almacena estos registros mediante {{standard}}. Las reglas compartidas pueden generar alertas si el evento contiene los campos necesarios.",
-        "basicBuiltinFilter": "Almacenamiento de datos. Un filtro dedicado parsea estos logs y sus campos se comparan con la inteligencia de amenazas, pero no se incluyen reglas de correlación para ellos, por lo que no generan alertas propias.",
         "basicBuiltinRaw": "Almacenamiento de datos. Los logs se guardan tal como llegan, sin filtro de parseo ni reglas de correlación.",
         "customBody": "Almacenamiento de datos para tu propia fuente. Los logs se guardan tal como llegan; agrega un filtro de parseo para separarlos en campos y reglas de correlación para generar alertas.",
-        "includes": "Incluye: {{items}}",
-        "item": {
-            "filter": "filtro de parseo",
-            "rules": "reglas de correlación: {{count}}",
-            "dashboard": "panel"
-        },
         "standard": {
             "syslog": "syslog (RFC 3164, RFC 5424, CEF y LEEF)",
             "json": "JSON",

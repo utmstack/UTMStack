@@ -137,3 +137,7 @@ func (u *integrationUsecase) DataTypes(ctx context.Context) ([]dto.DataTypeOptio
 	}
 	return out, nil
 }
+
+func (u *integrationUsecase) TypeCounts(ctx context.Context) (basic int64, advanced int64, err error) {
+	return u.repo.CountByType(ctx)
+}

@@ -316,6 +316,10 @@ func initModules(db *gorm.DB, events *eventstore.Store, cfg *config) *modules {
 		integrationsConfigStore(cipher),
 		dsUC,
 		agentClient,
+		eventProcessingMod.GetCorrelationRuleUsecase(),
+		eventProcessingMod.GetPipelineUsecase(),
+		joblease.New(db),
+		tenantLister,
 	)
 
 	alertScoringMod := alertscoring.NewModule(events, agentClient, datasourcesMod.GetDatasourceUsecase())
