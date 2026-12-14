@@ -16,6 +16,7 @@ type IntegrationUsecase interface {
 	GetByID(ctx context.Context, id uuid.UUID) (*dto.IntegrationResponse, error)
 	GetByName(ctx context.Context, name string) (*dto.IntegrationResponse, error)
 	DataTypes(ctx context.Context) ([]dto.DataTypeOption, error)
+	TypeCounts(ctx context.Context) (basic int64, advanced int64, err error)
 }
 
 type CollectorUsecase interface {

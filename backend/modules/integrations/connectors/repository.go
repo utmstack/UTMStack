@@ -24,10 +24,14 @@ type IntegrationRepository interface {
 	Save(ctx context.Context, integration *domain.Integration) error
 	Delete(ctx context.Context, id uuid.UUID) error
 	DataTypes(ctx context.Context) ([]domain.Integration, error)
+	UpdateSystemTypeByDataType(ctx context.Context, dataType string, integrationType string) error
+	UpdateTenantTypeByDataType(ctx context.Context, dataType string, integrationType string) error
+	CountByType(ctx context.Context) (basic int64, advanced int64, err error)
 }
 
 type IntegrationListFilter struct {
 	NameContains *string
+	Type		 *string
 	IngestType   *domain.IngestType
 	database.Params
 }

@@ -26,6 +26,7 @@ type IntegrationResponse struct {
 	Name        string            `json:"name"`
 	DataType    string            `json:"dataType,omitempty"`
 	IngestType  domain.IngestType `json:"ingestType,omitempty"`
+	Type        string            `json:"type"`
 	Description string            `json:"description,omitempty"`
 	Icon        string            `json:"icon,omitempty"`
 	SystemOwner bool              `json:"systemOwner"`
@@ -52,6 +53,7 @@ func FromIntegration(i domain.Integration) IntegrationResponse {
 		Name:        i.Name,
 		DataType:    i.DataType,
 		IngestType:  i.IngestType,
+		Type:        i.Type,
 		Description: i.Description,
 		Icon:        i.Icon,
 		SystemOwner: i.SystemOwner,

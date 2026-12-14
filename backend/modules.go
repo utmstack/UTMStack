@@ -34,6 +34,7 @@ import (
 	"github.com/utmstack/utmstack/backend/modules/eventprocessing"
 	ep_repository "github.com/utmstack/utmstack/backend/modules/eventprocessing/repository"
 	"github.com/utmstack/utmstack/backend/modules/iam"
+	iam_connectors "github.com/utmstack/utmstack/backend/modules/iam/connectors"
 	iam_repository "github.com/utmstack/utmstack/backend/modules/iam/repository"
 	iam_usecase "github.com/utmstack/utmstack/backend/modules/iam/usecase"
 	"github.com/utmstack/utmstack/backend/modules/incidents"
@@ -46,7 +47,6 @@ import (
 	"github.com/utmstack/utmstack/backend/modules/socai"
 	socai_repository "github.com/utmstack/utmstack/backend/modules/socai/repository"
 	"github.com/utmstack/utmstack/backend/modules/storage"
-	iam_connectors "github.com/utmstack/utmstack/backend/modules/iam/connectors"
 	"github.com/utmstack/utmstack/backend/modules/tenant"
 	tenant_connectors "github.com/utmstack/utmstack/backend/modules/tenant/connectors"
 	tenant_domain "github.com/utmstack/utmstack/backend/modules/tenant/domain"
@@ -315,6 +315,10 @@ func initModules(db *gorm.DB, events *eventstore.Store, cfg *config) *modules {
 		integrationsConfigStore(cipher),
 		dsUC,
 		agentClient,
+		eventProcessingMod.GetCorrelationRuleUsecase(),
+		eventProcessingMod.GetPipelineUsecase(),
+		joblease.New(db),
+		tenantLister,
 	)
 
 	alertScoringMod := alertscoring.NewModule(events, agentClient, datasourcesMod.GetDatasourceUsecase())
@@ -405,7 +409,9 @@ func uploadFilePath(dir, url string) string {
 }
 
 // tenantDirectory lets IAM name the tenants a person can sign into without knowing the tenant module.
-type tenantDirectory struct{ uc tenant_connectors.TenantUsecase }
+type tenantDirectory struct {
+	uc tenant_connectors.TenantUsecase
+}
 
 func (d tenantDirectory) Get(ctx context.Context, id uuid.UUID) (*iam_connectors.TenantInfo, error) {
 	t, err := d.uc.GetByID(ctx, id)
