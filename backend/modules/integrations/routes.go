@@ -19,6 +19,7 @@ func RegisterRoutes(api *gin.RouterGroup, m *Module, userAuth gin.HandlerFunc) {
 
 	g.GET("", read, ih.List)
 	g.GET("/data-types", read, ih.DataTypes)
+	g.GET("/type-counts", read, ih.TypeCounts)
 	g.GET("/:id", read, ih.Get)
 
 	g.POST("", write, ih.Create)

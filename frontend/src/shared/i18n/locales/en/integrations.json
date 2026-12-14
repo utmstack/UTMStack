@@ -1930,15 +1930,8 @@
         "basicTitle": "Basic integration",
         "advancedBody": "A dedicated filter maps events into the UTMStack data dictionary. Shipped correlation rules can raise alerts when the mapped fields meet their conditions.",
         "basicBody": "UTMStack stores these logs through {{standard}}. Shared rules can alert on events that contain the fields they require.",
-        "basicBuiltinFilter": "Data storage. A dedicated filter parses these logs and their fields are matched against threat intelligence, but no correlation rules ship for them, so they raise no alerts of their own.",
         "basicBuiltinRaw": "Data storage. Logs are stored as they arrive, without a parsing filter or correlation rules.",
         "customBody": "Data storage for your own source. Logs are stored as they arrive; add a parsing filter to split them into fields and correlation rules to raise alerts.",
-        "includes": "Includes: {{items}}",
-        "item": {
-            "filter": "parsing filter",
-            "rules": "correlation rules: {{count}}",
-            "dashboard": "dashboard"
-        },
         "standard": {
             "syslog": "syslog (RFC 3164, RFC 5424, CEF and LEEF)",
             "json": "JSON",

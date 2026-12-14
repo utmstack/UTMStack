@@ -1930,15 +1930,8 @@
         "basicTitle": "Integrazione base",
         "advancedBody": "Un filtro dedicato associa gli eventi al dizionario dati di UTMStack. Le regole di correlazione incluse possono generare avvisi quando i campi soddisfano le condizioni previste.",
         "basicBody": "UTMStack archivia questi log tramite {{standard}}. Le regole condivise possono generare avvisi se l’evento contiene i campi richiesti.",
-        "basicBuiltinFilter": "Archiviazione dei dati. Un filtro dedicato analizza questi log e i loro campi vengono confrontati con la threat intelligence, ma non sono incluse regole di correlazione, quindi non generano avvisi propri.",
         "basicBuiltinRaw": "Archiviazione dei dati. I log vengono archiviati così come arrivano, senza filtro di parsing né regole di correlazione.",
         "customBody": "Archiviazione dei dati per la tua fonte. I log vengono archiviati così come arrivano; aggiungi un filtro di parsing per suddividerli in campi e regole di correlazione per generare avvisi.",
-        "includes": "Include: {{items}}",
-        "item": {
-            "filter": "filtro di parsing",
-            "rules": "regole di correlazione: {{count}}",
-            "dashboard": "dashboard"
-        },
         "standard": {
             "syslog": "syslog (RFC 3164, RFC 5424, CEF e LEEF)",
             "json": "JSON",

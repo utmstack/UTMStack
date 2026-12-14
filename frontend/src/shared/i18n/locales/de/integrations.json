@@ -1930,15 +1930,8 @@
         "basicTitle": "Basis-Integration",
         "advancedBody": "Ein eigener Filter ordnet Ereignisse dem UTMStack-Datenwörterbuch zu. Mitgelieferte Korrelationsregeln können Alarm auslösen, wenn die Felder ihre Bedingungen erfüllen.",
         "basicBody": "UTMStack speichert diese Protokolle über {{standard}}. Gemeinsame Regeln können bei Ereignissen mit den erforderlichen Feldern einen Alarm auslösen.",
-        "basicBuiltinFilter": "Datenspeicherung. Ein eigener Filter parst diese Protokolle, und ihre Felder werden mit Threat Intelligence abgeglichen. Es werden jedoch keine Korrelationsregeln dafür mitgeliefert, daher lösen sie keine eigenen Alarme aus.",
         "basicBuiltinRaw": "Datenspeicherung. Protokolle werden so gespeichert, wie sie eintreffen, ohne Parsing-Filter oder Korrelationsregeln.",
         "customBody": "Datenspeicherung für Ihre eigene Quelle. Protokolle werden so gespeichert, wie sie eintreffen. Fügen Sie einen Parsing-Filter hinzu, um sie in Felder aufzuteilen, und Korrelationsregeln, um Alarme auszulösen.",
-        "includes": "Enthält: {{items}}",
-        "item": {
-            "filter": "Parsing-Filter",
-            "rules": "Korrelationsregeln: {{count}}",
-            "dashboard": "Dashboard"
-        },
         "standard": {
             "syslog": "syslog (RFC 3164, RFC 5424, CEF und LEEF)",
             "json": "JSON",
