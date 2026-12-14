@@ -81,19 +81,26 @@ public class AlertLoggingAspect {
     public Object logManualAlertStatusChange(ProceedingJoinPoint joinPoint) throws Throwable {
         final String ctx = CLASS_NAME + ".logManualAlertStatusChange";
 
+        Object[] args = joinPoint.getArgs();
+        List<?> alertIds = (List<?>) args[0];
+        Integer status = (Integer) args[1];
+        String statusObservation = (String) args[2];
+
+        List<UtmAlert> alerts = Collections.emptyList();
         try {
-            Object[] args = joinPoint.getArgs();
-            List<?> alertIds = (List<?>) args[0];
-            Integer status = (Integer) args[1];
-            String statusObservation = (String) args[2];
+            alerts = getAlerts(alertIds);
+        } catch (Exception e) {
+            log.error(ctx + ": failed to fetch alerts before status change: " + e.getMessage(), e);
+        }
 
-            List<UtmAlert> alerts = getAlerts(alertIds);
+        // Propagate any failure from the underlying updateStatus() call without retrying
+        // or recording a misleading audit history entry for an alert that was not updated.
+        Object result = joinPoint.proceed();
 
-            joinPoint.proceed();
+        if (CollectionUtils.isEmpty(alerts))
+            return result;
 
-            if (CollectionUtils.isEmpty(alerts))
-                return null;
-
+        try {
             for (UtmAlert alert : alerts) {
                 UtmAlertLog alertLog = new UtmAlertLog();
                 alertLog.setAlertId(alert.getId());
@@ -121,12 +128,10 @@ public class AlertLoggingAspect {
 
                 alertLogService.save(alertLog);
             }
-            return null;
         } catch (Exception e) {
-            log.error(ctx + ": " + e.getMessage(), e);
-            joinPoint.proceed();
-            return null;
+            log.error(ctx + ": failed to record alert status change audit log: " + e.getMessage(), e);
         }
+        return result;
     }
 
     @Around("automaticAlertStatusChangePointcut()")

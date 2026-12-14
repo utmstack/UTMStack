@@ -3,12 +3,45 @@ package processor
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/threatwinds/go-sdk/catcher"
 	"github.com/utmstack/UTMStack/plugins/soc-ai/config"
 	"github.com/utmstack/UTMStack/plugins/soc-ai/elastic"
 	"github.com/utmstack/UTMStack/plugins/soc-ai/schema"
 )
+
+// statusCodeForClassification maps an LLM classification to the alert status
+// code when automatic status changes are enabled: only possible false positives
+// are closed as Completed (5); possible incidents and standard alerts move to
+// In Review (3) for analyst investigation.
+func statusCodeForClassification(classification string) int {
+	if strings.EqualFold(strings.TrimSpace(classification), schema.ClassificationPossibleFalsePositive) {
+		return config.API_ALERT_COMPLETED_STATUS_CODE
+	}
+	return config.API_ALERT_IN_REVIEW_STATUS_CODE
+}
+
+func changeAlertStatusWithRetry(
+	fn func(id string, status int, dataSource, observation string) error,
+	sleep func(time.Duration),
+	id string,
+	status int,
+	dataSource string,
+	observation string,
+) error {
+	const maxAttempts = 3
+	var err error
+	for attempt := 1; attempt <= maxAttempts; attempt++ {
+		if err = fn(id, status, dataSource, observation); err == nil {
+			return nil
+		}
+		if attempt < maxAttempts && sleep != nil {
+			sleep(time.Duration(attempt) * time.Second)
+		}
+	}
+	return err
+}
 
 // SaveToElastic processes and saves the alert analysis to Elasticsearch
 func SaveToElastic(alert *schema.AlertFields) error {
@@ -32,7 +65,15 @@ func SaveToElastic(alert *schema.AlertFields) error {
 	}
 
 	if config.GetConfig().ChangeAlertStatus {
-		err = elastic.ChangeAlertStatus(alert.Id, config.API_ALERT_COMPLETED_STATUS_CODE, alert.DataSource, alert.GPTClassification+" - "+alert.GPTReasoning)
+		targetStatus := statusCodeForClassification(alert.GPTClassification)
+		err = changeAlertStatusWithRetry(
+			elastic.ChangeAlertStatus,
+			time.Sleep,
+			alert.Id,
+			targetStatus,
+			alert.DataSource,
+			alert.GPTClassification+" - "+alert.GPTReasoning,
+		)
 		if err != nil {
 			_ = catcher.Error("error while changing alert status in elastic: %v", err, map[string]any{"process": "plugin_com.utmstack.soc-ai"})
 		}

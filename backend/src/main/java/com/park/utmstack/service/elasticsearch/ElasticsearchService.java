@@ -955,10 +955,75 @@ public class ElasticsearchService {
         }
     }
 
+    @FunctionalInterface
+    interface UpdateByQueryOp {
+        UpdateByQueryResponse execute() throws OpenSearchException;
+    }
+
+    static UpdateByQueryResponse executeUpdateByQueryWithRetry(
+            UpdateByQueryOp op,
+            java.util.function.LongConsumer sleeper) throws OpenSearchException {
+        final int maxAttempts = 3;
+        OpenSearchException lastException = null;
+
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                UpdateByQueryResponse response = op.execute();
+                if (response == null) {
+                    throw new OpenSearchException("updateByQuery returned null response");
+                }
+                long conflicts = response.versionConflicts() != null ? response.versionConflicts() : 0L;
+                int failureCount = response.failures() != null ? response.failures().size() : 0;
+
+                if (conflicts == 0L && failureCount == 0) {
+                    return response;
+                }
+
+                // Version conflicts happen when EventProcessor concurrently updates an alert
+                // document (e.g. echoing/re-indexing) while an analyst or SOC-AI changes its status.
+                // Retry transient conflicts before surfacing an error.
+                if (conflicts > 0L && attempt < maxAttempts) {
+                    sleeper.accept(200L * attempt);
+                    continue;
+                }
+
+                StringBuilder msg = new StringBuilder("OpenSearch update_by_query did not complete cleanly");
+                if (conflicts > 0L) {
+                    msg.append(" (version_conflicts=").append(conflicts).append(")");
+                }
+                if (failureCount > 0) {
+                    String firstReason = response.failures().get(0).cause() != null
+                            ? response.failures().get(0).cause().reason()
+                            : String.valueOf(response.failures().get(0).status());
+                    msg.append(" (failures=").append(failureCount).append(", first=").append(firstReason).append(")");
+                }
+                throw new OpenSearchException(msg.toString());
+            } catch (OpenSearchException e) {
+                lastException = e;
+                String m = e.getMessage() != null ? e.getMessage() : "";
+                boolean isVersionConflict = m.contains("version_conflict_engine_exception") || m.contains("409");
+                if (isVersionConflict && attempt < maxAttempts) {
+                    sleeper.accept(200L * attempt);
+                    continue;
+                }
+                throw e;
+            }
+        }
+        throw lastException != null ? lastException : new OpenSearchException("updateByQuery exhausted retries");
+    }
+
     public void updateByQuery(Query query, String index, String script) {
         final String ctx = CLASSNAME + ".updateByQuery";
         try {
-            client.getClient().updateByQuery(query, index, script);
+            executeUpdateByQueryWithRetry(
+                    () -> client.getClient().updateByQuery(query, index, script),
+                    ms -> {
+                        try {
+                            Thread.sleep(ms);
+                        } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                        }
+                    });
         } catch (OpenSearchException e) {
             throw new RuntimeException(ctx + ": " + e.getMessage());
         }

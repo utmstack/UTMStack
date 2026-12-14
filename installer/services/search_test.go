@@ -2,8 +2,10 @@ package services
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestLogIndexMappingsValidJSON(t *testing.T) {
@@ -437,4 +439,104 @@ func TestExistingIndicesSettingsBody(t *testing.T) {
 	if got, ok := multi["index.mapping.total_fields.limit"].(float64); !ok || int(got) != indexTotalFieldsLimit {
 		t.Fatalf("multi-node index.mapping.total_fields.limit = %v, want %d", multi["index.mapping.total_fields.limit"], indexTotalFieldsLimit)
 	}
+}
+
+func TestApplyExistingIndicesSettingsRetriesAndPropagatesErrors(t *testing.T) {
+	noSleep := func(time.Duration) {}
+
+	t.Run("wildcard succeeds after transient 429", func(t *testing.T) {
+		attempts := 0
+		err := applyExistingIndicesSettings(
+			func(body string) error {
+				attempts++
+				if attempts < 2 {
+					return errors.New("HTTP 429 circuit_breaking_exception")
+				}
+				return nil
+			},
+			func() ([]string, error) {
+				t.Fatal("listIndices should not be called when wildcard retry succeeds")
+				return nil, nil
+			},
+			func(idx, body string) error {
+				t.Fatal("indexPut should not be called when wildcard retry succeeds")
+				return nil
+			},
+			true,
+			noSleep,
+		)
+		if err != nil {
+			t.Fatalf("expected nil after retry, got %v", err)
+		}
+		if attempts != 2 {
+			t.Fatalf("attempts = %d, want 2", attempts)
+		}
+	})
+
+	t.Run("list failure returns error so lock is not written", func(t *testing.T) {
+		err := applyExistingIndicesSettings(
+			func(string) error { return errors.New("HTTP 429") },
+			func() ([]string, error) { return nil, errors.New("HTTP 429 listing indices") },
+			func(string, string) error { return nil },
+			true,
+			noSleep,
+		)
+		if err == nil || !strings.Contains(err.Error(), "failed to list indices") {
+			t.Fatalf("expected list error, got %v", err)
+		}
+	})
+
+	t.Run("per-index fallback failure returns error so lock is not written", func(t *testing.T) {
+		err := applyExistingIndicesSettings(
+			func(string) error { return errors.New("HTTP 429") },
+			func() ([]string, error) { return []string{"v11-log-a", "v11-log-b"}, nil },
+			func(idx, body string) error {
+				if idx == "v11-log-b" {
+					return errors.New("HTTP 429 circuit_breaking_exception")
+				}
+				return nil
+			},
+			true,
+			noSleep,
+		)
+		if err == nil || !strings.Contains(err.Error(), "1/2 indices") {
+			t.Fatalf("expected 1/2 indices failure error, got %v", err)
+		}
+	})
+
+	t.Run("per-index fallback succeeds on retry", func(t *testing.T) {
+		calls := map[string]int{}
+		err := applyExistingIndicesSettings(
+			func(string) error { return errors.New("HTTP 429") },
+			func() ([]string, error) { return []string{"v11-log-a", "v11-log-b"}, nil },
+			func(idx, body string) error {
+				calls[idx]++
+				if idx == "v11-log-b" && calls[idx] == 1 {
+					return errors.New("HTTP 429")
+				}
+				return nil
+			},
+			true,
+			noSleep,
+		)
+		if err != nil {
+			t.Fatalf("expected nil when per-index retry succeeds, got %v", err)
+		}
+		if calls["v11-log-b"] != 2 {
+			t.Fatalf("expected 2 attempts for v11-log-b, got %d", calls["v11-log-b"])
+		}
+	})
+
+	t.Run("no open indices is a clean no-op", func(t *testing.T) {
+		err := applyExistingIndicesSettings(
+			func(string) error { return errors.New("HTTP 429") },
+			func() ([]string, error) { return nil, nil },
+			func(string, string) error { return nil },
+			true,
+			noSleep,
+		)
+		if err != nil {
+			t.Fatalf("expected nil for empty index list, got %v", err)
+		}
+	})
 }

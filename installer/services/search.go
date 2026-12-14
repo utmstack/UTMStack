@@ -221,6 +221,62 @@ func InitOpenSearch() error {
 	return nil
 }
 
+func applyExistingIndicesSettings(
+	wildcardPut func(body string) error,
+	listIndices func() ([]string, error),
+	indexPut func(idx, body string) error,
+	singleNode bool,
+	sleep func(time.Duration),
+) error {
+	settingsBody := existingIndicesSettingsBody(singleNode)
+
+	// Retry the wildcard PUT with short backoff so transient OpenSearch
+	// pressure (e.g. HTTP 429 circuit_breaking_exception or 503 during GC)
+	// can recover cleanly without skipping replica cleanup.
+	const maxWildcardAttempts = 3
+	var wildcardErr error
+	for attempt := 0; attempt < maxWildcardAttempts; attempt++ {
+		if attempt > 0 && sleep != nil {
+			sleep(time.Duration(attempt*2) * time.Second)
+		}
+		if wildcardErr = wildcardPut(settingsBody); wildcardErr == nil {
+			return nil
+		}
+	}
+
+	fmt.Printf("  [warn] wildcard index settings update failed after %d attempts (%v), falling back per-index\n",
+		maxWildcardAttempts, wildcardErr)
+
+	indices, listErr := listIndices()
+	if listErr != nil {
+		return fmt.Errorf("failed to list indices after wildcard settings failure (%v): %w", wildcardErr, listErr)
+	}
+	if len(indices) == 0 {
+		return nil
+	}
+
+	var failed int
+	var lastErr error
+	for _, idx := range indices {
+		err := indexPut(idx, settingsBody)
+		if err != nil {
+			if sleep != nil {
+				sleep(1 * time.Second)
+			}
+			err = indexPut(idx, settingsBody)
+		}
+		if err != nil {
+			failed++
+			lastErr = err
+			fmt.Printf("  [warn] index settings update failed for %s: %v\n", idx, err)
+		}
+	}
+	if failed > 0 {
+		return fmt.Errorf("failed to update settings on %d/%d indices (last error: %w)", failed, len(indices), lastErr)
+	}
+	return nil
+}
+
 func UpdateOpenSearch() error {
 	containerID, err := getOpenSearchContainerID()
 	if err != nil {
@@ -275,20 +331,25 @@ func UpdateOpenSearch() error {
 	// Update settings on already-existing UTMStack indices. On single-node
 	// deployments, setting number_of_replicas=0 drops unassigned replica shards
 	// left behind by the previous priority-10 template shadowing bug and
-	// immediately recovers ~50% of the node's shard budget.
-	settingsBody := existingIndicesSettingsBody(isSingleNodeCluster(containerID))
-	if err := execCurlF(containerID, "PUT", "https://localhost:9200/v11-*,.utm-*,.utmstack-*/_settings?allow_no_indices=true&expand_wildcards=open", settingsBody); err != nil {
-		fmt.Printf("  [warn] wildcard index settings update failed, falling back per-index: %v\n", err)
-		if indices, listErr := utils.RunCmdWithOutput("docker", "exec", containerID, "curl", "-sf", "-k",
-			"-u", "admin:"+cnf.OpenSearchPassword, "https://localhost:9200/_cat/indices/v11-*,.utm-*,.utmstack-*?h=index&expand_wildcards=open"); listErr == nil {
-			for _, idx := range indices {
-				if idxErr := execCurlF(containerID, "PUT", "https://localhost:9200/"+idx+"/_settings", settingsBody); idxErr != nil {
-					fmt.Printf("  [warn] index settings update skipped for %s: %v\n", idx, idxErr)
-				}
-			}
-		} else {
-			fmt.Printf("  [warn] could not list indices for settings retro: %v\n", listErr)
-		}
+	// immediately recovers ~50% of the node's shard budget. Return any
+	// persistent failure so apply.go does not write the migration lock while
+	// unassigned replica shards remain.
+	err = applyExistingIndicesSettings(
+		func(body string) error {
+			return execCurlF(containerID, "PUT", "https://localhost:9200/v11-*,.utm-*,.utmstack-*/_settings?allow_no_indices=true&expand_wildcards=open", body)
+		},
+		func() ([]string, error) {
+			return utils.RunCmdWithOutput("docker", "exec", containerID, "curl", "-sf", "-k",
+				"-u", "admin:"+cnf.OpenSearchPassword, "https://localhost:9200/_cat/indices/v11-*,.utm-*,.utmstack-*?h=index&expand_wildcards=open")
+		},
+		func(idx, body string) error {
+			return execCurlF(containerID, "PUT", "https://localhost:9200/"+idx+"/_settings", body)
+		},
+		isSingleNodeCluster(containerID),
+		time.Sleep,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to update existing OpenSearch index settings: %w", err)
 	}
 
 	return nil
