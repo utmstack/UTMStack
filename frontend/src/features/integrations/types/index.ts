@@ -1,4 +1,5 @@
 export type IngestType = 'agent' | 'collector' | 'forwarder' | 'plugin'
+export type IntegrationType = 'basic' | 'advanced'
 
 export interface CreateIntegrationRequest {
   name: string;
@@ -18,6 +19,7 @@ export interface IntegrationResponse {
   name: string;
   dataType?: string;
   ingestType?: IngestType;
+  type?: IntegrationType;
   description?: string;
   icon?: string;
   systemOwner: boolean;
@@ -125,6 +127,7 @@ export interface Integration {
   moduleName?: string;
   dataType?: string;
   ingestType?: string;
+  type?: IntegrationType;
   kind: DeployKind;
   status: Status;
   description: string;

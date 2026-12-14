@@ -1930,15 +1930,8 @@
         "basicTitle": "Intégration basique",
         "advancedBody": "Un filtre dédié associe les événements au dictionnaire de données UTMStack. Les règles de corrélation fournies peuvent déclencher des alertes lorsque les champs remplissent leurs conditions.",
         "basicBody": "UTMStack conserve ces journaux via {{standard}}. Les règles partagées peuvent déclencher une alerte si un événement contient les champs requis.",
-        "basicBuiltinFilter": "Stockage des données. Un filtre dédié analyse ces journaux et leurs champs sont comparés au renseignement sur les menaces, mais aucune règle de corrélation n'est fournie pour eux : ils ne lèvent donc aucune alerte qui leur soit propre.",
         "basicBuiltinRaw": "Stockage des données. Les journaux sont stockés tels qu'ils arrivent, sans filtre d'analyse ni règles de corrélation.",
         "customBody": "Stockage des données pour votre propre source. Les journaux sont stockés tels qu'ils arrivent ; ajoutez un filtre d'analyse pour les découper en champs et des règles de corrélation pour lever des alertes.",
-        "includes": "Comprend : {{items}}",
-        "item": {
-            "filter": "filtre d'analyse",
-            "rules": "règles de corrélation : {{count}}",
-            "dashboard": "tableau de bord"
-        },
         "standard": {
             "syslog": "syslog (RFC 3164, RFC 5424, CEF et LEEF)",
             "json": "JSON",
