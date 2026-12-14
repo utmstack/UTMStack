@@ -236,6 +236,7 @@ func initModules(db *gorm.DB, events *eventstore.Store, cfg *config) *modules {
 		dsReconciler = ns_usecase.NewStatsReconciler(dsRepo, statsReader, joblease.New(db))
 	}
 	datasourcesMod := datasources.NewModule(dsUC, dsReconciler, agentClient, statsReader)
+	billingMod.SetQuotaStats(statsReader)
 
 	iam_handler.AppBaseURL = env.String("APP_BASE_URL", "", false)
 
