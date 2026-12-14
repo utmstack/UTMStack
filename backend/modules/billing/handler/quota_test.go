@@ -38,6 +38,20 @@ func quotaEngine(t *testing.T, q *fakeQuota) *gin.Engine {
 	return e
 }
 
+func TestQuotaDayNormalizesToMidnight(t *testing.T) {
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodGet, "/billing/datasource-quota?day=2026-12-11", nil)
+
+	day, ok := quotaDay(c)
+	if !ok {
+		t.Fatal("quotaDay rejected a valid day")
+	}
+	want := time.Date(2026, 12, 11, 0, 0, 0, 0, time.UTC)
+	if !day.Equal(want) {
+		t.Fatalf("quotaDay = %s, want midnight UTC %s", day.Format(time.RFC3339), want.Format(time.RFC3339))
+	}
+}
+
 func TestDatasourceQuotaReturnsState(t *testing.T) {
 	day := time.Date(2026, 12, 11, 0, 0, 0, 0, time.UTC)
 	e := quotaEngine(t, &fakeQuota{state: usecase.QuotaState{Day: day, Limit: 5, Effective: 6, Over: true}})

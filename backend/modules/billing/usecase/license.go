@@ -187,6 +187,10 @@ func (s *LicenseService) validateAndParse(envelope []byte) (domain.License, erro
 		return domain.License{}, fmt.Errorf("cannot parse license payload: %w", err)
 	}
 
+	if inner.Datasources < 0 {
+		return domain.License{}, fmt.Errorf("license carries a negative datasources limit")
+	}
+
 	if time.Now().After(inner.ExpiresAt) {
 		return domain.License{}, fmt.Errorf("license expired at %s", inner.ExpiresAt.Format(time.RFC3339))
 	}

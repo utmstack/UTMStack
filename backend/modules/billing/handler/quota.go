@@ -33,7 +33,7 @@ func quotaDay(c *gin.Context) (time.Time, bool) {
 		}
 		day = parsed
 	}
-	return day, true
+	return time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC), true
 }
 
 // Get godoc
