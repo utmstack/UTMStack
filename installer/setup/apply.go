@@ -288,6 +288,7 @@ func Apply(version string, updating bool) (string, error) {
 		{20261001001, "Pinning event/controls OpenSearch mappings."},
 		{20261204001, "Updating canonical OpenSearch index templates."},
 		{20261210001, "Updating OpenSearch shard limit and replica settings."},
+		{20261214001, "Verifying OpenSearch shard limit and replica settings."},
 	}
 	for _, lock := range openSearchUpdateLocks {
 		if !utils.GetLock(lock.id, stack.LocksDir) {

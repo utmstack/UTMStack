@@ -1008,5 +1008,44 @@
             "event.subType"
         ],
         "matches": []
+    },
+    {
+        "name": "waf-sfos-v22-http_status-403-is-denied",
+        "dataSource": "collector-A",
+        "raw": "<30>device=\"SFW\" date=2026-08-02 time=10:11:12 timezone=\"-03\" device_name=\"XGS-test\" device_id=\"lab-A\" log_type=\"WAF\" log_component=\"Web Application Firewall\" sourceip=\"198.51.100.26\" localip=\"192.0.2.26\" url=\"/admin\" http_status=\"403\" reason=\"-\" method=\"GET\"",
+        "expected": {
+            "actionResult": "denied",
+            "statusCode": 403
+        },
+        "absent": [
+            "event.http_status"
+        ],
+        "matches": []
+    },
+    {
+        "name": "waf-sfos-v22-http_status-200-is-success",
+        "dataSource": "collector-A",
+        "raw": "<30>device=\"SFW\" date=2026-08-02 time=10:11:12 timezone=\"-03\" device_name=\"XGS-test\" device_id=\"lab-A\" log_type=\"WAF\" log_component=\"Web Application Firewall\" sourceip=\"198.51.100.27\" localip=\"192.0.2.27\" url=\"/health\" http_status=\"200\" reason=\"-\" method=\"GET\"",
+        "expected": {
+            "actionResult": "success",
+            "statusCode": 200
+        },
+        "absent": [
+            "event.http_status"
+        ],
+        "matches": []
+    },
+    {
+        "name": "waf-sfos-v22-quoted-ua-http_status-ignored",
+        "dataSource": "collector-A",
+        "raw": "<30>device=\"SFW\" date=2026-08-02 time=10:11:12 timezone=\"-03\" device_name=\"XGS-test\" device_id=\"lab-A\" log_type=\"WAF\" log_component=\"Web Application Firewall\" sourceip=\"198.51.100.28\" localip=\"192.0.2.28\" url=\"/\" http_status=\"403\" reason=\"-\" method=\"GET\" useragent=\"Mozilla/5.0 http_status=200\"",
+        "expected": {
+            "actionResult": "denied",
+            "statusCode": 403
+        },
+        "absent": [
+            "event.http_status"
+        ],
+        "matches": []
     }
 ]

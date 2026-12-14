@@ -19,6 +19,7 @@ const (
 	SOC_AI_INDEX        = "v11-soc-ai"
 
 	// Status codes
+	API_ALERT_IN_REVIEW_STATUS_CODE = 3
 	API_ALERT_COMPLETED_STATUS_CODE = 5
 
 	// Timeouts (in seconds)

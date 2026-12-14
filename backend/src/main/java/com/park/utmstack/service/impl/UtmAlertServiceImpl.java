@@ -156,8 +156,9 @@ public class UtmAlertServiceImpl implements UtmAlertService {
             filters.add(new FilterType(Constants.alertIdKeyword, OperatorType.IS_ONE_OF_TERMS_OR, alertIds));
             filters.add(new FilterType(Constants.alertParentIdKeyword, OperatorType.IS_ONE_OF_TERMS_OR, alertIds));
 
+            String safeObservation = statusObservation != null ? statusObservation : "";
             String script = String.format(ruleScript, status,
-                    AlertStatus.getByCode(status).getName(), StringEscapeUtils.escapeJava(statusObservation));
+                    AlertStatus.getByCode(status).getName(), StringEscapeUtils.escapeJava(safeObservation));
 
             script = UnicodeReplacer.replaceUnicode(script);
 
