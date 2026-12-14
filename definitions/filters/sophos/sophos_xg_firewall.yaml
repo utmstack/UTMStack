@@ -37,7 +37,7 @@ pipeline:
         log.ep_health, log.ep_ip, log.ep_name, log.ep_uuid, log.ether_type, log.event_timestamp,
         log.execution_path, log.file_path, log.file_size, log.from_email_address, log.fw_rule_id, log.fw_rule_name,
         log.fw_rule_section, log.gw_id_reply, log.gw_id_request, log.gw_name_reply, log.gw_name_request,
-        log.hb_health, log.idp_policy_id, log.in_display_interface, log.in_interface, log.ips_policy_id,
+        log.hb_health, log.http_status, log.idp_policy_id, log.in_display_interface, log.in_interface, log.ips_policy_id,
         log.local_ip, log.log_component, log.log_id, log.log_occurrence, log.log_subtype, log.log_type,
         log.log_version, log.login_user, log.nat_rule_id, log.nat_rule_name, log.out_display_interface,
         log.out_interface, log.override_authorizer, log.override_name, log.override_token, log.packets_received,
@@ -640,6 +640,12 @@ pipeline:
       - {fieldName: '', pattern: '^(?:"(?:\\.|[^"\\])*"|[^"])*?(?:^|\s)httpresponsecode='}
       - {fieldName: log.httpresponsecode, pattern: '(?:"(?:\\.|[^"\\])*"|(?:[^"\sA-Za-z_][^"\s]*|[A-Za-z_][A-Za-z0-9_]*(?:[^"\sA-Za-z0-9_=][^"\s]*)?)(?:\s+(?:[^"=\s\\]|\\.)+)*)(?:\s|$)'}
       where: contains("log.sophosBody", "httpresponsecode=")
+  - grok:
+      source: log.sophosBody
+      patterns:
+      - {fieldName: '', pattern: '^(?:"(?:\\.|[^"\\])*"|[^"])*?(?:^|\s)http_status='}
+      - {fieldName: log.httpstatus, pattern: '(?:"(?:\\.|[^"\\])*"|(?:[^"\sA-Za-z_][^"\s]*|[A-Za-z_][A-Za-z0-9_]*(?:[^"\sA-Za-z0-9_=][^"\s]*)?)(?:\s+(?:[^"=\s\\]|\\.)+)*)(?:\s|$)'}
+      where: contains("log.sophosBody", "http_status=")
   - grok:
       source: log.sophosBody
       patterns:
