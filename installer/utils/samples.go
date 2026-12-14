@@ -1,11 +1,8 @@
 package utils
 
 import (
-	"bytes"
-	"crypto/tls"
 	"encoding/json"
 	"fmt"
-	"net/http"
 	"strings"
 	"time"
 
@@ -14,108 +11,48 @@ import (
 
 const defaultTenantID = "ce66672c-e36d-4761-a8c8-90058fee1a24"
 
-func generateSample(severity string, seq int) Log {
-	return Log{
-		Timestamp:  time.Now().UTC().Format(time.RFC3339Nano),
-		DataSource: "sample-host",
-		DataType:   "sample-data",
-		Log: map[string]any{
-			"logType":     "Example data",
-			"vendor":      "UTMStack",
-			"severity":    severity,
-			"description": "This is an example log used for automatic UTMStack test alert generation",
-			"src_user":    "user-1",
-			"dest_user":   "user-2",
-			"src_host":    "dns.google",
-			"dest_host":   "host-2.utmstack.com",
-			"src_port":    24300,
-			"dest_port":   8080,
-			"src_ip":      "8.8.8.8",
-			"dest_ip":     "10.10.10.10",
-			"proto":       "tcp",
-			"sequence":    seq,
-		},
-	}
+type sampleData struct {
+	id        string
+	timestamp string
+	severity  string
+	origin    string
+	target    string
+	parsed    map[string]any
+	raw       string
 }
 
-func SendSampleData(password string) error {
-	severities := []string{
-		"High",
-		"Medium",
-		"Low",
+func generateSample(severity string, seq int) sampleData {
+	timestamp := time.Now().UTC().Format(time.RFC3339Nano)
+
+	parsed := map[string]any{
+		"logType":     "Example data",
+		"vendor":      "UTMStack",
+		"severity":    severity,
+		"description": "This is an example log used for automatic UTMStack test alert generation",
+		"src_user":    "user-1",
+		"dest_user":   "user-2",
+		"src_host":    "dns.google",
+		"dest_host":   "host-2.utmstack.com",
+		"src_port":    24300,
+		"dest_port":   8080,
+		"src_ip":      "8.8.8.8",
+		"dest_ip":     "10.10.10.10",
+		"proto":       "tcp",
+		"sequence":    seq,
 	}
 
-	const baseURL = "http://127.0.0.1:10000"
+	origin, _ := json.Marshal(map[string]any{"host": "dns.google", "ip": "8.8.8.8", "user": "user-1"})
+	target, _ := json.Marshal(map[string]any{"host": "host-2.utmstack.com", "ip": "10.10.10.10", "user": "user-2"})
 
-	transCfg := &http.Transport{
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+	return sampleData{
+		id:        uuid.New().String(),
+		timestamp: timestamp,
+		severity:  strings.ToLower(severity),
+		origin:    string(origin),
+		target:    string(target),
+		parsed:    parsed,
+		raw:       fmt.Sprintf("%s sample-host sample-data: %s (sequence %d)", timestamp, parsed["description"], seq),
 	}
-
-	for i := 0; i <= 10; i++ {
-		for _, s := range severities {
-			log := generateSample(s, i)
-
-			jLog, err := json.Marshal(log)
-			if err != nil {
-				return err
-			}
-
-			req, err := http.NewRequest("POST", baseURL+"/v1/newlog", bytes.NewBuffer(jLog))
-			if err != nil {
-				return err
-			}
-
-			client := &http.Client{Transport: transCfg}
-
-			var resp *http.Response
-
-			for intent := 0; intent <= 10; intent++ {
-				resp, err = client.Do(req)
-				if err != nil {
-					if intent >= 10 {
-						return err
-					}
-					time.Sleep(1 * time.Minute)
-				} else {
-					break
-				}
-			}
-
-			err = resp.Body.Close()
-
-			if err != nil {
-				return err
-			}
-
-			alert, err := sampleAlert(log, s, i)
-			if err != nil {
-				return err
-			}
-
-			if err := insertSampleAlert(alert, password); err != nil {
-				fmt.Printf("warning: failed to insert sample alert: %v\n", err)
-				continue
-			}
-
-			if i%2 == 0 {
-				echo := alert
-				echo.ID = uuid.New().String()
-				echo.ParentID = alert.ID
-				if err := insertSampleAlert(echo, password); err != nil {
-					fmt.Printf("warning: failed to insert sample echo: %v\n", err)
-				}
-			}
-		}
-	}
-
-	return nil
-}
-
-type Log struct {
-	Timestamp  string         `json:"@timestamp"`
-	DataSource string         `json:"dataSource"`
-	DataType   string         `json:"dataType"`
-	Log        map[string]any `json:"logx"`
 }
 
 type sampleEvent struct {
@@ -155,32 +92,29 @@ func techniqueFor(seq int) techniqueOption {
 	return techniqueOptions[seq%len(techniqueOptions)]
 }
 
-func sampleAlert(log Log, severity string, seq int) (UtmAlert, error) {
-	eventJSON, err := json.Marshal(sampleEvent{
-		Timestamp:  log.Timestamp,
-		DataSource: log.DataSource,
-		DataType:   log.DataType,
-		Log:        log.Log,
+func sampleAlert(d sampleData, seq int) UtmAlert {
+	eventJSON, _ := json.Marshal(sampleEvent{
+		Timestamp:  d.timestamp,
+		DataSource: "sample-host",
+		DataType:   "sample-data",
+		Log:        d.parsed,
 		TenantID:   defaultTenantID,
 		TenantName: "Default",
 	})
-	if err != nil {
-		return UtmAlert{}, err
-	}
 
 	option := techniqueFor(seq)
 	return UtmAlert{
 		TenantID:          defaultTenantID,
 		TenantName:        "Default",
-		Timestamp:         log.Timestamp,
-		LastUpdate:        log.Timestamp,
+		Timestamp:         d.timestamp,
+		LastUpdate:        d.timestamp,
 		ID:                uuid.New().String(),
 		Name:              option.name,
 		Category:          option.category,
 		Technique:         option.technique,
 		Description:       "Example alert generated by the installer to validate the alerting pipeline.",
-		DataType:          log.DataType,
-		DataSource:        log.DataSource,
+		DataType:          "sample-data",
+		DataSource:        "sample-host",
 		Severity:          option.severity,
 		Status:            AlertStatus("Open"),
 		StatusObservation: "This alert has been evaluated by the tag rules engine",
@@ -193,34 +127,31 @@ func sampleAlert(log Log, severity string, seq int) (UtmAlert, error) {
 		References:        []string{option.reference},
 		IsIncident:        false,
 		IncidentDetail:    &IncidentDetail{},
-	}, nil
+	}
 }
 
-func insertSampleAlert(a UtmAlert, password string) error {
-	impact, err := json.Marshal(a.Impact)
-	if err != nil {
-		return err
-	}
-	adversary, err := json.Marshal(a.Adversary)
-	if err != nil {
-		return err
-	}
-	target, err := json.Marshal(a.Target)
-	if err != nil {
-		return err
-	}
-	incident, err := json.Marshal(a.IncidentDetail)
-	if err != nil {
-		return err
-	}
+func logRow(d sampleData) string {
+	parsed, _ := json.Marshal(d.parsed)
+	return fmt.Sprintf(
+		`('%s', '%s', 'sample-data', 'sample-host', '%s', 'Default', '%s', parseJSON('%s'), parseJSON('%s'), parseJSON('%s'), '%s')`,
+		q(defaultTenantID), q(d.timestamp), q(d.id), q(d.severity),
+		q(d.origin), q(d.target), q(string(parsed)), q(d.raw),
+	)
+}
+
+func alertRow(a UtmAlert) string {
+	impact, _ := json.Marshal(a.Impact)
+	adversary, _ := json.Marshal(a.Adversary)
+	target, _ := json.Marshal(a.Target)
+	incident, _ := json.Marshal(a.IncidentDetail)
 
 	refs := make([]string, len(a.References))
 	for i, r := range a.References {
 		refs[i] = "'" + q(r) + "'"
 	}
 
-	query := fmt.Sprintf(
-		`INSERT INTO utmstack.alerts (tenantId, "@timestamp", id, parentId, name, lastUpdate, tenantName, dataType, dataSource, category, technique, description, severity, status, statusObservation, impactScore, impact, adversary, target, lastEvent, events, references, isIncident, incidentDetail) VALUES ('%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', %d, parseJSON('%s'), parseJSON('%s'), parseJSON('%s'), parseJSON('%s'), [parseJSON('%s')], [%s], %v, parseJSON('%s'))`,
+	return fmt.Sprintf(
+		`('%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', %d, parseJSON('%s'), parseJSON('%s'), parseJSON('%s'), parseJSON('%s'), [parseJSON('%s')], [%s], %v, parseJSON('%s'))`,
 		q(a.TenantID), q(a.Timestamp), q(a.ID), q(a.ParentID), q(a.Name), q(a.LastUpdate),
 		q(a.TenantName), q(a.DataType), q(a.DataSource), q(a.Category),
 		q(a.Technique), q(a.Description), q(string(a.Severity)),
@@ -229,11 +160,70 @@ func insertSampleAlert(a UtmAlert, password string) error {
 		q(string(a.LastEvent)), q(string(a.LastEvent)), strings.Join(refs, ", "),
 		a.IsIncident, q(string(incident)),
 	)
+}
 
-	if err := RunEnvCmd([]string{"CLICKHOUSE_PASSWORD=" + password}, "docker", "exec", "utmstack_clickhouse", "clickhouse-client", "--query", query); err != nil {
-		return fmt.Errorf("inserting sample alert: %w", err)
+func SendSampleData(password string) error {
+	severities := []string{
+		"High",
+		"Medium",
+		"Low",
 	}
+
+	logRows := make([]string, 0, 33)
+	alertRows := make([]string, 0, 33)
+
+	for i := 0; i <= 10; i++ {
+		for _, s := range severities {
+			d := generateSample(s, i)
+			logRows = append(logRows, logRow(d))
+
+			alert := sampleAlert(d, i)
+			alertRows = append(alertRows, alertRow(alert))
+
+			if i%2 == 0 {
+				echo := alert
+				echo.ID = uuid.New().String()
+				echo.ParentID = alert.ID
+				alertRows = append(alertRows, alertRow(echo))
+			}
+		}
+	}
+
+	logsQuery := "INSERT INTO utmstack.logs (`tenantId`, `@timestamp`, `dataType`, `dataSource`, `id`, `tenantName`, `severity`, `origin`, `target`, `log`, `raw`) VALUES " +
+		strings.Join(logRows, ",\n")
+	if err := chExecWithRetry(password, logsQuery); err != nil {
+		return fmt.Errorf("inserting sample logs: %w", err)
+	}
+
+	alertsQuery := "INSERT INTO utmstack.alerts (tenantId, \"@timestamp\", id, parentId, name, lastUpdate, tenantName, dataType, dataSource, category, technique, description, severity, status, statusObservation, impactScore, impact, adversary, target, lastEvent, events, references, isIncident, incidentDetail) VALUES " +
+		strings.Join(alertRows, ",\n")
+	if err := chExecWithRetry(password, alertsQuery); err != nil {
+		return fmt.Errorf("inserting sample alerts: %w", err)
+	}
+
 	return nil
+}
+
+func chExecWithRetry(password, query string) error {
+	var err error
+	for i := 0; i < 5; i++ {
+		if err = chExec(password, query); err == nil {
+			return nil
+		}
+		time.Sleep(5 * time.Second)
+	}
+	return err
+}
+
+func chExec(password, query string) error {
+	lines, err := RunCmdWithOutput("docker", "ps", "-q", "-f", "name=utmstack_clickhouse")
+	if err != nil {
+		return fmt.Errorf("finding clickhouse container: %w", err)
+	}
+	if len(lines) == 0 {
+		return fmt.Errorf("clickhouse container not found")
+	}
+	return RunEnvCmd([]string{"CLICKHOUSE_PASSWORD=" + password}, "docker", "exec", lines[0], "clickhouse-client", "--query", query)
 }
 
 func q(s string) string { return strings.ReplaceAll(s, "'", "\\'") }
