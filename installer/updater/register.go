@@ -39,16 +39,22 @@ type tenantUsageStat struct {
 
 // usageDayInput mirrors Customer Manager's domain.UsageDayInput.
 type usageDayInput struct {
-	Day         string `json:"day"`
-	TenantID    string `json:"tenant_id,omitempty"`
-	IngestBytes int64  `json:"ingest_bytes"`
-	EventCount  int64  `json:"event_count"`
+	Day                  string `json:"day"`
+	TenantID             string `json:"tenant_id,omitempty"`
+	IngestBytes          int64  `json:"ingest_bytes"`
+	EventCount           int64  `json:"event_count"`
+	DatasourcesEffective int64  `json:"datasources_effective,omitempty"`
 }
 
 // usageReportInput mirrors Customer Manager's domain.UsageReportInput.
 type usageReportInput struct {
 	Version string          `json:"version,omitempty"`
 	Days    []usageDayInput `json:"days,omitempty"`
+}
+
+type sourceQuota struct {
+	Day       string `json:"day"`
+	Effective int64  `json:"effective"`
 }
 
 func RegisterInstance() error {
@@ -135,6 +141,20 @@ func StartUsageReporting(instanceConf InstanceConfig) {
 
 		today := time.Now().UTC().Format(usageDayLayout)
 
+		var datasourcesEffective int64
+		quota, status, err := utils.DoReq[sourceQuota](
+			fmt.Sprintf("https://127.0.0.1/api/v1/billing/source-quota?day=%s", today),
+			nil,
+			http.MethodGet,
+			map[string]string{"X-Internal-Key": config.GetConfig().InternalKey},
+			localTransport,
+		)
+		if err != nil || status != http.StatusOK {
+			config.Logger().ErrorF("error reading local source quota: status: %d, error: %v", status, err)
+		} else {
+			datasourcesEffective = quota.Effective
+		}
+
 		stats, status, err := utils.DoReq[[]tenantUsageStat](
 			fmt.Sprintf("https://127.0.0.1/api/v1/datasources/usage-report?day=%s", today),
 			nil,
@@ -153,10 +173,11 @@ func StartUsageReporting(instanceConf InstanceConfig) {
 		days := make([]usageDayInput, 0, len(stats))
 		for _, s := range stats {
 			days = append(days, usageDayInput{
-				Day:         today,
-				TenantID:    s.TenantID,
-				IngestBytes: s.Bytes,
-				EventCount:  s.EventCount,
+				Day:                  today,
+				TenantID:             s.TenantID,
+				IngestBytes:          s.Bytes,
+				EventCount:           s.EventCount,
+				DatasourcesEffective: datasourcesEffective,
 			})
 		}
 
