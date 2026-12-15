@@ -248,5 +248,11 @@
         "setupNow": "Conectar uma fonte",
         "skipTour": "Pular o tour",
         "askAdmin": "Peça ao administrador para instalar o agente Windows ou Linux em um host. Depois, abra o explorador de logs e procure um evento desse host."
+    },
+    "tfa": {
+        "title": "Ativar a autenticação de dois fatores",
+        "subtitle": "Proteja sua conta de administrador",
+        "description": "Adicione uma camada extra de segurança. Use um aplicativo autenticador ou receba códigos por e-mail.",
+        "skip": "Pular por agora"
     }
 }

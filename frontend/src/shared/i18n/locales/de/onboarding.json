@@ -248,5 +248,11 @@
         "setupNow": "Quelle einrichten",
         "skipTour": "Tour überspringen",
         "askAdmin": "Bitten Sie Ihren Administrator, den Windows- oder Linux-Agenten auf einem Host zu installieren. Prüfen Sie anschließend im Log Explorer, ob ein Ereignis dieses Hosts erscheint."
+    },
+    "tfa": {
+        "title": "Zwei-Faktor-Authentifizierung aktivieren",
+        "subtitle": "Schützen Sie Ihr Administratorkonto",
+        "description": "Fügen Sie eine zusätzliche Sicherheitsebene hinzu. Verwenden Sie eine Authentifizierungs-App oder erhalten Sie Codes per E-Mail.",
+        "skip": "Vorerst überspringen"
     }
 }

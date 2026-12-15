@@ -248,5 +248,11 @@
         "setupNow": "Connecter une source",
         "skipTour": "Passer la visite",
         "askAdmin": "Demandez à votre administrateur d’installer l’agent Windows ou Linux sur un hôte. Une fois l’agent connecté, ouvrez l’explorateur de journaux et recherchez un événement de cet hôte."
+    },
+    "tfa": {
+        "title": "Activer l'authentification à deux facteurs",
+        "subtitle": "Protégez votre compte administrateur",
+        "description": "Ajoutez une couche de sécurité supplémentaire. Utilisez une application d'authentification ou recevez des codes par e-mail.",
+        "skip": "Passer pour l'instant"
     }
 }

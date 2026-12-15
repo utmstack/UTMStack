@@ -43,6 +43,7 @@ import team from './team.json'
 import tenants from './tenants.json'
 import threatIntel from './threatIntel.json'
 import threatwinds from './threatwinds.json'
+
 import tiAnalyst from './tiAnalyst.json'
 import timeRange from './timeRange.json'
 import topbar from './topbar.json'
