@@ -59,7 +59,9 @@ export interface AuthContextValue {
   updateMe: (input: UpdateMeRequest) => Promise<void>
   uploadAvatar: (file: File) => Promise<void>
   removeAvatar: () => Promise<void>
-  adoptSession: (accessToken: string) => Promise<void>
+  /** Adopt an SSO session: takes the access token (and optional refresh token) from a
+   * provider round trip, stores them, and loads the user. */
+  adoptSession: (accessToken: string, refreshToken?: string) => Promise<void>
   refreshUser: () => Promise<void>
 }
 
@@ -92,13 +94,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (result.user) setUser(result.user)
   }, [])
 
-  // adoptSession takes the access token an SSO round trip handed back on the
-  // URL. There is no refresh token in that hand-off, so the session lasts as
-  // long as the access token and the next sign-in goes through the provider
-  // again — which is what an SSO install wants anyway.
+  // adoptSession takes the access and refresh tokens an SSO round trip handed back
+  // on the URL. The refresh token lets the session survive the access token expiry
+  // and renew silently, same as any other login.
   const adoptSession = useCallback(
-    async (accessToken: string) => {
-      storeTokens({ access_token: accessToken, refresh_token: '' })
+    async (accessToken: string, refreshToken?: string) => {
+      storeTokens({ access_token: accessToken, refresh_token: refreshToken ?? '' })
       const me = await authHttpService.me()
       setUser(me)
     },

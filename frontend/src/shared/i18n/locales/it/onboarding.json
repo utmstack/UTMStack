@@ -248,5 +248,11 @@
         "setupNow": "Collega una fonte",
         "skipTour": "Salta il tour",
         "askAdmin": "Chiedi all’amministratore di installare l’agente Windows o Linux su un host. Quando l’agente è connesso, apri Log Explorer e cerca un evento proveniente da quell’host."
+    },
+    "tfa": {
+        "title": "Abilita l'autenticazione a due fattori",
+        "subtitle": "Proteggi il tuo account amministratore",
+        "description": "Aggiungi un livello di sicurezza extra. Usa un'app di autenticazione o ricevi i codici via email.",
+        "skip": "Salta per ora"
     }
 }

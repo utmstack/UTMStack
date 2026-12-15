@@ -52,6 +52,7 @@ export function LoginPage() {
 
   const resetKey = searchParams.get('key')
   const ssoToken = searchParams.get('token')
+  const ssoRefresh = searchParams.get('refresh_token')
   const ssoError = searchParams.get('error')
 
   const [mode, setMode] = useState<Mode>(resetKey ? 'reset' : 'credentials')
@@ -70,7 +71,7 @@ export function LoginPage() {
   // referer of the next request, outlives the reason it was put there.
   useEffect(() => {
     if (!ssoToken) return
-    void adoptSession(ssoToken)
+    void adoptSession(ssoToken, ssoRefresh ?? undefined)
       .then(() => {
         window.history.replaceState({}, '', window.location.pathname)
         goAuthenticated()

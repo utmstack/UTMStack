@@ -280,7 +280,8 @@ func (h *FederationHandler) ACS(c *gin.Context) {
 		c.Redirect(http.StatusFound, appRedirect(c, "error=sso"))
 		return
 	}
-	c.Redirect(http.StatusFound, appRedirect(c, "token="+url.QueryEscape(pair.AccessToken)))
+	// SAML and OIDC both carry the refresh token so the session survives the access token expiry.
+	c.Redirect(http.StatusFound, appRedirect(c, "token="+url.QueryEscape(pair.AccessToken)+"&refresh_token="+url.QueryEscape(pair.RefreshToken)))
 }
 
 // Callback godoc
@@ -307,7 +308,7 @@ func (h *FederationHandler) Callback(c *gin.Context) {
 		c.Redirect(http.StatusFound, appRedirect(c, "error=sso"))
 		return
 	}
-	c.Redirect(http.StatusFound, appRedirect(c, "token="+url.QueryEscape(pair.AccessToken)))
+	c.Redirect(http.StatusFound, appRedirect(c, "token="+url.QueryEscape(pair.AccessToken)+"&refresh_token="+url.QueryEscape(pair.RefreshToken)))
 }
 
 // AppBaseURL is where the browser is sent after a provider hands it back. It is
