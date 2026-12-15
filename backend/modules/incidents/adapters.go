@@ -2,12 +2,12 @@ package incidents
 
 import (
 	"context"
-	"time"
 	alerts_connectors "github.com/utmstack/utmstack/backend/modules/alerts/connectors"
 	alerts_domain "github.com/utmstack/utmstack/backend/modules/alerts/domain"
 	alerts_dto "github.com/utmstack/utmstack/backend/modules/alerts/dto"
 	"github.com/utmstack/utmstack/backend/modules/incidents/connectors"
 	"github.com/utmstack/utmstack/backend/modules/incidents/domain"
+	"time"
 )
 
 type alertsGatewayAdapter struct {
@@ -29,14 +29,18 @@ func (a *alertsGatewayAdapter) UpdateAlertStatus(ctx context.Context, alertIDs [
 	})
 }
 
-
-
-func(a *alertsGatewayAdapter) MarkAlertAsIncident(ctx context.Context, alertIDs []string, incidentName string, incidentID string, createdAt time.Time, userEmail string) error{
-	req:= alerts_dto.ConvertToIncidentRequest{
-		AlertIDs      :alertIDs,
-		IncidentName  :incidentName,
-		IncidentID    :incidentID,
-		IncidentSource:"incidents",
+func (a *alertsGatewayAdapter) MarkAlertAsIncident(ctx context.Context, alertIDs []string, incidentName string, incidentID string, createdAt time.Time, userEmail string) error {
+	req := alerts_dto.ConvertToIncidentRequest{
+		AlertIDs:       alertIDs,
+		IncidentName:   incidentName,
+		IncidentID:     incidentID,
+		IncidentSource: "incidents",
 	}
 	return a.uc.ConvertToIncident(ctx, userEmail, req)
+}
+
+func (a *alertsGatewayAdapter) UnlinkAlerts(ctx context.Context, alertIDs []string, userEmail string) error {
+	return a.uc.UnConvertFromIncident(ctx, userEmail, alerts_dto.UnConvertFromIncidentRequest{
+		AlertIDs: alertIDs,
+	})
 }
