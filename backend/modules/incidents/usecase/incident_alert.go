@@ -14,20 +14,23 @@ import (
 )
 
 type incidentAlertUsecase struct {
-	alertRepo    connectors.IncidentAlertRepository
-	historyRepo  connectors.IncidentHistoryRepository
-	incidentRepo connectors.IncidentRepository
+	alertRepo     connectors.IncidentAlertRepository
+	historyRepo   connectors.IncidentHistoryRepository
+	incidentRepo  connectors.IncidentRepository
+	alertsGateway connectors.AlertsGateway
 }
 
 func NewIncidentAlertUsecase(
 	alertRepo connectors.IncidentAlertRepository,
 	historyRepo connectors.IncidentHistoryRepository,
 	incidentRepo connectors.IncidentRepository,
+	alertsGateway connectors.AlertsGateway,
 ) connectors.IncidentAlertUsecase {
 	return &incidentAlertUsecase{
-		alertRepo:    alertRepo,
-		historyRepo:  historyRepo,
-		incidentRepo: incidentRepo,
+		alertRepo:     alertRepo,
+		historyRepo:   historyRepo,
+		incidentRepo:  incidentRepo,
+		alertsGateway: alertsGateway,
 	}
 }
 
@@ -109,6 +112,15 @@ func (u *incidentAlertUsecase) Delete(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if row != nil {
+		if u.alertsGateway != nil {
+			if err := u.alertsGateway.UnlinkAlerts(ctx, []string{row.AlertID}, ""); err != nil {
+				catcher.Warn("incidents: failed to unconvert alerts from incident", map[string]any{
+					"alertID":    row.AlertID,
+					"incidentID": row.IncidentID.String(),
+					"error":      err.Error(),
+				})
+			}
+		}
 		u.recomputeSeverity(ctx, row.IncidentID)
 	}
 	return nil

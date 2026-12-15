@@ -33,7 +33,7 @@ func NewModule(
 	historyRepo := repository.NewIncidentHistoryRepository(db)
 
 	incidentUC := usecase.NewIncidentUsecase(incidentRepo, alertRepo, historyRepo, mailer, alertsGateway, audit)
-	incidentAlertUC := usecase.NewIncidentAlertUsecase(alertRepo, historyRepo, incidentRepo)
+	incidentAlertUC := usecase.NewIncidentAlertUsecase(alertRepo, historyRepo, incidentRepo, alertsGateway)
 	incidentNoteUC := usecase.NewIncidentNoteUsecase(noteRepo, historyRepo)
 	historyUC := usecase.NewIncidentHistoryUsecase(historyRepo)
 
