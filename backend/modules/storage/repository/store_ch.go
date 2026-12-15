@@ -3,8 +3,10 @@ package repository
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"time"
 
+	"github.com/threatwinds/go-sdk/catcher"
 	"github.com/utmstack/go-sdk/v2/store"
 	"github.com/utmstack/go-sdk/v2/store/clickhouse"
 
@@ -78,7 +80,11 @@ func (r *chStoreRepository) AdoptTiering(ctx context.Context, want domain.Retent
 	if !ok {
 		return domain.ErrUnknownDataset
 	}
-	return r.chDriver().EnableTiering(ctx, ds, domain.PolicyName, toStore(want))
+	d, ok := r.chDriver()
+	if !ok {
+		return fmt.Errorf("clickhouse driver not available")
+	}
+	return d.EnableTiering(ctx, ds, domain.PolicyName, toStore(want))
 }
 
 func (r *chStoreRepository) Usage(ctx context.Context) ([]domain.Usage, error) {
@@ -206,19 +212,20 @@ func (r *chStoreRepository) ColdDisk(ctx context.Context) (domain.ColdDiskInfo, 
 }
 
 func (r *chStoreRepository) ReloadConfig(ctx context.Context) error {
-	d := r.chDriver()
-	if d == nil {
+	d, ok := r.chDriver()
+	if !ok {
 		return nil
 	}
 	return d.Exec(ctx, "SYSTEM RELOAD CONFIG")
 }
 
-// chDriver is the ClickHouse engine behind the store, or nil when it is not
-// configured: EnableTiering and Exec exist only on the driver, not on the
-// store interfaces.
-func (r *chStoreRepository) chDriver() *clickhouse.Driver {
-	d, _ := r.store.Store.(*clickhouse.Driver)
-	return d
+func (r *chStoreRepository) chDriver() (*clickhouse.Driver, bool) {
+	d, ok := r.store.CHDriver()
+	if !ok {
+		catcher.Log("Clickhouse not available", map[string]any{})
+		return nil, false
+	}
+	return d, ok
 }
 
 func toStore(r domain.Retention) store.Retention {
