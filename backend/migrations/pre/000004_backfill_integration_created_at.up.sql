@@ -12,6 +12,8 @@ BEGIN
         RETURN;
     END IF;
 
+    ALTER TABLE integrations ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+
     WITH custom_order(name, ord) AS (
         SELECT * FROM UNNEST(ARRAY[
             'WINDOWS_AGENT', 'LINUX_AGENT', 'MACOS', 'VMWARE', 'NETFLOW',
