@@ -35,8 +35,7 @@ import {
 import { usePalette } from '../../hooks/usePalette'
 import type { Fact, Party, TemplateId } from '../../model'
 import { MachineNode } from '../MachineNode'
-import { Packet } from '../Packet'
-import { easeOut, prog, type Pt } from '../geometry'
+import type { Pt } from '../geometry'
 import { mapBounds, observationPath, proj } from './world'
 import land from './world-land.json'
 import type { SceneProps } from './SceneProps'
@@ -88,31 +87,26 @@ function Field({
   y,
   width,
   color,
-  t,
-  delay = 0,
 }: {
   f: Fact
   x: number
   y: number
   width: number
   color: string
-  t: number
-  delay?: number
 }) {
   const p = usePalette()
-  const u = easeOut(prog(t, delay, delay + 450))
-  const limit = Math.floor((width - 28) / 9.2)
+  const limit = Math.floor((width - 30) / 9.7)
   const filename = /process|image|file|path/i.test(f.path) && /[\\/]/.test(f.value)
   const value = filename && f.value.length > limit ? '…' + f.value.slice(1 - limit) : clip(f.value, limit)
   return (
-    <g opacity={u} transform={`translate(${x + 10 * (1 - u)} ${y})`}>
+    <g transform={`translate(${x} ${y})`}>
       <title>{[f.eventId, f.path, f.value].filter(Boolean).join(' · ')}</title>
       <rect width={width} height={52} rx={8} fill={p.surface} stroke={p.line} />
       <path d="M2 12v28" stroke={color} strokeWidth={3} strokeLinecap="round" />
-      <text x={15} y={18} fill={p.textMuted} fontSize={12}>
-        {clip(f.path, Math.floor(width / 7))}
+      <text x={15} y={18} fill={p.textSoft} fontSize={13}>
+        {clip(f.path, Math.floor((width - 26) / 7.5))}
       </text>
-      <text x={15} y={39} fill={p.text} fontFamily="monospace" fontSize={15}>
+      <text x={15} y={40} fill={p.text} fontFamily="monospace" fontSize={16}>
         {value}
       </text>
     </g>
@@ -124,7 +118,7 @@ function Node({ entity, point, props }: { entity?: Party; point: Pt; props: Scen
     <MachineNode
       party={entity}
       at={point}
-      t={props.t}
+      t={props.scene.duration}
       r={34}
       state="active"
       selected={props.selectedId === entity.id}
@@ -142,7 +136,7 @@ function EvidenceNode({ facts, props, point }: { facts: Fact[]; props: SceneProp
 }
 
 function Frame({ props, children, facts }: { props: SceneProps; children: React.ReactNode; facts?: Fact[] }) {
-  const { scene, t, tr } = props
+  const { scene, tr } = props
   const p = usePalette()
   const Icon = glyph[scene.template]
   const footer = (facts ?? scene.evidence).slice(0, 3)
@@ -161,16 +155,16 @@ function Frame({ props, children, facts }: { props: SceneProps; children: React.
       <rect x={36} y={66} width={928} height={400} rx={15} fill={p.surface} stroke={p.line} />
       <svg x={37} y={122} width={926} height={262}>
         <defs>
-          <pattern id="lo-dots" width="20" height="20" patternUnits="userSpaceOnUse">
-            <path d="M0 4V0h4" stroke={p.textFaint} strokeOpacity={0.26} fill="none" />
+          <pattern id="lo-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx={2} cy={2} r={1.25} fill={p.textFaint} opacity={0.45} />
           </pattern>
         </defs>
-        <rect width="100%" height="100%" fill={p.surfaceAlt} />
+        <rect width="100%" height="100%" fill={p.bg} />
         <rect width="100%" height="100%" fill="url(#lo-dots)" />
       </svg>
       <rect x={53} y={78} width={40} height={36} rx={8} fill={p.internal} fillOpacity={0.12} />
       <Icon x={62} y={85} width={23} height={23} color={p.internal} />
-      <text x={105} y={102} fontSize={18} fontWeight={600} fill={p.text}>
+      <text x={105} y={102} fontSize={18} fontWeight={650} fill={p.text}>
         {tr('liveOps.kb.' + scene.template)}
       </text>
       {visible.map(([role, party], i) => {
@@ -185,17 +179,17 @@ function Frame({ props, children, facts }: { props: SceneProps; children: React.
           <text
             key={role}
             x={934}
-            y={91 + i * 18}
+            y={90 + i * 19}
             textAnchor="end"
             fontFamily="monospace"
-            fontSize={13}
+            fontSize={14}
             fill={p.textSoft}
             data-identity-role={role}
           >
             <title>
               {field} · {party.name}
             </title>
-            {label} · {clip(party.name, 45)}
+            {label} · {clip(party.name, Math.max(16, 53 - label.length))}
           </text>
         )
       })}
@@ -209,8 +203,6 @@ function Frame({ props, children, facts }: { props: SceneProps; children: React.
           width={900 / footer.length - 10}
           f={f}
           color={p.internal}
-          t={t}
-          delay={180 + i * 180}
         />
       ))}
     </g>
@@ -220,7 +212,6 @@ function Frame({ props, children, facts }: { props: SceneProps; children: React.
 function Hub({ props, x, y, size = 36 }: { props: SceneProps; x: number; y: number; size?: number }) {
   const p = usePalette()
   const Icon = glyph[props.scene.template]
-  const u = prog(props.t, 150, 1650)
   return (
     <g transform={`translate(${x} ${y})`}>
       <rect
@@ -230,7 +221,7 @@ function Hub({ props, x, y, size = 36 }: { props: SceneProps; x: number; y: numb
         height={2 * size + 10}
         rx={size / 2}
         fill={p.internal}
-        fillOpacity={0.07}
+        fillOpacity={0.12}
       />
       <rect
         x={-size}
@@ -240,15 +231,12 @@ function Hub({ props, x, y, size = 36 }: { props: SceneProps; x: number; y: numb
         rx={size / 2}
         fill={p.surface}
         stroke={p.internal}
-        strokeOpacity={0.5}
+        strokeOpacity={0.75}
       />
       <path
         d={`M${-size / 2} ${size}h${size}`}
         stroke={p.internal}
         strokeWidth={2}
-        pathLength={1}
-        strokeDasharray="1"
-        strokeDashoffset={1 - u}
       />
       <Icon x={-size / 2} y={-size / 2} width={size} height={size} color={p.internal} strokeWidth={1.6} />
     </g>
@@ -295,19 +283,20 @@ function Endpoint({ party, path, x, sceneProps }: { party: Party; path: string; 
         height={127}
         rx={12}
         fill={p.surface}
-        stroke={selectedId === party.id ? tone : p.line}
-        strokeWidth={1.5}
+        stroke={tone}
+        strokeOpacity={selectedId === party.id ? 1 : 0.48}
+        strokeWidth={selectedId === party.id ? 3 : 1.5}
       />
-      <rect x={15} y={15} width={34} height={34} rx={8} fill={tone} fillOpacity={0.12} />
-      <Icon x={22} y={22} width={20} height={20} color={tone} />
-      <text x={59} y={37} fontSize={15} fontWeight={650} fill={tone}>
+      <rect x={15} y={15} width={36} height={36} rx={9} fill={tone} fillOpacity={0.12} />
+      <Icon x={22} y={22} width={22} height={22} color={tone} />
+      <text x={62} y={38} fontSize={16} fontWeight={650} fill={tone}>
         {tr('liveOps.' + label)}
       </text>
-      <text x={17} y={78} fill={p.text} fontSize={19} fontWeight={600} fontFamily="monospace">
-        {clip(party.name, 19)}
+      <text x={17} y={78} fill={p.text} fontSize={20} fontWeight={650} fontFamily="monospace">
+        {clip(party.name, 18)}
       </text>
-      <text x={17} y={106} fill={p.textSoft} fontSize={14} fontFamily="monospace">
-        {clip(detail || path, 26)}
+      <text x={17} y={106} fill={p.textSoft} fontSize={15} fontFamily="monospace">
+        {clip(detail || path, 24)}
       </text>
       {detail && (
         <text x={17} y={150} fontSize={13} fill={p.textMuted}>
@@ -357,12 +346,11 @@ export function NetworkScene(props: SceneProps) {
     >
       {observedPair && (
         <>
-          <path d={`M${start.x} 238H${end.x}`} stroke={color} strokeWidth={2} strokeOpacity={0.55} />
-          <Packet a={start} b={end} u={prog(t, i * interval, (i + 1) * interval)} tone={color} r={5} />
+          <path d={`M${start.x} 238H${end.x}`} stroke={color} strokeWidth={2.5} strokeDasharray="7 5" strokeOpacity={0.8} />
           {stopped ? (
-            <Ban x={end.x - 9} y={229} width={18} height={18} color={color} fill={p.surface} />
+            <Ban x={end.x - 13} y={225} width={26} height={26} color={color} fill={p.surface} />
           ) : (
-            <path d="m666 232 7 6-7 6" fill="none" stroke={color} strokeWidth={2} />
+            <path d="m662 230 10 8-10 8" fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" />
           )}
         </>
       )}
@@ -370,7 +358,7 @@ export function NetworkScene(props: SceneProps) {
         <Endpoint party={left} path={o ? 'event.origin' : 'adversary'} x={right ? 65 : 371} sceneProps={props} />
       )}
       {right && <Endpoint party={right} path={o ? 'event.target' : 'target'} x={left ? 677 : 371} sceneProps={props} />}
-      {left && right && <Hub props={props} x={500} y={191} size={23} />}
+      {left && right && <Hub props={props} x={500} y={238} size={32} />}
       {!left && !right && (
         <>
           <Hub props={props} x={500} y={209} />
@@ -380,13 +368,13 @@ export function NetworkScene(props: SceneProps) {
         </>
       )}
       {detail && (
-        <text x={500} y={left && right ? 280 : 347} textAnchor="middle" fill={p.text} fontSize={16} fontWeight={600}>
+        <text x={500} y={left && right ? 302 : 347} textAnchor="middle" fill={p.text} fontSize={16} fontWeight={600}>
           <title>{detail}</title>
           {clip(detail, left && right ? 30 : 72)}
         </text>
       )}
       {o && (protocol || o.event.actionResult || bytes != null) && (
-        <text x={500} y={left && right ? 306 : 370} textAnchor="middle" fill={color} fontSize={14}>
+        <text x={500} y={left && right ? 328 : 370} textAnchor="middle" fill={color} fontSize={14}>
           {[protocol, o.event.actionResult, bytes != null ? 'origin.bytesSent · ' + bytes : undefined]
             .filter(Boolean)
             .join(' · ')}
@@ -403,7 +391,7 @@ function selectFacts(facts: Fact[], pattern: RegExp) {
 
 // Connect each exhibit to the detection. Sibling processes are observations, never an inferred ancestry.
 export function ArtifactScene(props: SceneProps) {
-  const { scene, t } = props
+  const { scene } = props
   const p = usePalette()
   const files = /file|path|hash|malware|registry|task|service|process|command|script/i
   const rows = selectFacts(scene.evidence, files)
@@ -414,19 +402,15 @@ export function ArtifactScene(props: SceneProps) {
       <Hub props={props} {...A} />
       {rows.map((f, i) => {
         const y = 133 + i * 76
-        const u = prog(t, 380 + i * 750, 1250 + i * 750)
         return (
           <g key={f.path + i}>
             <path
               d={`M390 235H440V${y + 25}H515`}
-              pathLength={1}
-              strokeDasharray="1"
-              strokeDashoffset={1 - u}
               stroke={p.internal}
               opacity={0.65}
               fill="none"
             />
-            <Field f={f} x={515} y={y} width={412} color={i === 0 ? p.cloud : p.internal} t={t} delay={550 + i * 750} />
+            <Field f={f} x={515} y={y} width={412} color={i === 0 ? p.cloud : p.internal} />
           </g>
         )
       })}
@@ -434,9 +418,9 @@ export function ArtifactScene(props: SceneProps) {
   )
 }
 
-// The ledger reveals attached records in timestamp order. It does not extrapolate totals from the sample.
+// The ledger displays attached records in timestamp order. It does not extrapolate totals from the sample.
 export function LedgerScene(props: SceneProps) {
-  const { scene, t, tr } = props
+  const { scene, tr } = props
   const p = usePalette()
   const rows = [...scene.observations].sort((a, b) => ts(a.time) - ts(b.time)).slice(-3)
   return (
@@ -450,13 +434,16 @@ export function LedgerScene(props: SceneProps) {
           const at = 151 + i * 68
           const tone = r.event.actionResult === 'success' ? p.ok : p.internal
           return (
-            <g key={i} opacity={prog(t, 320 + i * 820, 800 + i * 820)}>
-              <path d={`M322 ${at + 24}H922`} stroke={p.line} />
-              <circle cx={338} cy={at + 24} r={5} fill={tone} />
-              <text x={360} y={at + 13} fill={p.textMuted} fontFamily="monospace" fontSize={12}>
+            <g key={i}>
+              <rect x={310} y={at - 6} width={620} height={59} rx={10} fill={p.surface} stroke={p.line} />
+              <g className="lo-outcome" data-result={r.event.actionResult} fill={tone}>
+                <circle cx={338} cy={at + 24} r={13} fillOpacity={0.16} />
+                <circle cx={338} cy={at + 24} r={6} />
+              </g>
+              <text x={366} y={at + 15} fill={p.textSoft} fontFamily="monospace" fontSize={14}>
                 {clip(r.time || r.event.id || tr('liveOps.observedEvent'), 46)}
               </text>
-              <text x={360} y={at + 46} fontSize={16} fill={p.text}>
+              <text x={366} y={at + 39} fontSize={17} fontWeight={550} fill={p.text}>
                 {clip(
                   [r.event.action, r.origin?.user || r.origin?.name, r.target?.name, r.event.actionResult]
                     .filter(Boolean)
@@ -481,7 +468,7 @@ const ts = (s?: string) => (s ? tsMs(s) || 0 : 0)
 
 export function DetectionScene(props: SceneProps) {
   const p = usePalette()
-  const { scene, t } = props
+  const { scene } = props
   const rows = selectFacts(scene.evidence, /^log\.|^action|\.user$/)
   return (
     <Frame props={props} facts={scene.evidence.filter((f) => !rows.includes(f))}>
@@ -489,11 +476,11 @@ export function DetectionScene(props: SceneProps) {
         {[56, 76, 96].map((r) => (
           <circle key={r} r={r} stroke={p.internal} fill="none" opacity={0.19} />
         ))}
-        <path d="M0 0L0 -96A96 96 0 0 1 48 -83Z" fill={p.internal} opacity={0.16} transform={`rotate(${t / 26})`} />
+        <path d="M0 0L0 -96A96 96 0 0 1 48 -83Z" fill={p.internal} opacity={0.16} transform="rotate(36)" />
       </g>
       <Hub props={props} x={228} y={235} size={36} />
       {rows.map((f, i) => (
-        <Field key={i} f={f} x={440} y={140 + i * 73} width={466} color={p.cloud} t={t} delay={300 + i * 680} />
+        <Field key={i} f={f} x={440} y={140 + i * 73} width={466} color={p.cloud} />
       ))}
     </Frame>
   )
@@ -547,7 +534,7 @@ function signInLocation(event: AlertEventItem) {
 
 export function TravelScene(props: SceneProps) {
   const p = usePalette()
-  const { scene, t } = props
+  const { scene } = props
   const points = scene.observations
     .flatMap((o) => {
       const geo = signInLocation(o.event)
@@ -583,17 +570,16 @@ export function TravelScene(props: SceneProps) {
       {points.map((q, i) => {
         const prev = q.user ? previous.get(q.user) : undefined
         if (q.user && Number.isFinite(q.time)) previous.set(q.user, q)
-        const delay = 200 + (1800 * i) / points.length
         return (
-          <g key={i} opacity={easeOut(prog(t, delay, delay + 500))}>
+          <g key={i}>
             {prev && q.time > prev.time && (
               <path
                 d={observationPath(prev, q)}
                 data-observation-link=""
                 fill="none"
                 stroke={p.cloud}
-                strokeWidth={2}
-                strokeDasharray="3 4"
+                strokeWidth={3}
+                strokeDasharray="6 4"
               />
             )}
             <g
@@ -613,8 +599,8 @@ export function TravelScene(props: SceneProps) {
                   .filter(Boolean)
                   .join(' · ')}
               </title>
-              <circle cx={q.x} cy={q.y} r={10} fill={p.cloud} fillOpacity={0.24} />
-              <circle cx={q.x} cy={q.y} r={4} fill={p.cloud} stroke={p.surface} strokeWidth={1.5} />
+              <circle cx={q.x} cy={q.y} r={13} fill={p.cloud} fillOpacity={0.28} />
+              <circle cx={q.x} cy={q.y} r={6} fill={p.cloud} stroke={p.surface} strokeWidth={1.5} />
             </g>
           </g>
         )
@@ -637,7 +623,7 @@ export function TravelScene(props: SceneProps) {
 }
 
 export function AnomalyScene(props: SceneProps) {
-  const { scene, t } = props
+  const { scene } = props
   const p = usePalette()
   // The detector publishes its measured baseline in the description, not in separate numeric columns.
   const text = scene.description || ''
@@ -668,7 +654,7 @@ export function AnomalyScene(props: SceneProps) {
               <rect
                 x={379}
                 y={y + 12}
-                width={w * easeOut(prog(t, 350, 1800))}
+                width={w}
                 height={15}
                 rx={7}
                 fill={i ? p.internal : p.cloud}
@@ -692,7 +678,7 @@ export function AnomalyScene(props: SceneProps) {
 }
 
 export function ScanScene(props: SceneProps) {
-  const { scene, t, tr } = props
+  const { scene, tr } = props
   const p = usePalette()
   const o = scene.observations[0]
   const ports = [...new Set(scene.observations.map((r) => r.event.target?.port).filter((v) => v != null))]
@@ -705,23 +691,25 @@ export function ScanScene(props: SceneProps) {
         {[35, 63, 93].map((r) => (
           <circle key={r} r={r} stroke={p.internal} opacity={0.36} fill="none" />
         ))}
-        <path d="M0 0L0 -93A93 93 0 0 1 52 -77Z" fill={p.internal} opacity={0.21} transform={`rotate(${t / 21})`} />
-        <Radar x={-16} y={-16} width={32} height={32} color={p.internal} />
+        <path d="M0 0L0 -93A93 93 0 0 1 52 -77Z" fill={p.internal} opacity={0.21} transform="rotate(24)" />
         {visiblePorts.map((port, i) => {
           const angle = (2 * Math.PI * i) / visiblePorts.length - Math.PI / 2
           const x = 122 * Math.cos(angle),
             y = 92 * Math.sin(angle)
           return (
-            <g key={port} opacity={prog(t, i * 200 + 250, i * 200 + 720)}>
+            <g key={port}>
+              <path d={`M0 0L${x} ${y}`} stroke={p.cloud} strokeOpacity={0.42} strokeDasharray="4 4" />
               <rect x={x - 27} y={y - 12} width={54} height={24} rx={8} fill={p.surface} stroke={p.cloud} />
-              <text x={x} y={y + 4} textAnchor="middle" fill={p.text} fontFamily="monospace" fontSize={13}>
+              <text x={x} y={y + 5} textAnchor="middle" fill={p.text} fontFamily="monospace" fontSize={15}>
                 {port}
               </text>
             </g>
           )
         })}
+        <circle r={20} fill={p.bg} />
+        <Radar x={-16} y={-16} width={32} height={32} color={p.internal} />
       </g>
-      <text x={667} y={360} textAnchor="middle" fill={p.textMuted} fontSize={14}>
+      <text x={667} y={372} textAnchor="middle" fill={p.textSoft} fontSize={16}>
         {tr('liveOps.observedPorts', { count: ports.length })}
       </text>
     </Frame>
@@ -730,9 +718,8 @@ export function ScanScene(props: SceneProps) {
 
 export function MailScene(props: SceneProps) {
   const p = usePalette()
-  const { scene, t } = props
+  const { scene } = props
   const rows = selectFacts(scene.evidence, /email|sender|recipient|subject|delivery/i)
-  const u = easeOut(prog(t, 500, 2000))
   return (
     <Frame props={props} facts={scene.evidence.filter((f) => !rows.includes(f))}>
       <g transform="translate(102 173)">
@@ -744,14 +731,14 @@ export function MailScene(props: SceneProps) {
           opacity={0.75}
           strokeWidth={2}
         />
-        <g transform={`translate(41 ${28 - u * 53})`}>
+        <g transform="translate(41 -25)">
           <rect width={156} height={65} rx={8} fill={p.surfaceAlt} stroke={p.internal} />
           <Mail x={15} y={18} width={26} height={26} color={p.internal} />
           <path d="M56 26h73m-73 15h51" stroke={p.textFaint} strokeWidth={3} strokeLinecap="round" />
         </g>
       </g>
       {rows.map((f, i) => (
-        <Field key={i} f={f} x={449} y={138 + i * 74} width={460} color={p.cloud} t={t} delay={500 + i * 560} />
+        <Field key={i} f={f} x={449} y={138 + i * 74} width={460} color={p.cloud} />
       ))}
     </Frame>
   )
@@ -759,7 +746,7 @@ export function MailScene(props: SceneProps) {
 
 export function ScriptScene(props: SceneProps) {
   const p = usePalette()
-  const { scene, t } = props
+  const { scene } = props
   const script = scene.evidence.find((f) => /command|scriptblock/i.test(f.path))
   const proc = scene.evidence.find((f) => /process|image$/i.test(f.path))
   if (!script && !proc) return <ArtifactScene {...props} />
@@ -776,7 +763,7 @@ export function ScriptScene(props: SceneProps) {
       <path d="M339 181h581" stroke={p.line} />
       {rows.map((row, i) => (
         <text key={i} x={362} y={214 + i * 33} fill={p.text} fontSize={15} fontFamily="monospace">
-          {row.slice(0, Math.ceil(row.length * prog(t, i * 360 + 400, i * 360 + 1260)))}
+          {row}
         </text>
       ))}
     </Frame>
@@ -785,7 +772,7 @@ export function ScriptScene(props: SceneProps) {
 
 export function FileScene(props: SceneProps) {
   const p = usePalette()
-  const { scene, t } = props
+  const { scene } = props
   const files = scene.evidence
     .filter((f) => /filename|\.file$|\.path$|targetfilename|objectname/i.test(f.path))
     .slice(0, 3)
@@ -796,9 +783,8 @@ export function FileScene(props: SceneProps) {
       <EvidenceNode facts={files} point={{ x: 156, y: 215 }} props={props} />
       {files.map((f, i) => {
         const x = 324 + i * 197
-        const u = easeOut(prog(t, 250 + i * 550, 960 + i * 550))
         return (
-          <g key={i} opacity={u} transform={`translate(${x} ${146 + 24 * (1 - u)})`}>
+          <g key={i} transform={`translate(${x} 146)`}>
             <title>{f.path + ' · ' + f.value}</title>
             <path
               d="M0 12Q0 0 12 0H138L171 33V163Q171 175 159 175H12Q0 175 0 163Z"
@@ -808,7 +794,7 @@ export function FileScene(props: SceneProps) {
             />
             <path d="M137 0v34h34" stroke={p.internal} fill="none" />
             <Icon x={17} y={28} width={36} height={36} color={p.cloud} />
-            <text x={15} y={97} fill={p.textMuted} fontSize={12}>
+            <text x={15} y={97} fill={p.textSoft} fontSize={13}>
               {clip(f.path, 20)}
             </text>
             <text x={15} y={130} fill={p.text} fontFamily="monospace" fontSize={14}>
@@ -822,13 +808,12 @@ export function FileScene(props: SceneProps) {
 }
 
 export function TicketScene(props: SceneProps) {
-  const { scene, t } = props
+  const { scene } = props
   const p = usePalette()
   const fields = selectFacts(scene.evidence, /ticket|encryption|preauth|serviceName|requester|\.user$/i)
-  const u = easeOut(prog(t, 200, 1150))
   return (
     <Frame props={props} facts={scene.evidence.filter((f) => !fields.includes(f))}>
-      <g opacity={u} transform={`translate(${170 + 25 * (1 - u)} 145)`}>
+      <g transform="translate(170 145)">
         <path
           d="M15 0h632q15 0 15 15v60a15 15 0 0 0 0 30v62q0 15 -15 15H15q-15 0 -15 -15v-62a15 15 0 0 0 0 -30V15Q0 0 15 0Z"
           fill={p.surface}
@@ -838,9 +823,9 @@ export function TicketScene(props: SceneProps) {
         <path d="M152 7v168" stroke={p.textFaint} strokeDasharray="4 6" />
         <KeyRound x={47} y={52} width={60} height={60} color={p.cloud} strokeWidth={1.5} />
         {fields.map((f, i) => (
-          <g key={i} opacity={prog(t, 450 + i * 320, 900 + i * 320)}>
+          <g key={i}>
             <title>{f.path + ' · ' + f.value}</title>
-            <text x={180} y={30 + i * 54} fill={p.textMuted} fontSize={12}>
+            <text x={180} y={30 + i * 54} fill={p.textSoft} fontSize={13}>
               {clip(f.path, 55)}
             </text>
             <text x={180} y={52 + i * 54} fill={p.text} fontFamily="monospace" fontSize={16}>
@@ -854,7 +839,7 @@ export function TicketScene(props: SceneProps) {
 }
 
 export function InjectionScene(props: SceneProps) {
-  const { scene, t } = props
+  const { scene } = props
   const p = usePalette()
   for (const { event } of scene.observations) {
     const data = event.log?.data as Record<string, unknown> | undefined
@@ -869,9 +854,6 @@ export function InjectionScene(props: SceneProps) {
           fill="none"
           stroke={p.cloud}
           strokeWidth={2}
-          pathLength={1}
-          strokeDasharray="1"
-          strokeDashoffset={1 - easeOut(prog(t, 450, 1450))}
         />
         <Field
           f={{ path: 'SourceImage', value: source, eventId: event.id }}
@@ -879,7 +861,6 @@ export function InjectionScene(props: SceneProps) {
           y={196}
           width={282}
           color={p.internal}
-          t={t}
         />
         <Field
           f={{ path: 'TargetImage', value: destination, eventId: event.id }}
@@ -887,8 +868,6 @@ export function InjectionScene(props: SceneProps) {
           y={196}
           width={282}
           color={p.cloud}
-          t={t}
-          delay={700}
         />
       </Frame>
     )
@@ -898,7 +877,7 @@ export function InjectionScene(props: SceneProps) {
 
 export function ProcessScene(props: SceneProps) {
   const p = usePalette()
-  const { scene, t } = props
+  const { scene } = props
   // A parent/child edge requires both fields from the same recorded event.
   const pairs = scene.observations.flatMap((o) => {
     const log = o.event.log
@@ -909,7 +888,6 @@ export function ProcessScene(props: SceneProps) {
   })
   if (!pairs.length) return <ArtifactScene {...props} />
   const pair = pairs[0]
-  const u = easeOut(prog(t, 700, 2100))
   return (
     <Frame props={props}>
       <Hub props={props} x={175} y={222} />
@@ -919,16 +897,12 @@ export function ProcessScene(props: SceneProps) {
         y={146}
         width={420}
         color={p.internal}
-        t={t}
       />
       <path
-        d="M390 198v78h104"
+        d="M390 198v64q0 14 14 14h84m-10 -8 10 8-10 8"
         stroke={p.cloud}
         strokeWidth={2}
         fill="none"
-        pathLength={1}
-        strokeDasharray="1"
-        strokeDashoffset={1 - u}
       />
       <Field
         f={{ path: props.tr('liveOps.childProcess'), value: pair.child }}
@@ -936,8 +910,6 @@ export function ProcessScene(props: SceneProps) {
         y={251}
         width={421}
         color={p.cloud}
-        t={t}
-        delay={1100}
       />
     </Frame>
   )

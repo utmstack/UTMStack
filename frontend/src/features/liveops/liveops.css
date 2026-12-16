@@ -1,4 +1,5 @@
-/* Live Operations: the small motions around the stage (the scenes themselves are drawn frame by frame). */
+/* Live Operations wall, stage and controls. */
+
 
 /* The wall behind everything: the console's own background (light or dark) with a barely visible
  * grid that fades away towards the centre, where the scene plays. Layers, top first: a faint tint
@@ -40,32 +41,76 @@
 .lo-arrive { animation: lo-slide-in 0.45s ease-out both; }
 .lo-feed-item { transition: background-color 0.15s, border-color 0.15s; }
 
-@keyframes lo-fade-in {
-  from { opacity: 0; transform: translateY(3px); }
-  to { opacity: 1; transform: none; }
+/* The panels already define the available rectangle. On short screens the
+   complete drawing stays readable and the stage can scroll independently. */
+.lo-stage {
+  position: absolute;
+  container-type: size;
+  display: flex;
+  overflow: auto;
+  padding: 6px 12px;
+  overflow-wrap: anywhere;
 }
-.lo-caption { animation: lo-fade-in 0.35s ease-out both; }
-
-/* A new alert's scene settles in, rather than replacing the last one in a single frame. */
-@keyframes lo-scene-in {
-  from { opacity: 0; transform: scale(0.985); }
-  to { opacity: 1; transform: none; }
+.lo-stage-content {
+  width: min(100%, 1180px, max(540px, calc((100cqh - 150px) * 2.29)));
+  min-width: 0;
+  margin: auto;
 }
-.lo-scene { animation: lo-scene-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
-
-/* Labels in the scene grow in from their own centre when they appear. */
-@keyframes lo-pop {
-  from { opacity: 0; transform: scale(0.82); }
-  60% { opacity: 1; transform: scale(1.04); }
-  to { opacity: 1; transform: none; }
+.lo-heading { padding: 0 4px; }
+.lo-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted-foreground);
 }
-.lo-pop { animation: lo-pop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; transform-box: fill-box; transform-origin: center; }
+.lo-severity {
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  padding: 2px 7px;
+  text-transform: uppercase;
+}
+.lo-heading h2 {
+  margin: 6px 0;
+  font-size: clamp(18px, 3cqw, 30px);
+  font-weight: 650;
+  line-height: 1.16;
+  text-wrap: balance;
+  letter-spacing: -.025em;
+}
+.lo-diagram { display: block; width: 100%; margin: clamp(8px, 1.6cqh, 16px) 0 6px; }
+.lo-outcome:is([data-result="failure" i], [data-result="failed" i], [data-result="denied" i], [data-result="blocked" i]) {
+  fill: light-dark(#dc2626, #f87171);
+}
+.lo-caption {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px;
+  min-height: 46px;
+  font-size: 13px;
+  line-height: 19px;
+}
+.lo-caption svg { color: var(--primary); flex-shrink: 0; margin-top: 1px; }
+@container (max-height: 420px) {
+  .lo-heading h2 { margin-block: 3px; font-size: 18px; }
+  .lo-metadata { font-size: 11px; }
+  .lo-diagram { margin-block: 6px 2px; }
+  .lo-caption { font-size: 12px; padding-block: 2px; min-height: 42px; }
+}
+@container (min-width: 540px) {
+  .lo-stage-content .lo-compact-identities { display: none; }
+}
 
 .lo-stage svg text { user-select: none; }
 .lo-scrub { accent-color: rgb(56 189 248); }
 
 @media (prefers-reduced-motion: reduce) {
-  .lo-live-dot, .lo-new-dot, .lo-arrive, .lo-caption, .lo-scene, .lo-pop { animation: none; }
+  .lo-live-dot, .lo-new-dot, .lo-arrive { animation: none; }
 }
 
 .lo-actions {
