@@ -16,9 +16,9 @@ require (
 	github.com/tidwall/gjson v1.21.3
 	github.com/tidwall/sjson v1.2.12
 	github.com/utmstack/UTMStack/shared v0.0.0
-	github.com/utmstack/go-sdk/v2 v2.1.4
+	github.com/utmstack/go-sdk/v2 v2.1.5
 	golang.org/x/sys v0.51.0
-	google.golang.org/grpc v1.85.1
+	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 	gorm.io/gorm v1.31.2
 )
@@ -81,8 +81,8 @@ require (
 	golang.org/x/net v0.62.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
-	google.golang.org/genproto/googleapis/api v0.0.0-20260817212433-ac3dfec99bb1 // indirect
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20260817212433-ac3dfec99bb1 // indirect
+	google.golang.org/genproto/googleapis/api v0.0.0-20260921155816-b14227669459 // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20260921155816-b14227669459 // indirect
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 	howett.net/plist v1.0.1 // indirect

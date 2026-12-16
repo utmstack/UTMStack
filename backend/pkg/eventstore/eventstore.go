@@ -11,6 +11,7 @@ import (
 	"github.com/threatwinds/go-sdk/catcher"
 	"github.com/utmstack/go-sdk/v2/store"
 	"github.com/utmstack/go-sdk/v2/store/clickhouse"
+	"github.com/utmstack/go-sdk/v2/store/composite"
 	"github.com/utmstack/go-sdk/v2/store/factory"
 	"github.com/utmstack/utmstack/backend/pkg/env"
 )
@@ -45,14 +46,14 @@ func New() (*Store, error) {
 		return nil, err
 	}
 
-	retry_intervals := []uint32{5,10,15}
+	retry_intervals := []uint32{5, 10, 15}
 
 	var store *Store
-	for _, wait_time := range retry_intervals{
+	for _, wait_time := range retry_intervals {
 
 		built, err := factory.New(cfg, factory.Options{
 			OnSecondaryError: func(op string, err error) {
-				catcher.Error(fmt.Sprintf("secondary storage %s start error: ",op),err,nil )
+				catcher.Error(fmt.Sprintf("secondary storage %s start error: ", op), err, nil)
 			},
 		})
 
@@ -60,13 +61,12 @@ func New() (*Store, error) {
 		store = &Store{Store: built.Store, built: built}
 
 		err = store.initTables(ctx)
-		if err == nil{
+		if err == nil {
 			break
 		}
-		catcher.Log(fmt.Sprintf("clickhouse not ready retrying on %d s, reason: ",wait_time), map[string]any{"error":err})
-		time.Sleep(time.Second*time.Duration(wait_time))
+		catcher.Log(fmt.Sprintf("clickhouse not ready retrying on %d s, reason: ", wait_time), map[string]any{"error": err})
+		time.Sleep(time.Second * time.Duration(wait_time))
 	}
-
 
 	if err != nil {
 		return nil, err
@@ -75,6 +75,20 @@ func New() (*Store, error) {
 	catcher.Info("✅ clickhouse ready — migrations complete", nil)
 	return store, nil
 
+}
+
+func (s *Store) CHDriver() (*clickhouse.Driver, bool) {
+	d, ok := s.Store.(*clickhouse.Driver)
+	if !ok {
+		comp, c_ok := s.Store.(*composite.Store)
+		if !c_ok {
+			catcher.Info("there's no composite store", nil)
+			return nil, false
+		}
+		ch_d,ch_ok := comp.Primary().(*clickhouse.Driver)
+		return ch_d, ch_ok
+	}
+	return d, ok
 }
 
 func (s *Store) GetReader() store.Reader {
@@ -94,7 +108,7 @@ func (s *Store) Close() {
 }
 
 func (s *Store) initTables(ctx context.Context) error {
-	d, ok := s.Store.(*clickhouse.Driver)
+	d, ok := s.CHDriver()
 	if !ok {
 		catcher.Log("Clickhouse not configured", map[string]any{})
 		return nil // not CH, nothing to create
