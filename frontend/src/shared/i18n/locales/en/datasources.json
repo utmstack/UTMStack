@@ -84,6 +84,10 @@
         "hoursAgo": "{{count}}h ago",
         "daysAgo": "{{count}}d ago"
     },
+    "queue": {
+        "discarded": "The ingestion queue was full and discarded {{count}} logs in the last 24 h. This instance receives more than it can process: check which data sources send too much.",
+        "delayed": "Logs are waiting {{age}} to be processed. This instance receives more than it can process."
+    },
     "drawer": {
         "loading": "Loading…",
         "loadFailed": "Could not load the data source.",
@@ -107,7 +111,8 @@
         "viewLogs": "View logs",
         "trend": "Ingestion trend",
         "noTrend": "No events received in this window",
-        "logGap": "Last event {{since}} — possible log gap"
+        "logGap": "Last event {{since}} — possible log gap",
+        "highVolume": "This data source is sending more logs than is normal ({{count}} in the last 24 h). Please check the device is not in info or verbose mode."
     },
     "toast": {
         "labelsUpdated": "Labels updated",

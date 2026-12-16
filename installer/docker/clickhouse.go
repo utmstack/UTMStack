@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // clickHouseSchema is the table definition, embedded so an install carries it
@@ -29,12 +30,22 @@ var clickHouseSettings []byte
 //go:embed clickhouse-server.xml
 var clickHouseServer []byte
 
+// renderClickHouseSettings fills in the per-query memory caps for a container with memoryMB.
+func renderClickHouseSettings(memoryMB int) []byte {
+	perQuery := int64(memoryMB) * 1024 * 1024 * 40 / 100
+	limits := fmt.Sprintf(`<max_memory_usage>%d</max_memory_usage>
+            <max_bytes_before_external_group_by>%d</max_bytes_before_external_group_by>
+            <max_bytes_before_external_sort>%d</max_bytes_before_external_sort>`, perQuery, perQuery/2, perQuery/2)
+
+	return []byte(strings.Replace(string(clickHouseSettings), "<!--LIMITS-->", limits, 1))
+}
+
 // writeClickHouseSettings pins the server settings the pipeline depends on.
 // Unlike the schema, this is read on every start, so it applies to an existing
 // install as well as a new one.
-func writeClickHouseSettings(dir string) error {
+func writeClickHouseSettings(dir string, memoryMB int) error {
 	path := filepath.Join(dir, settingsFileName)
-	if err := os.WriteFile(path, clickHouseSettings, 0o644); err != nil {
+	if err := os.WriteFile(path, renderClickHouseSettings(memoryMB), 0o644); err != nil {
 		return fmt.Errorf("writing the ClickHouse settings to %s: %w", path, err)
 	}
 	return nil

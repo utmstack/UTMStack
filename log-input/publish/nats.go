@@ -4,21 +4,12 @@ import (
 	"context"
 	"fmt"
 	"hash/fnv"
-	"time"
 
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/utmstack/go-sdk/v2/plugins"
 )
 
-// Declared the same way on both sides so neither has to start first.
-const (
-	streamName    = "INGEST_LOGS"
-	shardSubjects = "logs.shard.*"
-	dlqSubject    = "logs.dlq"
-
-	streamMaxAge = 24 * time.Hour
-)
 
 type Publisher struct {
 	nc     *nats.Conn
@@ -41,12 +32,7 @@ func New(ctx context.Context, url string, shards int) (*Publisher, error) {
 		return nil, fmt.Errorf("creating the JetStream context: %w", err)
 	}
 
-	if _, err := js.CreateOrUpdateStream(ctx, jetstream.StreamConfig{
-		Name:      streamName,
-		Subjects:  []string{shardSubjects, dlqSubject},
-		Retention: jetstream.WorkQueuePolicy,
-		MaxAge:    streamMaxAge,
-	}); err != nil {
+	if err := plugins.EnsureIngestStream(ctx, js); err != nil {
 		nc.Close()
 		return nil, fmt.Errorf("creating the stream: %w", err)
 	}

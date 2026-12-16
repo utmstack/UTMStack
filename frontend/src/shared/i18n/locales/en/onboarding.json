@@ -248,5 +248,11 @@
         "setupNow": "Set up a source",
         "skipTour": "Skip the tour",
         "askAdmin": "Ask your administrator to install the Windows or Linux agent on one host. When it is connected, open Log Explorer and check for an event from that host."
+    },
+    "tfa": {
+        "title": "Enable two-factor authentication",
+        "subtitle": "Protect your admin account",
+        "description": "Add an extra layer of security. Use an authenticator app or receive codes by email.",
+        "skip": "Skip for now"
     }
 }

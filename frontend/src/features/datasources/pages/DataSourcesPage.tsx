@@ -53,6 +53,7 @@ const KIND_META: Record<SourceKind, { label: string; icon: LucideIcon; tone: str
 
 import type {
   Datasource,
+  IngestHealth,
   IngestionBucket,
   ListResponse,
   SourceKind,
@@ -184,11 +185,13 @@ export function DataSourcesPage() {
   // Side data (usage, ingestion stats) — load once + on manual refresh.
   const loadAux = useCallback(async () => {
     setLoading(true)
-    const [u, totals, tl] = await Promise.allSettled([
+    const [u, totals, tl, qh] = await Promise.allSettled([
       svc.count(),
       svc.ingestionTotals(),
       svc.ingestionTimeline(range),
+      svc.ingestHealth(),
     ])
+    if (qh.status === 'fulfilled') setQueue(qh.value)
     if (u.status === 'fulfilled') setUsage(u.value)
     if (totals.status === 'fulfilled') {
       const map: Record<string, IngestionBucket> = {}
@@ -233,9 +236,13 @@ export function DataSourcesPage() {
 
   const events24h = (name: string) => stats[name]?.count ?? 0
 
+  const [queue, setQueue] = useState<IngestHealth | null>(null)
+
   return (
     <div className="w-full px-6 pb-6 pt-3">
       <Header total={total} onExport={() => exportReportPdf(t, (n) => events24h(n))} />
+
+      <QueueBanner health={queue} />
 
       <div className="mt-5 grid grid-cols-12 gap-4">
         <div className="col-span-12 lg:col-span-8">
@@ -643,7 +650,16 @@ function buildSourceColumns(
       meta: { headerClassName: TH, cellClassName: `${muted} font-mono tabular-nums` },
       cell: ({ row }) => {
         const n = events24h(row.original.name)
-        return n > 0 ? n.toLocaleString() : '—'
+        return (
+          <span className="inline-flex items-center gap-1.5">
+            {row.original.highVolume && (
+              <span title={t('datasources.drawer.highVolume', { count: row.original.eventsLast24h?.toLocaleString() })}>
+                <AlertTriangle size={13} className="text-amber-500" />
+              </span>
+            )}
+            {n > 0 ? n.toLocaleString() : '—'}
+          </span>
+        )
       },
     },
     {
@@ -655,6 +671,34 @@ function buildSourceColumns(
       cell: ({ row }) => relativeTime(t, row.original.lastPingAt),
     },
   ]
+}
+
+const QUEUE_DELAY_WARN_SECONDS = 60 * 60
+
+function formatAge(seconds: number) {
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
+  return h > 0 ? `${h} h ${m} min` : `${m} min`
+}
+
+/** Shown when the instance receives more than it can process: logs wait long, or the queue discarded some. */
+function QueueBanner({ health }: { health: IngestHealth | null }) {
+  const { t } = useTranslation()
+  if (!health?.available) return null
+  const discarded = health.discardedLast24h > 0
+  const delayed = health.oldestAgeSeconds >= QUEUE_DELAY_WARN_SECONDS
+  if (!discarded && !delayed) return null
+  return (
+    <div className="mt-4 flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-xs text-red-700 dark:text-red-300">
+      <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+      <div className="space-y-1">
+        {discarded && (
+          <div>{t('datasources.queue.discarded', { count: health.discardedLast24h.toLocaleString() })}</div>
+        )}
+        {delayed && <div>{t('datasources.queue.delayed', { age: formatAge(health.oldestAgeSeconds) })}</div>}
+      </div>
+    </div>
+  )
 }
 
 function SourceIcon({ source }: { source: Datasource }) {
@@ -706,6 +750,12 @@ function SourceCard({
           {statusLabel(t, status)}
         </span>
       </div>
+      {s.highVolume && (
+        <div className="flex items-start gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+          <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+          <span>{t('datasources.drawer.highVolume', { count: s.eventsLast24h?.toLocaleString() })}</span>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-2 border-t border-border pt-3 text-[11px]">
         <CardStat label={t('datasources.cols.events24h')} value={events24h > 0 ? formatCount(events24h) : '—'} />
         <CardStat label={t('datasources.cols.lastSeen')} value={relativeTime(t, s.lastPingAt)} />
@@ -917,6 +967,12 @@ function SourceDrawer({
             </div>
           ) : (
             <div className="space-y-4">
+              {src.highVolume && (
+                <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-700 dark:text-amber-300">
+                  <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+                  <span>{t('datasources.drawer.highVolume', { count: src.eventsLast24h?.toLocaleString() })}</span>
+                </div>
+              )}
               {statusKey === 'offline' && src.lastPingAt && (
                 <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-700 dark:text-amber-300">
                   <AlertTriangle size={14} className="mt-0.5 shrink-0" />

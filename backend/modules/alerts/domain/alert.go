@@ -209,12 +209,13 @@ type AlertHistory struct {
 type AlertAction string
 
 const (
-	ActionUpdateStatus   AlertAction = "UPDATE_STATUS"
-	ActionUpdateTags     AlertAction = "UPDATE_TAGS"
-	ActionUpdateNotes    AlertAction = "UPDATE_NOTES"
-	ActionUpdateSolution AlertAction = "UPDATE_SOLUTION"
-	ActionMarkAsIncident AlertAction = "MARK_AS_INCIDENT"
-	ActionUpdateAssignee AlertAction = "UPDATE_ASSIGNEE"
+	ActionUpdateStatus     AlertAction = "UPDATE_STATUS"
+	ActionUpdateTags       AlertAction = "UPDATE_TAGS"
+	ActionUpdateNotes      AlertAction = "UPDATE_NOTES"
+	ActionUpdateSolution   AlertAction = "UPDATE_SOLUTION"
+	ActionMarkAsIncident   AlertAction = "MARK_AS_INCIDENT"
+	ActionUnMarkAsIncident AlertAction = "UNMARK_AS_INCIDENT"
+	ActionUpdateAssignee   AlertAction = "UPDATE_ASSIGNEE"
 )
 
 type AlertSeverity string

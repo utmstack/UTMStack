@@ -153,7 +153,7 @@ func balanceMemoryNow() (map[string]*system.ServiceConfig, error) {
 	if err != nil {
 		return nil, fmt.Errorf("error getting memory: %v", err)
 	}
-	rsrcs, err := system.BalanceMemory(Services, total)
+	rsrcs, err := system.BalanceMemory(system.ApplyFloors(Services, loadMemoryFloors()), total)
 	if err != nil {
 		return nil, fmt.Errorf("error balancing memory: %v", err)
 	}
@@ -163,6 +163,64 @@ func balanceMemoryNow() (map[string]*system.ServiceConfig, error) {
 	}
 
 	return rsrcs, nil
+}
+
+// loadMemoryFloors reads the floors the auto-tuner raised: services that ran out of memory and are
+// given more than their built-in minimum whenever memory is balanced.
+func loadMemoryFloors() map[string]int {
+	floors := map[string]int{}
+	if utils.CheckIfPathExist(config.MemoryFloorsPath) {
+		if err := utils.ReadJson(config.MemoryFloorsPath, &floors); err != nil {
+			fmt.Printf("warning: could not read memory floors, ignoring them: %v\n", err)
+			return map[string]int{}
+		}
+	}
+	return floors
+}
+
+// Retune raises the memory of the services that were seen short of it and balances again, or follows a
+// host whose memory was resized. It writes the new allocation and returns why, and does not redeploy:
+// the caller does, when changed is true.
+func Retune(obs map[string]system.Observation) (changed bool, reasons []string, err error) {
+	stack := GetStackConfig()
+
+	total, err := totalSystemMemoryMB()
+	if err != nil {
+		return false, nil, err
+	}
+
+	current, ok := loadPersistedMemoryAllocation()
+	if !ok {
+		return false, nil, fmt.Errorf("no usable memory allocation at %s", config.MemoryAllocationPath)
+	}
+
+	oldFloors := loadMemoryFloors()
+	floors, floorReasons := system.RaiseFloors(oldFloors, Services, current, obs)
+	reasons = floorReasons
+	if system.HostMemoryChanged(current, total) {
+		reasons = append(reasons, fmt.Sprintf("host memory is now %dMB and the allocation was balanced for another size", total))
+	}
+	if len(reasons) == 0 {
+		return false, nil, nil
+	}
+
+	if len(floorReasons) > 0 {
+		if err := utils.WriteJSON(config.MemoryFloorsPath, floors); err != nil {
+			return false, nil, fmt.Errorf("saving memory floors: %v", err)
+		}
+	}
+
+	rsrcs, err := balanceMemoryNow()
+	if err != nil {
+		// The floors do not fit in this machine. Keeping them would make every later balance fail.
+		if len(floorReasons) > 0 {
+			_ = utils.WriteJSON(config.MemoryFloorsPath, oldFloors)
+		}
+		return false, reasons, err
+	}
+	stack.ServiceResources = rsrcs
+
+	return true, reasons, nil
 }
 
 func loadPersistedMemoryAllocation() (map[string]*system.ServiceConfig, bool) {

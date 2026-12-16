@@ -18,6 +18,9 @@ export interface Datasource {
   discoveredAt?: string
   modifiedAt?: string
   lastPingAt?: string // liveness; status is derived from its staleness
+  /** Logs ingested in the last 24 h; `highVolume` when over the daily limit (default 5M). */
+  eventsLast24h?: number
+  highVolume?: boolean
 }
 
 /** Common paginated envelope (total in body, not a header). */
@@ -64,4 +67,19 @@ export interface IngestionTimeline {
   from: string
   to: string
   points?: TimelinePoint[]
+}
+
+/** GET /eventprocessing/ingest-health — state of the ingestion queue. */
+export interface IngestHealth {
+  available: boolean
+  /** Logs pushed out of the queue (it was full, or they waited over 24 h) without being processed. */
+  discardedTotal: number
+  discardedLast24h: number
+  lastDiscardAt?: string
+  pending: number
+  bytes: number
+  maxBytes: number
+  /** How long the oldest waiting log has been in the queue: the processing delay. */
+  oldestAgeSeconds: number
+  updatedAt?: string
 }

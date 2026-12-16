@@ -14,6 +14,7 @@ var (
 type Module struct {
 	version *usecase.VersionUsecase
 	license *usecase.LicenseService
+	quota   *usecase.Quota
 }
 
 func NewModule(updatesDir, devLicense string) *Module {
@@ -24,6 +25,7 @@ func NewModule(updatesDir, devLicense string) *Module {
 	return &Module{
 		version: usecase.NewVersionUsecase(updatesDir),
 		license: license,
+		quota:   usecase.NewQuota(license),
 	}
 }
 
@@ -34,3 +36,11 @@ func (m *Module) Start(ctx context.Context) {
 func (m *Module) Version() *usecase.VersionUsecase { return m.version }
 
 func (m *Module) License() *usecase.LicenseService { return m.license }
+
+func (m *Module) Quota() *usecase.Quota { return m.quota }
+
+func (m *Module) SetQuotaStats(stats usecase.SourceUsageReader) {
+	if m.quota != nil {
+		m.quota.SetStats(stats)
+	}
+}

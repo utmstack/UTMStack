@@ -91,7 +91,7 @@ func (r *chAlertRepo) rewrite(ctx context.Context, scope store.Scope, ids []stri
 	}
 	defer release()
 
-	rows,_, err := r.store.FetchPage(ctx, scope, []store.Filter{idIn(ids)},store.Page{Offset:0,Limit:len(ids)})
+	rows, _, err := r.store.FetchPage(ctx, scope, []store.Filter{idIn(ids)}, store.Page{Offset: 0, Limit: len(ids)})
 
 	if err != nil {
 		return err
@@ -183,8 +183,8 @@ func withHistory(entries []connectors.HistoryEntry, mutate func(map[string]any) 
 		existing, _ := doc["history"].([]any)
 		for _, entry := range pending {
 			existing = append(existing, entry)
-			if tags,ok:=entry["tags"];ok  {
-				doc["tags"]=tags.([]string)
+			if tags, ok := entry["tags"]; ok {
+				doc["tags"] = tags.([]string)
 			}
 		}
 		doc["history"] = existing
@@ -198,17 +198,16 @@ func (r *chAlertRepo) UpdateStatus(ctx context.Context, alertIDs []string, statu
 		old := doc["status"].(string)
 		tags := stringSlice(doc["tags"])
 
-
 		if domain.AlertStatus(old) == domain.AlertStatusCompleted &&
-		   status == domain.AlertStatusOpen &&
-		   contains(tags,domain.FalsePositiveTag) {
-			newTags:= make([]string,0)
-			for _,tag := range tags{
-				if tag != domain.FalsePositiveTag{
-					newTags= append(newTags,tag)
+			status == domain.AlertStatusOpen &&
+			contains(tags, domain.FalsePositiveTag) {
+			newTags := make([]string, 0)
+			for _, tag := range tags {
+				if tag != domain.FalsePositiveTag {
+					newTags = append(newTags, tag)
 				}
 			}
-			doc["tags"]=newTags
+			doc["tags"] = newTags
 		}
 
 		doc["status"] = string(status)
@@ -283,6 +282,18 @@ func (r *chAlertRepo) ConvertToIncident(ctx context.Context, alertIDs []string, 
 	}))
 }
 
+func (r *chAlertRepo) UnConvertFromIncident(ctx context.Context, alertIDs []string, history []connectors.HistoryEntry) error {
+	filters := []store.Filter{
+		idIn(alertIDs),
+		{Field: "isIncident", Op: store.OpEq, Value: true},
+	}
+	return r.patch(ctx, filters, withHistory(history, func(doc map[string]any) bool {
+		doc["isIncident"] = false
+		delete(doc, "incidentDetail")
+		return true
+	}))
+}
+
 func (r *chAlertRepo) CountOpenAlerts(ctx context.Context) (int64, error) {
 	filters := []store.Filter{
 		{Field: "status", Op: store.OpEq, Value: string(domain.AlertStatusOpen)},
@@ -310,7 +321,7 @@ func (r *chAlertRepo) SearchByIDs(ctx context.Context, alertIDs []string) ([]dom
 	if err != nil {
 		return nil, err
 	}
-	rows,_, err := r.store.FetchPage(ctx, scope, []store.Filter{idIn(alertIDs)},store.Page{Offset:0,Limit:patchLimit})
+	rows, _, err := r.store.FetchPage(ctx, scope, []store.Filter{idIn(alertIDs)}, store.Page{Offset: 0, Limit: patchLimit})
 	if err != nil {
 		return nil, err
 	}
@@ -326,7 +337,7 @@ func (r *chAlertRepo) SearchRecentByIDs(ctx context.Context, alertIDs []string, 
 	now := time.Now()
 	scope.From, scope.To = now.Add(-within), now.Add(time.Minute)
 
-	rows,_, err := r.store.FetchPage(ctx, scope, []store.Filter{idIn(alertIDs)},store.Page{Offset:0,Limit:patchLimit})
+	rows, _, err := r.store.FetchPage(ctx, scope, []store.Filter{idIn(alertIDs)}, store.Page{Offset: 0, Limit: patchLimit})
 	if err != nil {
 		return nil, err
 	}
@@ -362,7 +373,7 @@ func (r *chAlertRepo) GetRawByID(ctx context.Context, alertID string) (json.RawM
 	if err != nil {
 		return nil, err
 	}
-	rows,_, err := r.store.FetchPage(ctx, scope, []store.Filter{idIn([]string{alertID})},store.Page{Offset:0,Limit:1})
+	rows, _, err := r.store.FetchPage(ctx, scope, []store.Filter{idIn([]string{alertID})}, store.Page{Offset: 0, Limit: 1})
 	if err != nil {
 		return nil, err
 	}

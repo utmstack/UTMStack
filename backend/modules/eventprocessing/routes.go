@@ -51,6 +51,9 @@ func RegisterRoutes(api *gin.RouterGroup, m *Module, userAuth gin.HandlerFunc, p
 	st.GET("", read, sh.Totals)
 	st.GET("/timeline", read, sh.Timeline)
 
+	// How long logs wait in the ingestion queue and how many it discarded.
+	g.GET("/ingest-health", read, m.GetIngestHealthHandler().Get)
+
 	ph := m.GetPlaygroundHandler()
 	pg := g.Group("/playground")
 	pg.POST("/test-pipeline", write, ph.TestPipeline)

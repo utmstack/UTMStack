@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation, useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { createIntegrationsService } from '@/features/integrations/service/integrations.service'
 import type {
   IntegrationResponse,
+  IntegrationType,
   CreateIntegrationRequest,
   UpdateIntegrationRequest,
   DataTypeOption,
@@ -11,18 +12,21 @@ import type {
 
 const INTEGRATIONS_QUERY_KEYS = {
   all: ['integrations'] as const,
-  list: () => [...INTEGRATIONS_QUERY_KEYS.all, 'list'] as const,
-  one: (id: string) => [...INTEGRATIONS_QUERY_KEYS.list(), id] as const,
+  list: (nameContains?: string, type?: IntegrationType) => [...INTEGRATIONS_QUERY_KEYS.all, 'list', nameContains ?? '', type ?? ''] as const,
+  one: (id: string) => [...INTEGRATIONS_QUERY_KEYS.all, 'list', id] as const,
   dataTypes: () => [...INTEGRATIONS_QUERY_KEYS.all, 'data-types'] as const,
+  typeCounts: () => [...INTEGRATIONS_QUERY_KEYS.all, 'type-counts'] as const,
   configGroups: (integration: string) =>
     [...INTEGRATIONS_QUERY_KEYS.all, 'config', integration] as const,
 }
 
+const INTEGRATIONS_PAGE_SIZE = 50
+
 export interface UseIntegrationsResult {
-  // Queries
-  integrations: ReturnType<typeof useQuery<IntegrationResponse[]>>
+  integrations: (nameContains?: string, type?: IntegrationType) => ReturnType<typeof useInfiniteQuery<{ items: IntegrationResponse[]; total: number; page: number }>>
   integration: (id: string) => ReturnType<typeof useQuery<IntegrationResponse>>
   dataTypes: ReturnType<typeof useQuery<DataTypeOption[]>>
+  typeCounts: ReturnType<typeof useQuery<{ basic: number; advanced: number }>>
   configGroups: (integration: string) => ReturnType<typeof useQuery<ConfigGroupResponse[]>>
 
   // Mutations
@@ -40,18 +44,27 @@ export interface UseIntegrationsResult {
     typeof useMutation<void, Error, { integration: string; name: string }>
   >
 
-  // Loading state
+  // Loading state (initial data gate for the page overlay)
   isLoading: boolean
 }
 
 export function useIntegrations(baseUrl?: string): UseIntegrationsResult {
   const queryClient = useQueryClient()
   const service = createIntegrationsService(baseUrl)
-
-  const integrations = useQuery({
-    queryKey: INTEGRATIONS_QUERY_KEYS.list(),
-    queryFn: () => service.listIntegrations(),
-  })
+  const integrations = (nameContains?: string, type?: IntegrationType) =>
+    useInfiniteQuery({
+      queryKey: INTEGRATIONS_QUERY_KEYS.list(nameContains, type),
+      initialPageParam: 0,
+      queryFn: ({ pageParam }) => service.listIntegrations({ page: pageParam, size: INTEGRATIONS_PAGE_SIZE, nameContains, type }),
+      // total rides in the response body ({data, total}, log-analyzer pattern),
+      // so paging works even when the proxy strips the X-Total-Count header.
+      // A short page also terminates, as a safety net.
+      getNextPageParam: (last) =>
+        last.items.length === 0 || last.items.length < INTEGRATIONS_PAGE_SIZE ||
+        last.total <= 0
+          ? undefined
+          : last.page + 1,
+    })
 
   const integration = (id: string) =>
     useQuery({
@@ -65,6 +78,13 @@ export function useIntegrations(baseUrl?: string): UseIntegrationsResult {
     queryFn: () => service.getDataTypes(),
   })
 
+  // The basic/advanced counts for the level selector, straight from the
+  // backend — no client-side recompute of the loaded pages.
+  const typeCounts = useQuery({
+    queryKey: INTEGRATIONS_QUERY_KEYS.typeCounts(),
+    queryFn: () => service.getTypeCounts(),
+  })
+
   const configGroups = (name: string) =>
     useQuery({
       queryKey: INTEGRATIONS_QUERY_KEYS.configGroups(name),
@@ -76,6 +96,7 @@ export function useIntegrations(baseUrl?: string): UseIntegrationsResult {
     mutationFn: (data: CreateIntegrationRequest) => service.createIntegration(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: INTEGRATIONS_QUERY_KEYS.list() })
+      queryClient.invalidateQueries({ queryKey: INTEGRATIONS_QUERY_KEYS.typeCounts() })
     },
   })
 
@@ -92,6 +113,7 @@ export function useIntegrations(baseUrl?: string): UseIntegrationsResult {
     mutationFn: (id: string) => service.deleteIntegration(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: INTEGRATIONS_QUERY_KEYS.list() })
+      queryClient.invalidateQueries({ queryKey: INTEGRATIONS_QUERY_KEYS.typeCounts() })
     },
   })
 
@@ -117,15 +139,12 @@ export function useIntegrations(baseUrl?: string): UseIntegrationsResult {
 
   const isLoading = useMemo(
     () =>
-      integrations.isLoading ||
       dataTypes.isLoading ||
-      createIntegration.isPending ||
-      updateIntegration.isPending ||
+      createIntegration.isPending ||      updateIntegration.isPending ||
       deleteIntegration.isPending ||
       saveConfigGroup.isPending ||
       deleteConfigGroup.isPending,
     [
-      integrations.isLoading,
       dataTypes.isLoading,
       createIntegration.isPending,
       updateIntegration.isPending,
@@ -139,6 +158,7 @@ export function useIntegrations(baseUrl?: string): UseIntegrationsResult {
     integrations,
     integration,
     dataTypes,
+    typeCounts,
     configGroups,
 
     createIntegration,

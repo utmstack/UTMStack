@@ -62,14 +62,14 @@
       "status": "implemented",
       "module": "alerts",
       "title": "Update alert status",
-      "description": "Change the status of one or more alerts (open / in-review / closed). Records the change in alert history and optionally tags closed alerts as false-positive.",
+      "description": "Change the status of one or more alerts (Automatic review / Open / In review / Completed / Merged). Records the change in alert history and optionally tags closed alerts as false-positive.",
       "permission": "alerts.write",
       "annotations": {"readOnlyHint": false, "idempotentHint": true, "destructiveHint": false, "openWorldHint": true},
       "input": {
         "type": "object",
         "properties": {
           "alert_ids": {"type": "array", "items": {"type": "string"}, "description": "Alert id values of the alerts to update"},
-          "status": {"type": "integer", "description": "0=open, 1=in-review, 2=closed"},
+          "status": {"type": "string", "description": "Target status, one of: Automatic review, Open, In review, Completed, Merged"},
           "status_observation": {"type": "string", "description": "Optional analyst note"},
           "add_false_positive_tag": {"type": "boolean"}
         },

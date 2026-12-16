@@ -51,6 +51,16 @@
         <count>4</count>
     </logger>
 
+    <!--
+      The server stops accepting work at this share of the container's memory,
+      not at the container's limit. Not everything ClickHouse holds is counted
+      against its own limit (the allocator's arenas, merge write buffers), so
+      with the default 0.9 the process can sit above its own maximum and
+      refuse every query, as an instance did at 5.75 GiB of 5.69 GiB. The
+      headroom is what lets a query fail alone instead.
+    -->
+    <max_server_memory_usage_to_ram_ratio>0.75</max_server_memory_usage_to_ram_ratio>
+
     <metric_log remove="1"/>
     <trace_log remove="1"/>
     <text_log remove="1"/>

@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next'
 import type {
   DeployKind,
   Integration,
+  Status,
   TechnologyChannel,
   TechnologyEntry,
 } from '@/features/integrations/types'
@@ -81,8 +82,9 @@ export function monogramLogo(name: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
 }
 
-/** A technology card, shaped like a catalog integration so the grid treats it the same. */
-export function technologyToIntegration(tech: TechnologyEntry, t: TFunction): Integration {
+/** A technology card, shaped like a catalog integration so the grid treats it the same.
+ *  `id` is the backend catalog row id, `status` the live configured state. */
+export function technologyToIntegration(tech: TechnologyEntry, t: TFunction, id: string, status: Status = 'available'): Integration {
   const meta = CHANNEL_META[tech.channel]
   const fallback = vendorLogo(tech.vendor) ?? CHANNEL_LOGO[tech.channel]
   const logo = tech.logo ? `/integrations/technologies/${tech.logo}` : fallback?.logo ?? monogramLogo(tech.name)
@@ -91,12 +93,12 @@ export function technologyToIntegration(tech: TechnologyEntry, t: TFunction): In
     : fallback?.logoDark
 
   return {
-    id: `technology:${tech.id}`,
+    id,
     name: tech.name,
     dataType: meta.dataType,
     ingestType: meta.ingestType,
     kind: meta.kind,
-    status: 'available',
+    status,
     description: t(`integrations.technology.description.${tech.channel}`, {
       name: tech.name,
       format: t(`integrations.technology.format.${tech.format}`),
@@ -105,7 +107,6 @@ export function technologyToIntegration(tech: TechnologyEntry, t: TFunction): In
     logo,
     logoDark,
     systemOwner: true,
-    guideOnly: true,
     technology: tech,
     logFilterField: meta.logFilterField,
     aliases: [tech.vendor],

@@ -1,0 +1,10 @@
+[
+  { "name": "clickhouse",        "source": "docker.io/clickhouse/clickhouse-server",    "tag": "25.8" },
+  { "name": "nats",              "source": "docker.io/library/nats",                    "tag": "2.10-alpine" },
+  { "name": "valkey",            "source": "docker.io/valkey/valkey",                   "tag": "9-alpine" },
+  { "name": "base-buildkit",     "source": "docker.io/moby/buildkit",                   "tag": "buildx-stable-1" },
+  { "name": "base-ubuntu",       "source": "docker.io/library/ubuntu",                  "tag": "24.04" },
+  { "name": "base-python",       "source": "docker.io/library/python",                  "tag": "3.12-slim" },
+  { "name": "base-nginx",        "source": "docker.io/library/nginx",                   "tag": "1.31.8-alpine" },
+  { "name": "base-opensearch",   "source": "docker.io/opensearchproject/opensearch",    "tag": "latest" }
+]

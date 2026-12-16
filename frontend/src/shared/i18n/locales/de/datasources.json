@@ -70,6 +70,10 @@
         "hoursAgo": "vor {{count}}h",
         "daysAgo": "vor {{count}}T"
     },
+    "queue": {
+        "discarded": "Die Ingest-Warteschlange war voll und hat in den letzten 24 Std. {{count}} Logs verworfen. Diese Instanz erhält mehr, als sie verarbeiten kann: Prüfen Sie, welche Datenquellen zu viel senden.",
+        "delayed": "Logs warten {{age}} auf die Verarbeitung. Diese Instanz erhält mehr, als sie verarbeiten kann."
+    },
     "drawer": {
         "loading": "Lädt…",
         "loadFailed": "Datenquelle konnte nicht geladen werden.",
@@ -93,7 +97,8 @@
         "viewLogs": "Logs anzeigen",
         "trend": "Aufnahmetrend",
         "noTrend": "In diesem Zeitfenster keine Ereignisse empfangen",
-        "logGap": "Letztes Ereignis {{since}} — mögliche Log-Lücke"
+        "logGap": "Letztes Ereignis {{since}} — mögliche Log-Lücke",
+        "highVolume": "Diese Datenquelle sendet mehr Logs als üblich ({{count}} in den letzten 24 Std.). Bitte prüfen Sie, ob sich das Gerät nicht im Info- oder Verbose-Modus befindet."
     },
     "toast": {
         "labelsUpdated": "Labels aktualisiert",

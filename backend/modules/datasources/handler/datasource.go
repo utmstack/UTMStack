@@ -48,6 +48,7 @@ func (h *DatasourceHandler) List(c *gin.Context) {
 		writeError(c, "list datasources", err)
 		return
 	}
+	h.annotateVolume(c.Request.Context(), res.Items)
 	c.JSON(http.StatusOK, res)
 }
 

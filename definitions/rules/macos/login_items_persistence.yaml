@@ -30,5 +30,4 @@ where: |
    contains("log.message", "enabled") || contains("log.message", "modified") ||
    contains("log.message", "SMLoginItemSetEnabled"))
 groupBy:
-  - lastEvent.log.message
   - adversary.host

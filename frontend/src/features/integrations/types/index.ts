@@ -1,4 +1,5 @@
 export type IngestType = 'agent' | 'collector' | 'forwarder' | 'plugin'
+export type IntegrationType = 'basic' | 'advanced'
 
 export interface CreateIntegrationRequest {
   name: string;
@@ -18,10 +19,11 @@ export interface IntegrationResponse {
   name: string;
   dataType?: string;
   ingestType?: IngestType;
+  type?: IntegrationType;
   description?: string;
   icon?: string;
   systemOwner: boolean;
-  /** Whether this tenant has any configuration group for it (pullers only). */
+  technology?: TechnologyEntry | null;
   configured: boolean;
 }
 
@@ -125,6 +127,7 @@ export interface Integration {
   moduleName?: string;
   dataType?: string;
   ingestType?: string;
+  type?: IntegrationType;
   kind: DeployKind;
   status: Status;
   description: string;
@@ -138,7 +141,7 @@ export interface Integration {
   guideChannel?: IntegrationGuideChannel;
   /** Forwarder configuration data type when it differs from the integration's log data type. */
   forwarderDataType?: string;
-  /** This entry is a presentation/demo fallback and has no catalog row of its own. */
+  /** This card rides a shared standard channel and is Basic by construction. */
   guideOnly?: boolean;
   /** Technology-specific filters passed to Log Explorer. */
   logFilters?: IntegrationLogFilter[];

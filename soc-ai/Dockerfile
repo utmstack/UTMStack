@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM ghcr.io/utmstack/utmstack/base-python:3.12-slim
 
 WORKDIR /app
 

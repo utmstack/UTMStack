@@ -70,6 +70,10 @@
         "hoursAgo": "il y a {{count}}h",
         "daysAgo": "il y a {{count}}j"
     },
+    "queue": {
+        "discarded": "La file d'ingestion était pleine et a rejeté {{count}} journaux ces dernières 24 h. Cette instance reçoit plus qu'elle ne peut traiter : vérifiez quelles sources de données envoient trop.",
+        "delayed": "Les journaux attendent {{age}} avant d'être traités. Cette instance reçoit plus qu'elle ne peut traiter."
+    },
     "drawer": {
         "loading": "Chargement…",
         "loadFailed": "Impossible de charger la source de données.",
@@ -93,7 +97,8 @@
         "viewLogs": "Voir les journaux",
         "trend": "Tendance d'ingestion",
         "noTrend": "Aucun événement reçu sur cette période",
-        "logGap": "Dernier événement {{since}} — interruption possible des journaux"
+        "logGap": "Dernier événement {{since}} — interruption possible des journaux",
+        "highVolume": "Cette source de données envoie plus de journaux que la normale ({{count}} ces dernières 24 h). Vérifiez que l'appareil n'est pas en mode info ou verbose."
     },
     "toast": {
         "labelsUpdated": "Labels mis à jour",

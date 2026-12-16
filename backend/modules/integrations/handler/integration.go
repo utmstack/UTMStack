@@ -51,6 +51,12 @@ func (h *IntegrationHandler) List(c *gin.Context) {
 	if v := c.Query("nameContains"); v != "" {
 		filter.NameContains = &v
 	}
+
+	if v := c.Query("type"); v != "" {
+		filter.Type = &v
+	}
+
+
 	if v := c.Query("page"); v != "" {
 		if p, err := strconv.Atoi(v); err == nil {
 			filter.Page = p
@@ -67,8 +73,7 @@ func (h *IntegrationHandler) List(c *gin.Context) {
 		writeIntegrationError(c, "integration.list", err)
 		return
 	}
-	c.Header("X-Total-Count", strconv.FormatInt(total, 10))
-	c.JSON(http.StatusOK, items)
+	c.JSON(http.StatusOK, gin.H{"data": items, "total": total})
 }
 
 // @Summary     Get an integration by ID
@@ -110,6 +115,22 @@ func (h *IntegrationHandler) DataTypes(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, resp)
+}
+
+// @Summary     Count integrations by type
+// @Tags        Integrations
+// @Security    BearerAuth
+// @Produce     json
+// @Success     200 {object} map[string]int64
+// @Failure     500 {object} map[string]string
+// @Router      /integrations/type-counts [get]
+func (h *IntegrationHandler) TypeCounts(c *gin.Context) {
+	basic, advanced, err := h.usecase.TypeCounts(c.Request.Context())
+	if err != nil {
+		writeIntegrationError(c, "integration.typeCounts", err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"basic": basic, "advanced": advanced})
 }
 
 // @Summary     Create a custom integration

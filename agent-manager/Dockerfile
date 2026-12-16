@@ -1,4 +1,4 @@
-FROM ubuntu:24.04
+FROM ghcr.io/utmstack/utmstack/base-ubuntu:24.04
 
 
 # Install jq

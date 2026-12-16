@@ -34,6 +34,7 @@ type licenseInner struct {
 	MSSP             bool      `json:"mssp"`
 	Type             string    `json:"type"`
 	IngestGBPerMonth int64     `json:"ingest_gb_per_month"`
+	Datasources      int64     `json:"datasources"`
 	ExpiresAt        time.Time `json:"expires_at"`
 	CreatedAt        time.Time `json:"created_at"`
 }
@@ -85,7 +86,16 @@ func parseDevLicense(spec string) (domain.License, bool) {
 	}
 	lic := domain.License{Type: "dev", ExpiresAt: time.Now().Add(24 * time.Hour)}
 	for _, part := range strings.Split(spec, ",") {
-		switch strings.TrimSpace(part) {
+		part = strings.TrimSpace(part)
+		if key, value, ok := strings.Cut(part, "="); ok && strings.TrimSpace(key) == "datasources" {
+			n, err := strconv.Atoi(strings.TrimSpace(value))
+			if err != nil || n < 0 {
+				return domain.License{}, false
+			}
+			lic.Datasources = int64(n)
+			continue
+		}
+		switch part {
 		case "enterprise":
 			lic.Edition = domain.EditionEnterprise
 		case "mssp":
@@ -177,6 +187,10 @@ func (s *LicenseService) validateAndParse(envelope []byte) (domain.License, erro
 		return domain.License{}, fmt.Errorf("cannot parse license payload: %w", err)
 	}
 
+	if inner.Datasources < 0 {
+		return domain.License{}, fmt.Errorf("license carries a negative datasources limit")
+	}
+
 	if time.Now().After(inner.ExpiresAt) {
 		return domain.License{}, fmt.Errorf("license expired at %s", inner.ExpiresAt.Format(time.RFC3339))
 	}
@@ -185,6 +199,7 @@ func (s *LicenseService) validateAndParse(envelope []byte) (domain.License, erro
 		Edition:          domain.EditionEnterprise,
 		MSSP:             inner.MSSP,
 		IngestGBPerMonth: inner.IngestGBPerMonth,
+		Datasources:      inner.Datasources,
 		Type:             inner.Type,
 		ExpiresAt:        inner.ExpiresAt,
 	}, nil

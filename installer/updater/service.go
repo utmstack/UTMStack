@@ -81,6 +81,8 @@ func (p *program) run() {
 		}
 	}
 
+	go StartAutoTune()
+
 	client := GetUpdaterClient()
 	go client.UpdateProcess()
 	client.LicenseProcess()
