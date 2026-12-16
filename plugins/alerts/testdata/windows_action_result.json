@@ -406,5 +406,41 @@
     "result": "",
     "dataSource": "synthetic-windows",
     "absent": []
+  },
+  {
+    "name": "audit-cleared-rdpclient-1102-negative",
+    "raw": "{\"timestamp\":\"2026-09-23T00:00:00Z\",\"provider_name\":\"Microsoft-Windows-TerminalServices-ClientActiveXCore\",\"provider_guid\":\"{28aa95bb-d444-4719-a36f-40462168127e}\",\"recordId\":1234,\"channel\":\"Microsoft-Windows-TerminalServices-RDPClient/Operational\",\"computer\":\"rd02.example.test\",\"eventCode\":1102,\"user_id\":\"S-1-5-21-1111111111-2222222222-3333333333-1175\",\"data\":{}}",
+    "result": "",
+    "dataSource": "synthetic-windows",
+    "rule": "windows/audit_log_was_cleared.yml",
+    "match": false,
+    "absent": ["action", "event.eventName"]
+  },
+  {
+    "name": "event-log-cleared-system-104-positive",
+    "raw": "{\"timestamp\":\"2026-09-23T00:00:00Z\",\"provider_name\":\"Microsoft-Windows-Eventlog\",\"provider_guid\":\"{fc65ddd8-d6ef-4962-83d5-6e5cfe9ce148}\",\"recordId\":1234,\"channel\":\"System\",\"computer\":\"host.example.test\",\"eventCode\":104,\"data\":{\"Channel\":\"Application\"}}",
+    "result": "",
+    "dataSource": "synthetic-windows",
+    "rule": "windows/audit_or_event_log_tampering.yml",
+    "match": true,
+    "absent": []
+  },
+  {
+    "name": "event-log-cleared-non-system-104-negative",
+    "raw": "{\"timestamp\":\"2026-09-23T00:00:00Z\",\"provider_name\":\"Microsoft-Windows-TaskScheduler\",\"recordId\":1234,\"channel\":\"Microsoft-Windows-TaskScheduler/Operational\",\"computer\":\"host.example.test\",\"eventCode\":104,\"data\":{}}",
+    "result": "",
+    "dataSource": "synthetic-windows",
+    "rule": "windows/audit_or_event_log_tampering.yml",
+    "match": false,
+    "absent": []
+  },
+  {
+    "name": "event-log-cleared-system-other-provider-104-negative",
+    "raw": "{\"timestamp\":\"2026-09-23T00:00:00Z\",\"provider_name\":\"Service Control Manager\",\"recordId\":1234,\"channel\":\"System\",\"computer\":\"host.example.test\",\"eventCode\":104,\"data\":{}}",
+    "result": "",
+    "dataSource": "synthetic-windows",
+    "rule": "windows/audit_or_event_log_tampering.yml",
+    "match": false,
+    "absent": []
   }
 ]
