@@ -67,6 +67,7 @@ func (r *pgIntegrationRepository) List(ctx context.Context, filter connectors.In
 	var items []domain.Integration
 	err := q.
 		Limit(filter.Limit()).
+		Order("created_at").
 		Offset(filter.Offset()).
 		Find(&items).Error
 	if err != nil {
