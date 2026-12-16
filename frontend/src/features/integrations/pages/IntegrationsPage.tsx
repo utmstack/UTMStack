@@ -375,6 +375,7 @@ export function IntegrationsPage() {
             onReach={loadMore}
             hasMore={!!listQuery.hasNextPage}
             loading={listQuery.isFetchingNextPage}
+            rootMargin="600px"
           />
         )}
       </div>
