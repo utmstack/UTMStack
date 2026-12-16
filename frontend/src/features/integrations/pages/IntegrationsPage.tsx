@@ -111,21 +111,6 @@ function mapModuleToIntegration(module: IntegrationResponse, t: TFunction): Inte
 }
 
 
-// Pinned order for the three OS agents so they always lead the grid.
-const AGENT_ORDER = ['WINDOWS_AGENT', 'LINUX_AGENT', 'MACOS']
-
-// Grid sort key (lower comes first): OS agents in their pinned order, then the
-// Advanced system integrations, the Basic ones, the technology cards, and the
-// custom integrations last (just before the "+ Create" card).
-function sortRank(i: Integration): number {
-  const agentIdx = AGENT_ORDER.indexOf((i.moduleName ?? '').toUpperCase())
-  if (agentIdx !== -1) return agentIdx
-  const base = AGENT_ORDER.length
-  if (i.technology) return base + 2
-  if (!i.systemOwner) return base + 3
-  return i.type === 'advanced' ? base : base + 1
-}
-
 // Delete affordance overlaid on custom integration cards. Sibling of the card
 // button (not nested) to keep valid markup; stops propagation so it never opens
 // the drawer.
@@ -259,9 +244,6 @@ export function IntegrationsPage() {
 
   const filtered = useMemo(() => {
     return displayList
-      .filter((i) => (categoryFilter ? i.category === categoryFilter : true))
-      .filter((i) => (customOnly ? !i.systemOwner : true))
-      .sort((a, b) => sortRank(a) - sortRank(b) || (a.technology && b.technology ? a.name.localeCompare(b.name) : 0))
   }, [categoryFilter, customOnly, displayList])
 
   // The drawer reads the live mapped integration (by id) so its status reflects
@@ -375,6 +357,7 @@ export function IntegrationsPage() {
             onReach={loadMore}
             hasMore={!!listQuery.hasNextPage}
             loading={listQuery.isFetchingNextPage}
+            rootMargin="1000px"
           />
         )}
       </div>

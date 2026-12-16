@@ -1,6 +1,8 @@
 package domain
 
 import (
+	"time"
+
 	"github.com/google/uuid"
 
 	"gorm.io/datatypes"
@@ -42,7 +44,7 @@ type Integration struct {
 	Type        string         `gorm:"column:type;size:16;not null;default:'basic'"`
 	SystemOwner bool           `gorm:"column:system_owner;not null;default:false"`
 	Technology  datatypes.JSON `gorm:"column:technology;type:jsonb" json:"technology,omitempty"`
-	Order       uint           `gorm:"autoIncrement;not null"`
+	CreatedAt   time.Time      `gorm:"column:created_at;not null;default:now()" json:"createdAt"`
 }
 
 func (Integration) TableName() string { return "integrations" }
