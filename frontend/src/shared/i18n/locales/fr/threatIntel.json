@@ -18,7 +18,7 @@
     },
     "notConfigured": {
         "title": "Threat Intelligence n'est pas configuré",
-        "body": "Contactez votre administrateur pour connecter une instance Cyber Mantra / ThreatWinds à cet environnement."
+        "body": "Contactez votre administrateur pour connecter une instance ThreatWinds à cet environnement."
     },
     "lookup": {
         "title": "Rechercher n'importe quel indicateur",
