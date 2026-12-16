@@ -37,6 +37,7 @@ type Module struct {
 	ingestionStatsHandler *handler.IngestionStatsHandler
 	playgroundHandler     *handler.PlaygroundHandler
 	playgroundUsecase     connectors.PlaygroundUsecase
+	ingestHealthHandler   *handler.IngestHealthHandler
 }
 
 func NewModule(db *gorm.DB, events *eventstore.Store, auditLogger audit_connectors.Logger, playgroundBaseURL, internalKey string) *Module {
@@ -94,6 +95,7 @@ func NewModule(db *gorm.DB, events *eventstore.Store, auditLogger audit_connecto
 		ingestionStatsHandler: handler.NewIngestionStatsHandler(ingestionStatsUC),
 		playgroundHandler:      playgroundH,
 		playgroundUsecase:      playgroundUC,
+		ingestHealthHandler:    handler.NewIngestHealthHandler(infrastructure.NewIngestHealthReader(env.String("NATS_URL", "", false))),
 	}
 }
 
@@ -134,6 +136,8 @@ func (m *Module) GetPipelineUsecase() connectors.PipelineUsecase { return m.pipe
 func (m *Module) GetIngestionStatsUsecase() connectors.IngestionStatsUsecase {
 	return m.ingestionStatsUsecase
 }
+
+func (m *Module) GetIngestHealthHandler() *handler.IngestHealthHandler { return m.ingestHealthHandler }
 
 func (m *Module) GetPlaygroundHandler() *handler.PlaygroundHandler {
 	return m.playgroundHandler

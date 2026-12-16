@@ -70,6 +70,10 @@
         "hoursAgo": "há {{count}}h",
         "daysAgo": "há {{count}}d"
     },
+    "queue": {
+        "discarded": "A fila de ingestão ficou cheia e descartou {{count}} logs nas últimas 24 h. Esta instância recebe mais do que consegue processar: verifique quais fontes de dados enviam demais.",
+        "delayed": "Os logs aguardam {{age}} para serem processados. Esta instância recebe mais do que consegue processar."
+    },
     "drawer": {
         "loading": "Carregando…",
         "loadFailed": "Não foi possível carregar a fonte de dados.",
@@ -93,7 +97,8 @@
         "viewLogs": "Ver logs",
         "trend": "Tendência de ingestão",
         "noTrend": "Nenhum evento recebido nesta janela",
-        "logGap": "Último evento {{since}} — possível interrupção de logs"
+        "logGap": "Último evento {{since}} — possível interrupção de logs",
+        "highVolume": "Esta fonte de dados está enviando mais logs do que o normal ({{count}} nas últimas 24 h). Verifique se o dispositivo não está em modo info ou verbose."
     },
     "toast": {
         "labelsUpdated": "Labels atualizados",

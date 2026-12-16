@@ -57,3 +57,26 @@ func CheckDistro() (string, error) {
 
 	return distro, nil
 }
+
+const (
+	minIngestQueueBytes = 1 << 30
+	maxIngestQueueBytes = 500 << 30
+)
+
+// IngestQueueMaxBytes is how much disk the log queue in NATS may use: a quarter of what is free where it
+// lives, so a flood of logs costs the oldest queued logs and never the disk the rest of the stack needs.
+func IngestQueueMaxBytes(path string) uint64 {
+	d := sigar.FileSystemUsage{}
+	if err := d.Get(path); err != nil {
+		return minIngestQueueBytes
+	}
+
+	n := d.Avail * 1024 / 4
+	if n < minIngestQueueBytes {
+		return minIngestQueueBytes
+	}
+	if n > maxIngestQueueBytes {
+		return maxIngestQueueBytes
+	}
+	return n
+}

@@ -137,3 +137,39 @@ func (r *chStatsReader) TenantUsageByDay(ctx context.Context, day time.Time) ([]
 	}
 	return out, nil
 }
+
+func (r *chStatsReader) VolumeSince(ctx context.Context, since time.Time) ([]connectors.SourceVolume, error) {
+	q := fmt.Sprintf(`
+		SELECT tenantId, dataSource, dataType, sum(count) AS events
+		FROM %s
+		WHERE type = '%s'
+		  AND `+"`@timestamp`"+` >= '%s'
+		GROUP BY tenantId, dataSource, dataType`,
+		r.store.TableName(eventstore.DatasetStats),
+		enqueueSuccessType,
+		since.UTC().Format("2006-01-02 15:04:05"))
+
+	rows, err := r.store.Query(ctx, q)
+	if err != nil {
+		return nil, fmt.Errorf("datasources: reading source volume: %w", err)
+	}
+
+	out := make([]connectors.SourceVolume, 0, len(rows))
+	for _, row := range rows {
+		var v struct {
+			Tenant string  `json:"tenantId"`
+			Source string  `json:"dataSource"`
+			Type   string  `json:"dataType"`
+			Events *uint64 `json:"events"`
+		}
+		if err := json.Unmarshal(row, &v); err != nil {
+			return nil, err
+		}
+		id, err := uuid.Parse(v.Tenant)
+		if err != nil || v.Events == nil {
+			continue
+		}
+		out = append(out, connectors.SourceVolume{TenantID: id, DataSource: v.Source, DataType: v.Type, Events: int64(*v.Events)})
+	}
+	return out, nil
+}

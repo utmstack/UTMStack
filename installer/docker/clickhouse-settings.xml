@@ -25,12 +25,20 @@
   many parts hold unmerged versions of the same alert. That number is bounded by
   how fast background merges keep up, so merge lag on utmstack.alerts is the
   thing to watch when alert queries slow down — not the query itself.
+
+  A query is capped at a share of the container's memory (the installer fills
+  in the numbers from what the container is given), and a GROUP BY or ORDER BY
+  that would pass half of that spills to disk instead. One heavy query then
+  fails by itself with a memory error; without the cap it keeps growing until
+  the whole server is over its limit, and from there every query is refused,
+  even SELECT count().
 -->
 <clickhouse>
     <profiles>
         <default>
             <date_time_input_format>best_effort</date_time_input_format>
             <final>1</final>
+            <!--LIMITS-->
         </default>
     </profiles>
 </clickhouse>

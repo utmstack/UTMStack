@@ -2,11 +2,21 @@ package docker
 
 import (
 	"fmt"
+	"strconv"
 
 	"github.com/utmstack/UTMStack/installer/config"
 	"github.com/utmstack/UTMStack/installer/system"
 	"github.com/utmstack/UTMStack/installer/utils"
 	"gopkg.in/yaml.v3"
+)
+
+// The third-party images come from our registry, copied by .github/workflows/mirror-third-party-images.yml
+// from the list in .github/mirrored-images.json: a Docker Hub outage cannot stop an instance from
+// starting, and an upstream tag cannot change under it. Change a version in both places.
+const (
+	clickHouseImage = "ghcr.io/utmstack/utmstack/clickhouse:25.8"
+	natsImage       = "ghcr.io/utmstack/utmstack/nats:2.10-alpine"
+	valkeyImage     = "ghcr.io/utmstack/utmstack/valkey:9-alpine"
 )
 
 type Logging struct {
@@ -95,7 +105,7 @@ func (c *Compose) Populate(conf *config.Config, stack *StackConfig) error {
 	if err := writeClickHouseSchema(stack.ClickHouseSchema); err != nil {
 		return err
 	}
-	if err := writeClickHouseSettings(stack.ClickHouseConf); err != nil {
+	if err := writeClickHouseSettings(stack.ClickHouseConf, stack.ServiceResources["clickhouse"].AssignedMemory); err != nil {
 		return err
 	}
 	if err := writeClickHouseServer(stack.ClickHouseConfigD); err != nil {
@@ -339,6 +349,7 @@ func (c *Compose) Populate(conf *config.Config, stack *StackConfig) error {
 			"GIN_MODE=release",
 			"MODE=worker",
 			"NATS_URL=nats://nats:4222",
+			"INGEST_STREAM_MAX_BYTES=" + strconv.FormatUint(system.IngestQueueMaxBytes(stack.NATSData), 10),
 			"UTM_EVENT_KEY=log",
 		},
 		Logging: &dLogging,
@@ -399,7 +410,7 @@ func (c *Compose) Populate(conf *config.Config, stack *StackConfig) error {
 
 	clickHouseMem := stack.ServiceResources["clickhouse"].AssignedMemory
 	c.Services["clickhouse"] = Service{
-		Image: utils.PointerOf[string]("clickhouse/clickhouse-server:25.8"),
+		Image: utils.PointerOf[string](clickHouseImage),
 		Volumes: []string{
 			stack.ClickHouseData + ":/var/lib/clickhouse",
 			// Runs on every start (CLICKHOUSE_ALWAYS_RUN_INITDB_SCRIPTS=1).
@@ -427,7 +438,7 @@ func (c *Compose) Populate(conf *config.Config, stack *StackConfig) error {
 
 	natsMem := stack.ServiceResources["nats"].AssignedMemory
 	c.Services["nats"] = Service{
-		Image: utils.PointerOf[string]("nats:2.10-alpine"),
+		Image: utils.PointerOf[string](natsImage),
 		Volumes: []string{
 			stack.NATSData + ":/data",
 		},
@@ -447,7 +458,7 @@ func (c *Compose) Populate(conf *config.Config, stack *StackConfig) error {
 
 	valkeyMem := stack.ServiceResources["valkey"].AssignedMemory
 	c.Services["valkey"] = Service{
-		Image: utils.PointerOf[string]("valkey/valkey:9-alpine"),
+		Image: utils.PointerOf[string](valkeyImage),
 		Volumes: []string{
 			stack.ValkeyData + ":/data",
 		},

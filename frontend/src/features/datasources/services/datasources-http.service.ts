@@ -6,6 +6,7 @@ import type {
   IngestionTotals,
   ListResponse,
   DatasourceCount,
+  IngestHealth,
   SourceKind,
 } from '../types/datasource.types'
 
@@ -57,6 +58,8 @@ export const datasourcesHttpService = {
   ) => api.put<void>('/datasources/sensitivity', { id, ...cia }),
 
   count: () => api.get<DatasourceCount>('/datasources/count'),
+
+  ingestHealth: () => api.get<IngestHealth>('/eventprocessing/ingest-health'),
 
   // Live ingestion stats from v11-statistics-* (no DB). Keyed by dataSource name.S
   ingestionTotals: () =>

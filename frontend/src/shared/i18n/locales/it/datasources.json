@@ -70,6 +70,10 @@
         "hoursAgo": "{{count}}h fa",
         "daysAgo": "{{count}}g fa"
     },
+    "queue": {
+        "discarded": "La coda di ingestione era piena e ha scartato {{count}} log nelle ultime 24 h. Questa istanza riceve più di quanto riesca a elaborare: verifica quali origini dati inviano troppo.",
+        "delayed": "I log attendono {{age}} prima di essere elaborati. Questa istanza riceve più di quanto riesca a elaborare."
+    },
     "drawer": {
         "loading": "Caricamento…",
         "loadFailed": "Impossibile caricare l'origine dati.",
@@ -93,7 +97,8 @@
         "viewLogs": "Visualizza log",
         "trend": "Andamento ingestione",
         "noTrend": "Nessun evento ricevuto in questo intervallo",
-        "logGap": "Ultimo evento {{since}} — possibile interruzione dei log"
+        "logGap": "Ultimo evento {{since}} — possibile interruzione dei log",
+        "highVolume": "Questa origine dati sta inviando più log del normale ({{count}} nelle ultime 24 h). Verifica che il dispositivo non sia in modalità info o verbose."
     },
     "toast": {
         "labelsUpdated": "Labels aggiornati",

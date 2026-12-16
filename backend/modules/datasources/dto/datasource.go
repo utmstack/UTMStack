@@ -23,6 +23,15 @@ type DatasourceDTO struct {
 	DiscoveredAt         *time.Time        `json:"discoveredAt,omitempty"`
 	ModifiedAt           *time.Time        `json:"modifiedAt,omitempty"`
 	LastPingAt           *time.Time        `json:"lastPingAt,omitempty"`
+
+	// EventsLast24h is what this source ingested over the last 24 hours, and HighVolume says that it
+	// passed the daily limit: a device sending far more than usual is most often one left in info or
+	// verbose mode, and a flood like that can take the instance down.
+	EventsLast24h int64 `json:"eventsLast24h"`
+	HighVolume    bool  `json:"highVolume"`
+
+	// TenantID only joins a source to its ingestion statistics.
+	TenantID uuid.UUID `json:"-"`
 }
 
 type UpdateLabelsRequest struct {
@@ -74,5 +83,6 @@ func ToDatasourceDTO(e *domain.Datasource) DatasourceDTO {
 		DiscoveredAt:         e.DiscoveredAt,
 		ModifiedAt:           e.ModifiedAt,
 		LastPingAt:           e.LastPingAt,
+		TenantID:             e.TenantID,
 	}
 }

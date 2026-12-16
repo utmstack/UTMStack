@@ -27,7 +27,17 @@ type TenantUsage struct {
 	Bytes      int64
 }
 
+// SourceVolume is how much one data source has ingested over a window.
+type SourceVolume struct {
+	TenantID   uuid.UUID
+	DataSource string
+	DataType   string
+	Events     int64
+}
+
 type StatsReader interface {
+	// VolumeSince sums what each data source ingested from since until now.
+	VolumeSince(ctx context.Context, since time.Time) ([]SourceVolume, error)
 	DistinctSources(ctx context.Context, from, to time.Time) ([]StatSource, error)
 	TenantUsageByDay(ctx context.Context, day time.Time) ([]TenantUsage, error)
 }

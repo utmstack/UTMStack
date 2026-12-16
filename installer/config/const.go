@@ -43,6 +43,9 @@ var (
 	LicenseFilePath        = filepath.Join(GetConfig().UpdatesFolder, "LICENSE")
 	PendingUpdatesPath     = filepath.Join(GetConfig().UpdatesFolder, "pending-updates.json")
 	MemoryAllocationPath   = filepath.Join(GetConfig().UpdatesFolder, "memory-allocation.json")
+	MemoryFloorsPath       = filepath.Join(GetConfig().UpdatesFolder, "memory-floors.json")
+	AutoTuneStatePath      = filepath.Join(GetConfig().UpdatesFolder, "autotune-state.json")
+	AutoTuneOnPath         = filepath.Join(GetConfig().UpdatesFolder, "autotune.on")
 	LastAdminEmailPath     = filepath.Join(GetConfig().UpdatesFolder, "last-admin-email.txt")
 	EventProcessorLogsPath = filepath.Join(GetConfig().DataDir, "events-engine-workdir", "logs")
 	CheckUpdatesEvery      = 5 * time.Minute
