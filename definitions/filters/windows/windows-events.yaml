@@ -586,35 +586,35 @@ pipeline:
           params:
             key: log.eventName
             value: 'The event logging service has shut down'
-          where: equals("log.eventCode", 1100)
+          where: equals("log.eventCode", 1100) && oneOf("log.channel", ["Security", "security"])
 
       - add:
           function: 'string'
           params:
             key: log.eventName
             value: 'Audit events have been dropped by the transport.'
-          where: equals("log.eventCode", 1101)
+          where: equals("log.eventCode", 1101) && oneOf("log.channel", ["Security", "security"])
 
       - add:
           function: 'string'
           params:
             key: log.eventName
             value: 'The audit log was cleared'
-          where: equals("log.eventCode", 1102)
+          where: equals("log.eventCode", 1102) && oneOf("log.channel", ["Security", "security"])
 
       - add:
           function: 'string'
           params:
             key: log.eventName
             value: 'The security Log is now full'
-          where: equals("log.eventCode", 1104)
+          where: equals("log.eventCode", 1104) && oneOf("log.channel", ["Security", "security"])
 
       - add:
           function: 'string'
           params:
             key: log.eventName
             value: 'The event logging service encountered an error'
-          where: equals("log.eventCode", 1108)
+          where: equals("log.eventCode", 1108) && oneOf("log.channel", ["Security", "security"])
 
       - add:
           function: 'string'
