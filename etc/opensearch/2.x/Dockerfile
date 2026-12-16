@@ -12,7 +12,7 @@
 
 
 ########################### Stage 0 ########################
-FROM opensearchproject/opensearch:latest
+FROM ghcr.io/utmstack/utmstack/base-opensearch:latest
 
 # Set the working directory
 WORKDIR /usr/share/opensearch/
