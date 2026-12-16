@@ -138,13 +138,15 @@ export function Stage({
   const top = area.top + Math.max(0, (freeH - groupH) * 0.42)
   const sceneTop = top + titleH + GAP
   const capTop = sceneTop + sceneH + GAP
-  const inset = area.left + (freeW - sceneW) / 2 + sceneW * 0.02
+  // Text wrapping must be independent of the drawing height it determines.
+  const textW = Math.max(0, Math.min(freeW - 16, VIEW.w * MAX_SCALE))
+  const inset = area.left + (freeW - textW) / 2
   const slide = 'left 0.35s ease, right 0.35s ease, top 0.35s ease, width 0.35s ease, height 0.35s ease'
 
   return (
     <div ref={stageRef} className="lo-stage absolute inset-0">
       {/* The alert on stage */}
-      <div ref={titleRef} className="pointer-events-none absolute" style={{ left: inset, width: Math.max(0, sceneW * 0.96), top, transition: slide }}>
+      <div ref={titleRef} className="pointer-events-none absolute" style={{ left: inset, width: textW, top, transition: slide }}>
         <div className="lo-caption">
           <div className="flex items-center gap-2.5">
             {alert.severity && <span className={cn('shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ring-inset', sevPill(alert.severity))}>{alert.severity}</span>}
@@ -170,7 +172,7 @@ export function Stage({
       </svg>
 
       {/* The story */}
-      <div ref={capRef} className="absolute" style={{ left: inset, width: Math.max(0, sceneW * 0.96), top: capTop, transition: slide }}>
+      <div ref={capRef} className="absolute" style={{ left: inset, width: textW, top: capTop, transition: slide }}>
         <div className="flex items-center gap-3">
           {/* One bar per step of the story; the current one fills as it plays. */}
           <div className="flex shrink-0 gap-1">
