@@ -499,7 +499,7 @@ export function DetectionScene(props: SceneProps) {
   )
 }
 
-function signInLocation(event: AlertEventItem) {
+export function signInLocation(event: AlertEventItem) {
   const geo = event.origin?.geolocation
   function valid(lat: unknown, lon: unknown) {
     return (
@@ -565,35 +565,63 @@ export function TravelScene(props: SceneProps) {
         },
       ]
     })
-    .sort((a, b) => (Number.isFinite(a.time) ? a.time : -Infinity) - (Number.isFinite(b.time) ? b.time : -Infinity))
+    .sort(
+      (a, b) => (Number.isFinite(a.time) ? a.time : -Infinity) - (Number.isFinite(b.time) ? b.time : -Infinity),
+    )
   const previous = new Map<string, (typeof points)[number]>()
   const shown = points[points.length - 1]
-  return (
-    <Frame props={props}>
+  const map = (
+    <>
       <svg x={mapBounds.x} y={mapBounds.y} width={mapBounds.width} height={mapBounds.height} viewBox="0 0 360 180">
-        <rect width={360} height={180} rx={4} fill={p.surface} stroke={p.line} />
+        {!props.expandedMap && (
+          <>
+            <rect width={360} height={180} rx={4} fill={p.surface} stroke={p.line} />
+            <path
+              d="M0 45h360M0 90h360M0 135h360M90 0v180M180 0v180M270 0v180"
+              stroke={p.line}
+              fill="none"
+              strokeWidth={0.6}
+            />
+          </>
+        )}
         <path
-          d="M0 45h360M0 90h360M0 135h360M90 0v180M180 0v180M270 0v180"
-          stroke={p.line}
-          fill="none"
-          strokeWidth={0.6}
+          d={land}
+          fill={p.textFaint}
+          fillOpacity={0.75}
+          stroke={p.textDim}
+          strokeWidth={0.25}
+          fillRule="evenodd"
         />
-        <path d={land} fill={p.textFaint} fillOpacity={0.75} stroke={p.textDim} strokeWidth={0.25} fillRule="evenodd" />
       </svg>
       {points.map((q, i) => {
         const prev = q.user ? previous.get(q.user) : undefined
         if (q.user && Number.isFinite(q.time)) previous.set(q.user, q)
         const delay = 200 + (1800 * i) / points.length
+        const link = prev && q.time > prev.time ? observationPath(prev, q) : ''
+        const arc =
+          link && props.expandedMap && prev && !link.includes('M', 1)
+            ? `M${prev.x} ${prev.y} Q${(prev.x + q.x) / 2} ${Math.max(mapBounds.y, Math.min(prev.y, q.y) - 54)} ${q.x} ${q.y}`
+            : link
         return (
           <g key={i} opacity={easeOut(prog(t, delay, delay + 500))}>
-            {prev && q.time > prev.time && (
+            {arc && (
               <path
-                d={observationPath(prev, q)}
+                d={arc}
                 data-observation-link=""
                 fill="none"
                 stroke={p.cloud}
                 strokeWidth={2}
-                strokeDasharray="3 4"
+                strokeDasharray={props.expandedMap ? undefined : '3 4'}
+              />
+            )}
+            {arc && props.expandedMap && (
+              <path
+                className="story-trace"
+                d={arc}
+                fill="none"
+                stroke={p.text}
+                strokeWidth={2.4}
+                strokeDasharray="3 139"
               />
             )}
             <g
@@ -615,10 +643,28 @@ export function TravelScene(props: SceneProps) {
               </title>
               <circle cx={q.x} cy={q.y} r={10} fill={p.cloud} fillOpacity={0.24} />
               <circle cx={q.x} cy={q.y} r={4} fill={p.cloud} stroke={p.surface} strokeWidth={1.5} />
+              {props.expandedMap && q.label && (
+                <text
+                  className="story-pin-label"
+                  x={q.x}
+                  y={q.y + (q.y > mapBounds.y + mapBounds.height - 20 ? -12 : 17)}
+                  textAnchor={
+                    q.x < mapBounds.x + 60 ? 'start' : q.x > mapBounds.x + mapBounds.width - 60 ? 'end' : 'middle'
+                  }
+                >
+                  {clip(q.label, 25)}
+                </text>
+              )}
             </g>
           </g>
         )
       })}
+    </>
+  )
+  if (props.expandedMap) return map
+  return (
+    <Frame props={props}>
+      {map}
       <Globe2 x={594} y={166} width={28} height={28} color={p.cloud} />
       <text x={594} y={225} fill={p.text} fontWeight={600} fontSize={18}>
         {clip(shown?.label || (shown ? shown.geo.path : props.tr('liveOps.noCoordinates')), 34)}
