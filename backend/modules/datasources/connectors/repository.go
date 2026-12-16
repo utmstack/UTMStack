@@ -35,11 +35,21 @@ type SourceVolume struct {
 	Events     int64
 }
 
+// SourceUsage is one data source's ingested event count for one UTC day —
+// the same "enqueue_success" counter TenantUsage reads, grouped by data
+// source instead of by tenant. Feeds the instance's datasource quota.
+type SourceUsage struct {
+	TenantID   uuid.UUID
+	DataSource string
+	EventCount int64
+}
+
 type StatsReader interface {
 	// VolumeSince sums what each data source ingested from since until now.
 	VolumeSince(ctx context.Context, since time.Time) ([]SourceVolume, error)
 	DistinctSources(ctx context.Context, from, to time.Time) ([]StatSource, error)
 	TenantUsageByDay(ctx context.Context, day time.Time) ([]TenantUsage, error)
+	DataSourceUsageByDay(ctx context.Context, day time.Time) ([]SourceUsage, error)
 }
 
 type DatasourceRepository interface {

@@ -177,6 +177,17 @@ func (u *alertUsecase) ConvertToIncident(ctx context.Context, userEmail string, 
 		createdAt, createdBy, req.IncidentSource, buildIncidentEntries(createdBy, createdAt, req))
 }
 
+func (u *alertUsecase) UnConvertFromIncident(ctx context.Context, userEmail string, req dto.UnConvertFromIncidentRequest) error {
+	if len(req.AlertIDs) == 0 {
+		return domain.ErrMissingAlertID
+	}
+
+	user := resolveUser(userEmail)
+	createdAt := time.Now().UTC()
+
+	return u.repo.UnConvertFromIncident(ctx, req.AlertIDs, buildUnConvertEntries(user, createdAt, req))
+}
+
 func (u *alertUsecase) CountOpenAlerts(ctx context.Context) (*dto.CountOpenAlertsResponse, error) {
 	count, err := u.repo.CountOpenAlerts(ctx)
 	if err != nil {
@@ -320,6 +331,27 @@ func buildIncidentEntries(createdBy string, createdAt time.Time, req dto.Convert
 			AlertID:  id,
 			User:     createdBy,
 			Action:   domain.ActionMarkAsIncident,
+			NewValue: string(newValJSON),
+			At:       now,
+		})
+	}
+	return entries
+}
+
+func buildUnConvertEntries(user string, createdAt time.Time, req dto.UnConvertFromIncidentRequest) []connectors.HistoryEntry {
+	newVal := map[string]any{
+		"isIncident": false,
+	}
+	newValJSON, _ := json.Marshal(newVal)
+
+	now := time.Now().UTC()
+
+	entries := make([]connectors.HistoryEntry, 0, len(req.AlertIDs))
+	for _, id := range req.AlertIDs {
+		entries = append(entries, connectors.HistoryEntry{
+			AlertID:  id,
+			User:     user,
+			Action:   domain.ActionUnMarkAsIncident,
 			NewValue: string(newValJSON),
 			At:       now,
 		})

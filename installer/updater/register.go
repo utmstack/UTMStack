@@ -37,7 +37,8 @@ type tenantUsageStat struct {
 	Bytes      int64  `json:"bytes"`
 }
 
-// usageDayInput mirrors Customer Manager's domain.UsageDayInput.
+// usageDayInput mirrors Customer Manager's domain.UsageDayInput — one tenant's
+// ingest for one day.
 type usageDayInput struct {
 	Day         string `json:"day"`
 	TenantID    string `json:"tenant_id,omitempty"`
@@ -45,10 +46,16 @@ type usageDayInput struct {
 	EventCount  int64  `json:"event_count"`
 }
 
-// usageReportInput mirrors Customer Manager's domain.UsageReportInput.
 type usageReportInput struct {
-	Version string          `json:"version,omitempty"`
-	Days    []usageDayInput `json:"days,omitempty"`
+	Version                 string          `json:"version,omitempty"`
+	DatasourcesEffective    int64           `json:"datasources_effective,omitempty"`
+	HasDatasourcesEffective bool            `json:"has_datasources_effective,omitempty"`
+	Days                    []usageDayInput `json:"days,omitempty"`
+}
+
+type sourceQuota struct {
+	Day       string `json:"day"`
+	Effective int64  `json:"effective"`
 }
 
 func RegisterInstance() error {
@@ -135,6 +142,22 @@ func StartUsageReporting(instanceConf InstanceConfig) {
 
 		today := time.Now().UTC().Format(usageDayLayout)
 
+		var datasourcesEffective int64
+		hasQuota := false
+		quota, status, err := utils.DoReq[sourceQuota](
+			fmt.Sprintf("https://127.0.0.1/api/v1/billing/source-quota?day=%s", today),
+			nil,
+			http.MethodGet,
+			map[string]string{"X-Internal-Key": config.GetConfig().InternalKey},
+			localTransport,
+		)
+		if err != nil || status != http.StatusOK {
+			config.Logger().ErrorF("error reading local source quota: status: %d, error: %v", status, err)
+		} else {
+			datasourcesEffective = quota.Effective
+			hasQuota = true
+		}
+
 		stats, status, err := utils.DoReq[[]tenantUsageStat](
 			fmt.Sprintf("https://127.0.0.1/api/v1/datasources/usage-report?day=%s", today),
 			nil,
@@ -144,9 +167,6 @@ func StartUsageReporting(instanceConf InstanceConfig) {
 		)
 		if err != nil || status != http.StatusOK {
 			config.Logger().ErrorF("error reading local usage stats: status: %d, error: %v", status, err)
-			continue
-		}
-		if len(stats) == 0 {
 			continue
 		}
 
@@ -166,7 +186,12 @@ func StartUsageReporting(instanceConf InstanceConfig) {
 			continue
 		}
 
-		reportJSON, err := json.Marshal(usageReportInput{Version: version.Version, Days: days})
+		reportJSON, err := json.Marshal(usageReportInput{
+			Version:                 version.Version,
+			DatasourcesEffective:    datasourcesEffective,
+			HasDatasourcesEffective: hasQuota,
+			Days:                    days,
+		})
 		if err != nil {
 			config.Logger().ErrorF("error marshalling usage report: %v", err)
 			continue

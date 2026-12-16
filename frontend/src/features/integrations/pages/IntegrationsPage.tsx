@@ -16,7 +16,6 @@ import { CreateIntegrationDrawer } from '@/features/integrations/components/Crea
 import { KIND_META, categoryLabel } from '@/features/integrations/constants'
 import { SYSTEM_MODULES } from '@/features/integrations/constants/systemModules'
 import { BUILTIN_ALIASES } from '@/features/integrations/constants/systemModules'
-import { integrationLevel, type IntegrationLevel } from '@/features/integrations/constants/integrationLevel'
 import { technologyToIntegration } from '@/features/integrations/utils/technologyIntegration'
 import { useAvailableDataTypes } from '@/features/log-explorer/services/useAvailableDataTypes'
 import type {
@@ -24,6 +23,7 @@ import type {
   DeployKind,
   CreateIntegrationRequest,
   IntegrationResponse,
+  IntegrationType,
 } from '@/features/integrations/types'
 
 const LOGO = (slug: string) => {
@@ -55,7 +55,7 @@ function mapModuleToIntegration(module: IntegrationResponse, t: TFunction): Inte
       module.configured ? 'configured' : 'available',
     )
     const aliases = BUILTIN_ALIASES[module.name]
-    return { ...card, guideOnly: true, aliases: aliases ?? card.aliases }
+    return { ...card, guideOnly: true, aliases: aliases ?? card.aliases, type: module.type }
   }
   const isSystem = module.systemOwner
   // System integrations: icon, description and category are owned by the frontend
@@ -95,6 +95,7 @@ function mapModuleToIntegration(module: IntegrationResponse, t: TFunction): Inte
     moduleName: module.name,
     dataType: module.dataType,
     ingestType: module.ingestType,
+    type: module.type,
     kind,
     systemOwner: isSystem,
     status: module.configured ? 'configured' : 'available',
@@ -109,21 +110,6 @@ function mapModuleToIntegration(module: IntegrationResponse, t: TFunction): Inte
   }
 }
 
-
-// Pinned order for the three OS agents so they always lead the grid.
-const AGENT_ORDER = ['WINDOWS_AGENT', 'LINUX_AGENT', 'MACOS']
-
-// Grid sort key (lower comes first): OS agents in their pinned order, then the
-// Advanced system integrations, the Basic ones, the technology cards, and the
-// custom integrations last (just before the "+ Create" card).
-function sortRank(i: Integration): number {
-  const agentIdx = AGENT_ORDER.indexOf((i.moduleName ?? '').toUpperCase())
-  if (agentIdx !== -1) return agentIdx
-  const base = AGENT_ORDER.length
-  if (i.technology) return base + 2
-  if (!i.systemOwner) return base + 3
-  return integrationLevel(i) === 'advanced' ? base : base + 1
-}
 
 // Delete affordance overlaid on custom integration cards. Sibling of the card
 // button (not nested) to keep valid markup; stops propagation so it never opens
@@ -184,9 +170,10 @@ function CustomEditButton({ onClick }: { onClick: () => void }) {
 export function IntegrationsPage() {
   const { t } = useTranslation()
   const integrations = useIntegrations()
+  const { typeCounts } = integrations
   const [categoryFilter, setCategoryFilter] = useState('')
   const [customOnly, setCustomOnly] = useState(false)
-  const [levelFilter, setLevelFilter] = useState<'' | IntegrationLevel>('')
+  const [levelFilter, setLevelFilter] = useState<'' | IntegrationType>('')
   const [search, setSearch] = useState('')
   // Debounced, server-side: the name input filters by nameContains on the
   // backend, so the list query is keyed per search term.
@@ -205,7 +192,9 @@ export function IntegrationsPage() {
 
   const { dataTypes, isReady } = useAvailableDataTypes()
 
-  const listQuery = integrations.integrations(term || undefined)
+  // The level selector is a server-side filter (type=basic|advanced): the list
+  // query is keyed per term + type, so switching it restarts from page 0.
+  const listQuery = integrations.integrations(term || undefined, levelFilter || undefined)
   const modules = useMemo(
     () => (listQuery.data ? listQuery.data.pages.flatMap((p) => p.items) : []),
     [listQuery.data],
@@ -255,17 +244,7 @@ export function IntegrationsPage() {
 
   const filtered = useMemo(() => {
     return displayList
-      .filter((i) => (categoryFilter ? i.category === categoryFilter : true))
-      .filter((i) => (customOnly ? !i.systemOwner : true))
-      .filter((i) => (levelFilter ? integrationLevel(i) === levelFilter : true))
-      .sort((a, b) => sortRank(a) - sortRank(b) || (a.technology && b.technology ? a.name.localeCompare(b.name) : 0))
-  }, [categoryFilter, customOnly, levelFilter, displayList])
-
-  const levelCounts = useMemo(() => {
-    const counts = { advanced: 0, basic: 0 }
-    displayList.forEach((i) => counts[integrationLevel(i)]++)
-    return counts
-  }, [displayList])
+  }, [categoryFilter, customOnly, displayList])
 
   // The drawer reads the live mapped integration (by id) so its status reflects
   // enable/disable toggles immediately after the modules query refetches.
@@ -284,8 +263,9 @@ export function IntegrationsPage() {
 
   return (
     <div className="flex h-full w-full flex-col px-6 pt-6">
-      {/* Loading overlay */}
-      {(integrations.isLoading || (term && listQuery.isLoading) || !isReady) && (
+      {/* Loading overlay — also while a new list query is in flight (the search
+          term or the type filter change the query key, so the old data is gone). */}
+      {(integrations.isLoading || listQuery.isLoading || !isReady) && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-card/60 backdrop-blur-sm">
           <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -322,13 +302,13 @@ export function IntegrationsPage() {
         </select>
         <select
           value={levelFilter}
-          onChange={(e) => setLevelFilter(e.target.value as '' | IntegrationLevel)}
+          onChange={(e) => setLevelFilter(e.target.value as '' | IntegrationType)}
           aria-label={t('integrations.level.filter')}
           className="h-10 rounded-md border border-border bg-background px-3 text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <option value="">{t('integrations.level.all')}</option>
-          <option value="advanced">{t('integrations.level.advancedCount', { count: levelCounts.advanced })}</option>
-          <option value="basic">{t('integrations.level.basicCount', { count: levelCounts.basic })}</option>
+          <option value="advanced">{t('integrations.level.advancedCount', { count: typeCounts.data?.advanced ?? 0 })}</option>
+          <option value="basic">{t('integrations.level.basicCount', { count: typeCounts.data?.basic ?? 0 })}</option>
         </select>
         <button
           onClick={() => setCustomOnly((v) => !v)}
@@ -377,6 +357,7 @@ export function IntegrationsPage() {
             onReach={loadMore}
             hasMore={!!listQuery.hasNextPage}
             loading={listQuery.isFetchingNextPage}
+            rootMargin="1000px"
           />
         )}
       </div>

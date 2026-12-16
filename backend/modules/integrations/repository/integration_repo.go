@@ -9,6 +9,7 @@ import (
 
 	"github.com/utmstack/utmstack/backend/modules/integrations/connectors"
 	"github.com/utmstack/utmstack/backend/modules/integrations/domain"
+	"github.com/utmstack/utmstack/backend/pkg/tenancy"
 )
 
 type pgIntegrationRepository struct {
@@ -48,6 +49,9 @@ func (r *pgIntegrationRepository) GetByName(ctx context.Context, name string) (*
 func (r *pgIntegrationRepository) List(ctx context.Context, filter connectors.IntegrationListFilter) ([]domain.Integration, int64, error) {
 	q := r.db.WithContext(ctx).Model(&domain.Integration{})
 
+	if filter.Type != nil {
+		q = q.Where("type = ?", *filter.Type)
+	}
 	if filter.IngestType != nil {
 		q = q.Where("ingest_type = ?", *filter.IngestType)
 	}
@@ -63,6 +67,7 @@ func (r *pgIntegrationRepository) List(ctx context.Context, filter connectors.In
 	var items []domain.Integration
 	err := q.
 		Limit(filter.Limit()).
+		Order("created_at").
 		Offset(filter.Offset()).
 		Find(&items).Error
 	if err != nil {
@@ -90,4 +95,49 @@ func (r *pgIntegrationRepository) DataTypes(ctx context.Context) ([]domain.Integ
 		return nil, err
 	}
 	return items, nil
+}
+
+func (r *pgIntegrationRepository) UpdateSystemTypeByDataType(ctx context.Context, dataType string, integrationType string) error {
+	// The system row is the shared one, so it is written across every tenant
+	// (WithAllTenants) but pinned to system_owner=true — the tenancy plugin's
+	// row-level system flag would admit it anyway, and the pin keeps tenant
+	// rows that share the data type untouched.
+	return r.db.WithContext(tenancy.WithAllTenants(ctx)).
+		Model(&domain.Integration{}).
+		Where("data_type = ? AND system_owner = ?", dataType, true).
+		Update("type", integrationType).Error
+}
+
+func (r *pgIntegrationRepository) UpdateTenantTypeByDataType(ctx context.Context, dataType string, integrationType string) error {
+	// No WithAllTenants: the tenancy plugin scopes the write to the caller's
+	// own rows (tenant_id = caller OR system_owner), and the pin to
+	// system_owner=false keeps the shared system row out of reach.
+	return r.db.WithContext(ctx).
+		Model(&domain.Integration{}).
+		Where("data_type = ? AND system_owner = ?", dataType, false).
+		Update("type", integrationType).Error
+}
+
+func (r *pgIntegrationRepository) CountByType(ctx context.Context) (basic int64, advanced int64, err error) {
+	var rows []struct {
+		Type  string
+		Count int64
+	}
+	err = r.db.WithContext(ctx).
+		Model(&domain.Integration{}).
+		Select("type, count(*) AS count").
+		Group("type").
+		Find(&rows).Error
+	if err != nil {
+		return 0, 0, err
+	}
+	for _, row := range rows {
+		switch row.Type {
+		case "advanced":
+			advanced = row.Count
+		default:
+			basic = row.Count
+		}
+	}
+	return basic, advanced, nil
 }

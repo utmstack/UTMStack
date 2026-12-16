@@ -1,0 +1,221 @@
+import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { AlertCircle, Check, Loader2, Mail, ShieldAlert } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/shared/components/ui/button'
+import { Input } from '@/shared/components/ui/input'
+import { PasswordInput } from '@/shared/components/ui/password-input'
+import { useAuth, type User } from '@/features/auth'
+import { AuthHttpError } from '@/features/auth/services/auth-http.service'
+import { isPasswordValid } from '@/features/team/lib/team-utils'
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function checkClass(ok: boolean, showRed: boolean): string {
+  if (ok) return 'text-emerald-600 dark:text-emerald-400'
+  if (showRed) return 'text-red-500'
+  return 'text-muted-foreground'
+}
+
+function checkIcon(ok: boolean, showRed: boolean) {
+  if (ok) return <Check size={11} strokeWidth={3} />
+  if (showRed) return <AlertCircle size={11} />
+  return <span className="inline-block h-1 w-1 rounded-full bg-current" />
+}
+
+export function AdminSetupForm({ user }: { user: User }) {
+  const { updateMe, changePassword } = useAuth()
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const [email, setEmail] = useState('')
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [repeatPassword, setRepeatPassword] = useState('')
+  const [passwordSaved, setPasswordSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const [idle, setIdle] = useState(true)
+  useEffect(() => {
+    setIdle(false)
+    const handle = setTimeout(() => setIdle(true), 200)
+    return () => clearTimeout(handle)
+  }, [newPassword])
+
+  const emailValid = EMAIL_RE.test(email.trim())
+  const passwordValid = currentPassword.length > 0 && isPasswordValid(newPassword)
+  const repeatValid = repeatPassword.length > 0 && repeatPassword === newPassword
+  const passwordChange = !user.federated && !passwordSaved
+  const valid = emailValid && (!passwordChange || (passwordValid && repeatValid))
+  const newPwdInvalid = idle && newPassword.length > 0 && !isPasswordValid(newPassword)
+
+  const pwdChecks: { ok: boolean; label: string }[] = [
+    { ok: newPassword.length >= 8, label: t('onboarding.adminEmail.passwordRules.length') },
+    {
+      ok: /[A-Z]/.test(newPassword) && /[a-z]/.test(newPassword),
+      label: t('onboarding.adminEmail.passwordRules.case'),
+    },
+    {
+      ok: /[^A-Za-z0-9]/.test(newPassword),
+      label: t('onboarding.adminEmail.passwordRules.special'),
+    },
+  ]
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!valid || saving) return
+    setSaving(true)
+    setError(null)
+    try {
+      if (passwordChange) {
+        await changePassword({ current_password: currentPassword, new_password: newPassword })
+        setPasswordSaved(true)
+        setCurrentPassword('')
+        setNewPassword('')
+        setRepeatPassword('')
+      }
+      await updateMe({
+        email: email.trim(),
+        name: user.name,
+        lang_key: user.lang_key,
+      })
+      setSaving(false)
+      toast.success(t('onboarding.adminEmail.success'))
+      navigate('/home', { replace: true })
+    } catch (err) {
+      setError(
+        err instanceof AuthHttpError && err.status === 401
+          ? t('onboarding.adminEmail.currentPasswordError')
+          : t('onboarding.adminEmail.error'),
+      )
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-background p-4">
+      <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
+        <div className="mb-4 flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
+            <ShieldAlert size={20} strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold">{t('onboarding.adminEmail.title')}</h2>
+            <p className="text-xs text-muted-foreground">{t('onboarding.adminEmail.subtitle')}</p>
+          </div>
+        </div>
+
+        <p className="mb-4 text-sm text-muted-foreground">{t('onboarding.adminEmail.description')}</p>
+
+        <form onSubmit={submit} className="space-y-3">
+          <label htmlFor="admin-email" className="block text-xs font-medium text-foreground/80">
+            {t('onboarding.adminEmail.emailLabel')}
+          </label>
+          <div className="relative">
+            <Mail
+              aria-hidden
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              id="admin-email"
+              type="email"
+              autoFocus
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                setError(null)
+              }}
+              placeholder="you@company.com"
+              className="pl-9"
+            />
+          </div>
+
+          {passwordChange && (
+            <>
+              <div>
+                <label
+                  htmlFor="admin-current-password"
+                  className="block text-xs font-medium text-foreground/80"
+                >
+                  {t('onboarding.adminEmail.currentPasswordLabel')}
+                </label>
+                <PasswordInput
+                  id="admin-current-password"
+                  required
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(e) => {
+                    setCurrentPassword(e.target.value)
+                    setError(null)
+                  }}
+                  placeholder={t('onboarding.adminEmail.currentPasswordPlaceholder')}
+                  className="mt-1"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="admin-new-password" className="block text-xs font-medium text-foreground/80">
+                  {t('onboarding.adminEmail.newPasswordLabel')}
+                </label>
+                <PasswordInput
+                  id="admin-new-password"
+                  required
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => {
+                    setNewPassword(e.target.value)
+                    setError(null)
+                  }}
+                  placeholder={t('onboarding.adminEmail.newPasswordPlaceholder')}
+                  className={newPwdInvalid ? 'border-red-500' : undefined}
+                />
+                <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                  {pwdChecks.map((c) => {
+                    const showRed = idle && newPassword.length > 0 && !c.ok
+                    return (
+                      <span
+                        key={c.label}
+                        className={'flex items-center gap-1 text-[11px] ' + checkClass(c.ok, showRed)}
+                      >
+                        {checkIcon(c.ok, showRed)}
+                        {c.label}
+                      </span>
+                    )
+                  })}
+                </div>
+              </div>
+              <div>
+                <label
+                  htmlFor="admin-repeat-password"
+                  className="block text-xs font-medium text-foreground/80"
+                >
+                  {t('onboarding.adminEmail.repeatPasswordLabel')}
+                </label>
+                <PasswordInput
+                  id="admin-repeat-password"
+                  required
+                  autoComplete="new-password"
+                  value={repeatPassword}
+                  onChange={(e) => {
+                    setRepeatPassword(e.target.value)
+                    setError(null)
+                  }}
+                  placeholder={t('onboarding.adminEmail.repeatPasswordPlaceholder')}
+                  className="mt-1"
+                />
+              </div>
+            </>
+          )}
+
+          {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+          <Button type="submit" className="mt-2 h-10 w-full" disabled={!valid || saving}>
+            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {saving ? t('onboarding.adminEmail.saving') : t('onboarding.adminEmail.save')}
+          </Button>
+        </form>
+      </div>
+    </div>
+  )
+}

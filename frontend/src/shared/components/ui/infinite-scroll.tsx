@@ -16,12 +16,15 @@ export function InfiniteScrollSentinel({
   hasMore,
   loading,
   endLabel,
+  rootMargin = '400px',
 }: {
   onReach: () => void
   hasMore: boolean
   loading: boolean
   /** Optional "all N loaded" caption shown when there's nothing left. */
   endLabel?: string
+  /** How far before the sentinel the next load triggers. */
+  rootMargin?: string
 }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement | null>(null)
@@ -37,7 +40,7 @@ export function InfiniteScrollSentinel({
       (entries) => {
         if (entries[0].isIntersecting && state.current.hasMore && !state.current.loading) cb.current()
       },
-      { rootMargin: '400px' },
+      { rootMargin },
     )
     io.observe(el)
     return () => io.disconnect()

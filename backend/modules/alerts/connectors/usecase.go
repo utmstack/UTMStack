@@ -40,6 +40,7 @@ type AlertUsecase interface {
 	UpdateAssignee(ctx context.Context, userEmail string, alertID string, assignee string) error
 	UpdateTags(ctx context.Context, userEmail string, req dto.UpdateAlertTagsRequest) error
 	ConvertToIncident(ctx context.Context, userEmail string, req dto.ConvertToIncidentRequest) error
+	UnConvertFromIncident(ctx context.Context, userEmail string, req dto.UnConvertFromIncidentRequest) error
 	CountOpenAlerts(ctx context.Context) (*dto.CountOpenAlertsResponse, error)
 	RelatedLogs(ctx context.Context, alertID string) (*dto.RelatedLogsResponse, error)
 	ListEchoes(ctx context.Context, parentID string, page, size int, sortBy, sortOrder string) ([]domain.UtmAlert, int64, error)

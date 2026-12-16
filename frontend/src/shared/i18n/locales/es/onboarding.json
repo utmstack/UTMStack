@@ -248,5 +248,11 @@
         "setupNow": "Conectar una fuente",
         "skipTour": "Saltar el recorrido",
         "askAdmin": "Pide a tu administrador que instale el agente de Windows o Linux en un equipo. Cuando esté conectado, abre Log Explorer y busca un evento de ese equipo."
+    },
+    "tfa": {
+        "title": "Habilitar la autenticación de dos factores",
+        "subtitle": "Protege tu cuenta de administrador",
+        "description": "Añade una capa extra de seguridad. Usa una aplicación de autenticación o recibe códigos por correo.",
+        "skip": "Saltar por ahora"
     }
 }

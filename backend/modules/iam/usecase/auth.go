@@ -198,7 +198,13 @@ func pickAccount(ctx context.Context, local []domain.User) *domain.User {
 func (u *authUsecase) ensureTFA(ctx context.Context, user *domain.User, lc connectors.LoginContext, pair *dto.TokenPair) (*dto.LoginResponse, error) {
 	var user_resp dto.UserResponse
 	if user != nil {
-		user_resp = dto.ToUserResponse(*user, false)
+		var tfaStatus bool
+		if u.tfa != nil {
+			if t, err := u.tfa.HasConfirmedFactor(ctx, user.ID); err == nil {
+				tfaStatus = t
+			}
+		}
+		user_resp = dto.ToUserResponse(*user, tfaStatus)
 	}
 	if u.tfa != nil && u.preAuth != nil && user != nil {
 		required, err := u.tfa.HasConfirmedFactor(ctx, user.ID)
@@ -206,13 +212,6 @@ func (u *authUsecase) ensureTFA(ctx context.Context, user *domain.User, lc conne
 			return nil, err
 		}
 
-		// required already means "this specific account enrolled a confirmed
-		// factor" — u.tfaEnabled must never veto that (ACC-F5): it used to, which
-		// let dev/rc builds (APP_TFA_ENABLED=false, installer/docker/compose.go)
-		// skip a real user's own TOTP/email factor and hand back a full session
-		// from the password alone. The flag has nothing left to gate: nobody
-		// without a confirmed factor ever reaches this branch regardless of its
-		// value, so there is no "fresh install locked out" case it protects.
 		if required {
 			factorType, err := u.tfa.IssueLoginChallenge(ctx, user)
 			if err != nil {

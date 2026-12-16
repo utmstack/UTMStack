@@ -27,6 +27,10 @@ type ConvertToIncidentRequest struct {
 	IncidentSource string   `json:"incidentSource"`
 }
 
+type UnConvertFromIncidentRequest struct {
+	AlertIDs []string `json:"alertIds" binding:"required"`
+}
+
 type CountOpenAlertsResponse struct {
 	Count int64 `json:"count"`
 }

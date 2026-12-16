@@ -18,7 +18,7 @@
     },
     "notConfigured": {
         "title": "Threat Intelligence не настроен",
-        "body": "Свяжитесь с администратором для подключения экземпляра Cyber Mantra / ThreatWinds к этой среде."
+        "body": "Свяжитесь с администратором для подключения экземпляра ThreatWinds к этой среде."
     },
     "lookup": {
         "title": "Поиск любого индикатора",
