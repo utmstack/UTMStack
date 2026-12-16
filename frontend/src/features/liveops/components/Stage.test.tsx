@@ -105,6 +105,7 @@ it('keeps animated evidence alongside the new details and preserves the replay i
 })
 
 it('links valid, timed observations for one user and keeps each sign-in selectable', () => {
+  vi.useFakeTimers()
   const point = (city: string, longitude: number, timestamp: string, user: string) => ({
     timestamp,
     origin: { user, host: city, geolocation: { latitude: 35, longitude, city } },
@@ -115,11 +116,18 @@ it('links valid, timed observations for one user and keeps each sign-in selectab
     point('Other', 20, '2026-12-08 09:15:00', 'lee'),
     point('West', 179, '2026-12-08 09:00:00', 'sam'),
   ]
-  const alert = { id: 'travel', name: 'Impossible travel', events }
+  const alert = { id: 'travel', name: 'Impossible travel', events, dataSource: 'identity' }
   const a = stage(alert)
   const { container, rerender } = render(a.element)
   expect(container.querySelector('[data-observation-link]')?.getAttribute('d')?.match(/M/g)).toHaveLength(2)
   expect(screen.getByText('liveOps.diagram.travel 38')).toBeInTheDocument()
+  expect(container.querySelectorAll('.story-travel-facts g[opacity]')).toHaveLength(
+    Math.min(a.scene.evidence.length, 3),
+  )
+  const fact = container.querySelector('.story-travel-facts g[opacity]')
+  expect(fact).toHaveAttribute('opacity', '0')
+  act(() => vi.advanceTimersByTime(760))
+  expect(fact).toHaveAttribute('opacity', '1')
   fireEvent.click(container.querySelector('.story-stops button')!)
   expect(a.select).toHaveBeenCalledWith(a.scene.observations[2].origin)
   fireEvent.click(screen.getByRole('button', { name: 'liveOps.diagram.inspect' }))

@@ -141,11 +141,31 @@ function EvidenceNode({ facts, props, point }: { facts: Fact[]; props: SceneProp
   return <Node entity={subject} point={point} props={props} />
 }
 
+export function EvidenceFooter({ facts, t }: { facts: Fact[]; t: number }) {
+  const p = usePalette()
+  const footer = facts.slice(0, 3)
+  return (
+    <>
+      {footer.map((f, i) => (
+        <Field
+          key={f.path + i}
+          x={54 + i * (900 / footer.length)}
+          y={397}
+          width={900 / footer.length - 10}
+          f={f}
+          color={p.internal}
+          t={t}
+          delay={180 + i * 180}
+        />
+      ))}
+    </>
+  )
+}
+
 function Frame({ props, children, facts }: { props: SceneProps; children: React.ReactNode; facts?: Fact[] }) {
   const { scene, t, tr } = props
   const p = usePalette()
   const Icon = glyph[scene.template]
-  const footer = (facts ?? scene.evidence).slice(0, 3)
   const first = scene.observations[0]
   const identities: [string, Party | undefined][] = [
     ['target', scene.target],
@@ -201,18 +221,7 @@ function Frame({ props, children, facts }: { props: SceneProps; children: React.
       })}
       {children}
       <path d="M36 384h928" stroke={p.line} />
-      {footer.map((f, i) => (
-        <Field
-          key={f.path + i}
-          x={54 + i * (900 / footer.length)}
-          y={397}
-          width={900 / footer.length - 10}
-          f={f}
-          color={p.internal}
-          t={t}
-          delay={180 + i * 180}
-        />
-      ))}
+      <EvidenceFooter facts={facts ?? scene.evidence} t={t} />
     </g>
   )
 }

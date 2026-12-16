@@ -8,6 +8,7 @@ import { tsMs, type Party, type Scene } from '@/features/liveops/model'
 import { H, W } from './geometry'
 import { AttackDetails, travelStops } from './AttackDiagram'
 import { mapBounds } from './scenes/world'
+import { EvidenceFooter } from './scenes/Evidence'
 import '../stage.css'
 import { SceneDefs } from './SceneDefs'
 import { SCENES } from './scenes'
@@ -129,6 +130,11 @@ export function Stage({
               expandedMap={!!stops}
             />
           </svg>
+          {stops && scene.evidence.length > 0 && (
+            <svg className="story-travel-facts" viewBox="42 390 916 66">
+              <EvidenceFooter facts={scene.evidence} t={t} />
+            </svg>
+          )}
           {details}
         </div>
 

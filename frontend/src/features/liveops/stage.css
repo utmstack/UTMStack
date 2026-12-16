@@ -82,6 +82,7 @@
 }
 .story-travel {
   --story-accent: light-dark(#5c48b6, #a697f5);
+  flex: none;
 }
 .attack-story[data-family='scan'],
 .attack-story[data-family='perimeter'] {
@@ -265,8 +266,13 @@ button.story-node:focus-visible .story-node-icon {
   );
   display: block;
   width: 100%;
-  height: clamp(115px, calc(100cqh - 324px), 300px);
+  height: clamp(115px, calc(100cqh - 384px), 300px);
   min-height: 115px;
+}
+.story-travel-facts {
+  width: 100%;
+  max-height: 64px;
+  flex: none;
 }
 .story-travel .story-summary {
   padding: 12px clamp(12px, 3.3cqw, 34px);
@@ -495,7 +501,7 @@ button.story-node:focus-visible .story-node-icon {
     margin-bottom: 6px;
   }
   .story-map {
-    height: clamp(115px, calc(100cqh - 254px), 260px);
+    height: clamp(115px, calc(100cqh - 297px), 260px);
   }
   .story-evidence {
     max-height: calc(100cqh - 114px);
