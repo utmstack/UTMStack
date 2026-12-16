@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AdminSetupGate } from '../AdminSetupGate'
 import { OnboardingLayer } from './OnboardingLayer'
 
-const auth = { user: { id: 'one', email: 'one@example.test' }, isAuthenticated: true, isAdmin: false, tenantId: 'first', changePassword: vi.fn(), updateMe: vi.fn() }
+const auth = { user: { id: 'one', email: 'one@example.test', tfa_enabled: true }, isAuthenticated: true, isAdmin: false, tenantId: 'first', changePassword: vi.fn(), updateMe: vi.fn() }
 vi.mock('@/features/auth', () => ({ useAuth: () => auth }))
 vi.mock('@/shared/i18n', () => ({ default: { t: (key: string) => key } }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
@@ -33,7 +33,7 @@ function mount(path = '/home') {
 beforeEach(() => {
   localStorage.clear()
   vi.resetAllMocks()
-  Object.assign(auth, { user: { id: 'one', email: 'one@example.test' }, isAuthenticated: true, isAdmin: false })
+  Object.assign(auth, { user: { id: 'one', email: 'one@example.test', tfa_enabled: true }, isAuthenticated: true, isAdmin: false })
 })
 afterEach(cleanup)
 
@@ -43,7 +43,7 @@ describe('first sign-in', () => {
     const view = mount()
     expect(screen.queryByRole('dialog')).toBeNull()
     view.unmount()
-    Object.assign(auth, { isAuthenticated: true, isAdmin: true, user: { id: 'admin', email: 'admin' } })
+    Object.assign(auth, { isAuthenticated: true, isAdmin: true, user: { id: 'admin', email: 'admin', tfa_enabled: true } })
     localStorage.setItem('utm-demo-onboarding', '7')
     mount('/integrations?tour=auto')
     expect(screen.getByLabelText('onboarding.adminEmail.emailLabel')).toBeInTheDocument()
@@ -51,8 +51,24 @@ describe('first sign-in', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('lets an admin skip TFA setup and enter the dashboard', async () => {
+    Object.assign(auth, {
+      isAdmin: true,
+      user: { id: 'admin', email: 'admin@example.test', tfa_enabled: false, onboarding_dismissed: false },
+    })
+    auth.updateMe.mockResolvedValue({ ...auth.user, onboarding_dismissed: true })
+    mount()
+
+    expect(screen.getByRole('heading', { name: 'onboarding.tfa.title' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'onboarding.tfa.skip' }))
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'onboarding.welcome.title' })).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: 'onboarding.tfa.skip' })).toBeNull()
+    expect(auth.updateMe).toHaveBeenCalledWith({ onboarding_dismissed: true })
+  })
+
   it('keeps setup open on failure and retries only the unsaved account change', async () => {
-    Object.assign(auth, { isAdmin: true, user: { id: 'admin', email: 'admin' } })
+    Object.assign(auth, { isAdmin: true, user: { id: 'admin', email: 'admin', tfa_enabled: true } })
     auth.changePassword.mockRejectedValueOnce(new Error()).mockResolvedValueOnce(undefined)
     auth.updateMe.mockRejectedValueOnce(new Error()).mockImplementationOnce(async ({ email }) => {
       auth.user = { ...auth.user, email }
@@ -124,7 +140,7 @@ describe('first sign-in', () => {
     const returning = mount()
     expect(screen.queryByRole('dialog')).toBeNull()
     returning.unmount()
-    auth.user = { id: 'two', email: 'two@example.test' }
+    auth.user = { id: 'two', email: 'two@example.test', tfa_enabled: true }
     mount()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
