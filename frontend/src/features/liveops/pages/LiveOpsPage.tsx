@@ -258,7 +258,7 @@ function LiveOpsWall() {
 
         {/* Timeline (floating) */}
         <div ref={timelineRef} className="absolute z-20" style={{ left: EDGE, right: EDGE, bottom: EDGE }}>
-          {scene && alert && <AlertActions key={alert.id} alert={alert} scene={scene} onInspect={inspect} />}
+          {!rightOpen && scene && alert && <AlertActions key={alert.id} alert={alert} scene={scene} onInspect={inspect} />}
           <Timeline
             t={t}
             selectedId={alert?.id ?? null}
