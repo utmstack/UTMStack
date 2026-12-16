@@ -61,14 +61,6 @@
     -->
     <max_server_memory_usage_to_ram_ratio>0.75</max_server_memory_usage_to_ram_ratio>
 
-    <!--
-      Fewer background merges at once: each one holds buffers for every column
-      it writes, and under a flood of inserts they are what grows without the
-      queries being at fault.
-    -->
-    <background_pool_size>8</background_pool_size>
-    <max_concurrent_queries>64</max_concurrent_queries>
-
     <metric_log remove="1"/>
     <trace_log remove="1"/>
     <text_log remove="1"/>
