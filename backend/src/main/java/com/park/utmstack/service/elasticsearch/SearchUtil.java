@@ -20,7 +20,6 @@ import org.springframework.util.StringUtils;
 import tech.jhipster.service.filter.InstantFilter;
 import tech.jhipster.service.filter.StringFilter;
 
-import java.net.InetAddress;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -154,7 +153,59 @@ public class SearchUtil {
 
     private static final Pattern IPV4_LITERAL = Pattern.compile(
         "^(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)){3}$");
-    private static final Pattern IPV6_LITERAL_CHARS = Pattern.compile("^[0-9a-fA-F:.]+$");
+    private static final Pattern IPV6_GROUP = Pattern.compile("^[0-9a-fA-F]{1,4}$");
+
+    /**
+     * Pure offline RFC 4291 IPv6 literal parser (supports :: compression and
+     * embedded trailing IPv4 dotted-quad). Never calls InetAddress.getByName()
+     * so invalid strings like "dead:beef" can never trigger DNS lookups.
+     */
+    static boolean isValidIpv6Literal(String ip) {
+        if (ip == null || ip.isEmpty() || !ip.contains(":")) {
+            return false;
+        }
+        int doubleColon = ip.indexOf("::");
+        if (doubleColon != -1 && ip.indexOf("::", doubleColon + 1) != -1) {
+            return false; // at most one "::" allowed
+        }
+        String left = doubleColon == -1 ? ip : ip.substring(0, doubleColon);
+        String right = doubleColon == -1 ? "" : ip.substring(doubleColon + 2);
+        if (left.startsWith(":") || left.endsWith(":") || right.startsWith(":") || right.endsWith(":")) {
+            return false;
+        }
+        int leftGroups = countIpv6Groups(left, doubleColon == -1);
+        if (leftGroups < 0) {
+            return false;
+        }
+        int rightGroups = countIpv6Groups(right, true);
+        if (rightGroups < 0) {
+            return false;
+        }
+        int total = leftGroups + rightGroups;
+        return doubleColon == -1 ? total == 8 : total < 8;
+    }
+
+    private static int countIpv6Groups(String part, boolean allowTrailingIpv4) {
+        if (part.isEmpty()) {
+            return 0;
+        }
+        String[] tokens = part.split(":", -1);
+        int count = 0;
+        for (int i = 0; i < tokens.length; i++) {
+            String tok = tokens[i];
+            if (allowTrailingIpv4 && i == tokens.length - 1 && tok.contains(".")) {
+                if (!IPV4_LITERAL.matcher(tok).matches()) {
+                    return -1;
+                }
+                count += 2;
+            } else if (IPV6_GROUP.matcher(tok).matches()) {
+                count += 1;
+            } else {
+                return -1;
+            }
+        }
+        return count;
+    }
 
     /** Matches the event-bag flattened field (log indices: event.*, alert indices: lastEvent.event.*, events.event.*). */
     private static boolean isFlattenedField(String field) {
@@ -247,7 +298,7 @@ public class SearchUtil {
         }
         int prefix = Integer.parseInt(prefixPart);
         boolean isIpv4 = IPV4_LITERAL.matcher(ipPart).matches();
-        boolean isIpv6 = !isIpv4 && ipPart.contains(":") && IPV6_LITERAL_CHARS.matcher(ipPart).matches();
+        boolean isIpv6 = !isIpv4 && isValidIpv6Literal(ipPart);
         if (!isIpv4 && !isIpv6) {
             throw new ApiException("Invalid IP address in CIDR '" + cidr + "'", HttpStatus.BAD_REQUEST);
         }
@@ -256,11 +307,6 @@ public class SearchUtil {
         }
         if (isIpv6 && (prefix < 0 || prefix > 128)) {
             throw new ApiException("Invalid IPv6 CIDR prefix length in '" + cidr + "' (must be 0-128)", HttpStatus.BAD_REQUEST);
-        }
-        try {
-            InetAddress.getByName(ipPart);
-        } catch (Exception e) {
-            throw new ApiException("Invalid IP address in CIDR '" + cidr + "'", HttpStatus.BAD_REQUEST);
         }
         return cidr;
     }

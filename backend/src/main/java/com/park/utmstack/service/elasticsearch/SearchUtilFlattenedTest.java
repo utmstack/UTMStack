@@ -271,8 +271,15 @@ public class SearchUtilFlattenedTest {
         assertTrue(v6Bool.mustNot().get(0).isTerm());
         assertEquals("2001:db8::/32", v6Bool.mustNot().get(0).term().value().stringValue());
 
+        // Additional valid IPv6 forms (loopback, IPv4-mapped, full 8 groups)
+        for (String ok : List.of("::1/128", "::/0", "::ffff:192.0.2.1/96", "2001:0db8:85a3:0000:0000:8a2e:0370:7334/128")) {
+            assertDoesNotThrow(() -> SearchUtil.toQuery(List.of(f(OperatorType.IN_CIDR, "adversary.ip", ok))),
+                "Expected valid IPv6 CIDR: " + ok);
+        }
+
         for (String bad : List.of("10.20.0.0", "10.20.0.0/33", "10.20.0.0/+24", "10.20.0.0/-1",
-            "2001:db8::/129", "example.com/24", "999.1.1.1/24", "/24", "10.0.0.1/")) {
+            "2001:db8::/129", "example.com/24", "999.1.1.1/24", "/24", "10.0.0.1/",
+            "dead:beef/64", "1:2:3/64", "2001::db8::1/64", ":1:2:3:4:5:6:7/64", "2001:db8::192.0.2.999/96")) {
             ApiException ex = assertThrows(ApiException.class,
                 () -> SearchUtil.toQuery(List.of(f(OperatorType.IN_CIDR, "adversary.ip", bad))),
                 "Expected BAD_REQUEST for invalid CIDR: " + bad);
