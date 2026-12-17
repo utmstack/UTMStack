@@ -58,7 +58,7 @@ var agentTools = map[string]group{
 	"alerts.update_tags":   groupAlertActions,
 
 	"alerts.convert_to_incident": groupIncidentActions,
-	"incidents.change_status":    groupIncidentActions,
+	"incidents.update_status":    groupIncidentActions,
 	"incident_notes.create":      groupIncidentActions,
 
 	"dashboards.list":       groupDashboards,

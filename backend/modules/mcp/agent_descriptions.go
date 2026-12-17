@@ -43,7 +43,7 @@ var agentDescriptions = map[string]string{
 	"incidents.list": "List incidents. Filters: name (contains), status, assigned_to, from and to (the creation time). Paged: page starts " +
 		"at 0, size is the page size. Each incident has an id that is a UUID, not a number.",
 	"incidents.get": "One incident by id. The id is the UUID from incidents.list, never a number or a name.",
-	"incidents.change_status": "ACTION. Change an incident's status: incident_id (uuid), name (its current name, required), status, and " +
+	"incidents.update_status": "ACTION. Change an incident's status: incident_id (uuid), name (its current name, required), status, and " +
 		"optionally solution or description. Only when the user asks.",
 	"incident_alerts.list":  "The alerts attached to an incident: incident_id is its UUID. Optional alert_id, alert_status, page, size, sort.",
 	"incident_notes.list":   "The notes of an incident: incident_id is its UUID. Paged with page and size.",
