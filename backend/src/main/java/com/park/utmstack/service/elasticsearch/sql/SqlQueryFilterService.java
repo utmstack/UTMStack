@@ -268,6 +268,15 @@ public class SqlQueryFilterService {
                     field + " NOT LIKE '%" + ev(0, list) + "'";
 
             // ---------------------------------------------------------------------
+            // IP CIDR membership
+            // ---------------------------------------------------------------------
+            case IN_CIDR ->
+                    field + " = '" + ev(0, list) + "'";
+
+            case NOT_IN_CIDR ->
+                    field + " <> '" + ev(0, list) + "'";
+
+            // ---------------------------------------------------------------------
             // Value in multiple fields
             // The list is [value, field, field, ...]: the value must appear
             // (substring) in ANY of the given fields — mirrors SearchUtil's

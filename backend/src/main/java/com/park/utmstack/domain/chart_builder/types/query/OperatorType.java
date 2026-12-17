@@ -21,6 +21,8 @@ public enum OperatorType {
     NOT_ENDS_WITH,
     START_WITH,
     NOT_START_WITH,
+    IN_CIDR,
+    NOT_IN_CIDR,
     IS_GREATER_THAN,
     IS_LESS_THAN_OR_EQUALS
 

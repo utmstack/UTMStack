@@ -75,7 +75,9 @@
           <div class="d-flex flex-column flex-grow-1"
                *ngIf="formFilter.get('operator').valid && formFilter.get('field').valid">
             <label class="pb-1" for="value">Value</label>
-            <input class="form-control utm-input-text-font12" formControlName="value" id="value">
+            <input class="form-control utm-input-text-font12"
+                   [placeholder]="formFilter.get('operator').value === operatorEnum.IN_CIDR || formFilter.get('operator').value === operatorEnum.NOT_IN_CIDR ? 'e.g. 10.0.0.0/24 or 2001:db8::/32' : ''"
+                   formControlName="value" id="value">
           </div>
         </div>
         <div *ngIf="(formFilter.get('operator').value===operatorEnum.IS_BETWEEN
@@ -87,7 +89,7 @@
               <input class="form-control utm-input-text-font12"
                      [(ngModel)]="valueFrom"
                      [ngModelOptions]="{standalone:true}"
-                     [type]="field.type===fieldTypes.LONG || field.type===fieldTypes.NUMBER?'number':'text'"
+                     [type]="isNumericFieldType()?'number':'text'"
                      id="valueFrom">
             </div>
             <div class="d-flex flex-column flex-grow-1 mt-2">
@@ -95,7 +97,7 @@
               <input class="form-control utm-input-text-font12"
                      [(ngModel)]="valueTo"
                      [ngModelOptions]="{standalone:true}"
-                     [type]="field.type===fieldTypes.LONG || field.type===fieldTypes.NUMBER?'number':'text'"
+                     [type]="isNumericFieldType()?'number':'text'"
                      id="ValueTo">
             </div>
           </div>

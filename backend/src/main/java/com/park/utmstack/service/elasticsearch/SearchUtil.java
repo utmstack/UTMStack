@@ -20,10 +20,12 @@ import org.springframework.util.StringUtils;
 import tech.jhipster.service.filter.InstantFilter;
 import tech.jhipster.service.filter.StringFilter;
 
+import java.net.InetAddress;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public class SearchUtil {
@@ -115,6 +117,12 @@ public class SearchUtil {
                         case NOT_START_WITH:
                             buildNotStartWith(bool, filter);
                             break;
+                        case IN_CIDR:
+                            buildInCidrOperator(bool, filter);
+                            break;
+                        case NOT_IN_CIDR:
+                            buildNotInCidrOperator(bool, filter);
+                            break;
                         case IS_ONE_OF_TERMS:
                             buildIsOneOfTermsOperator(bool, filter);
                             break;
@@ -144,86 +152,141 @@ public class SearchUtil {
         }
     }
 
-    /** Matches the event-bag flattened field (any filter path under the "event." prefix). */
+    private static final Pattern IPV4_LITERAL = Pattern.compile(
+        "^(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)){3}$");
+    private static final Pattern IPV6_LITERAL_CHARS = Pattern.compile("^[0-9a-fA-F:.]+$");
+
+    /** Matches the event-bag flattened field (log indices: event.*, alert indices: lastEvent.event.*, events.event.*). */
     private static boolean isFlattenedField(String field) {
-        return field != null && field.startsWith("event.");
+        return field != null && (
+            field.startsWith("event.") ||
+            field.startsWith("lastEvent.event.") ||
+            field.startsWith("events.event.")
+        );
     }
 
     /**
      * True for any field inside the per-vendor log bag, regardless of which
-     * generation names it: "event.*" (post v11.3.0 rename) or "log.*"
-     * (pre-upgrade). The rename changed only the bag root (log -> event); the
-     * leaf field name is identical in both, so a filter on either must match
-     * both namespaces so upgraded instances keep their pre-upgrade history.
+     * generation names it ("event.*" / "log.*") or whether it is embedded
+     * inside an alert ("lastEvent.*" / "events.*").
      */
     private static boolean isBagField(String field) {
-        return field != null && (field.startsWith("event.") || field.startsWith("log."));
+        return field != null && (
+            field.startsWith("event.") || field.startsWith("log.") ||
+            field.startsWith("lastEvent.event.") || field.startsWith("lastEvent.log.") ||
+            field.startsWith("events.event.") || field.startsWith("events.log.")
+        );
+    }
+
+    private static String bagPrefix(String bagField) {
+        if (bagField.startsWith("lastEvent.")) {
+            return "lastEvent.";
+        }
+        if (bagField.startsWith("events.")) {
+            return "events.";
+        }
+        return "";
+    }
+
+    private static String stripKeywordSuffix(String field) {
+        return field != null && field.endsWith(".keyword")
+            ? field.substring(0, field.length() - ".keyword".length())
+            : field;
     }
 
     /**
-     * Normalizes a bag field written as "event.&lt;leaf&gt;" or "log.&lt;leaf&gt;"
-     * (optionally with a trailing ".keyword") to its bare leaf, so both the
-     * new flat_object path (event.&lt;leaf&gt;) and the legacy text path
-     * (log.&lt;leaf&gt;) resolve to the same physical field. The new-generation
-     * flat_object has no .keyword sub-field, so the suffix must be dropped.
+     * Normalizes a bag field written as "[lastEvent.|events.]event.&lt;leaf&gt;" or
+     * "[lastEvent.|events.]log.&lt;leaf&gt;" (optionally with a trailing ".keyword") to
+     * its bare leaf, so both the new flat_object path and the legacy text path
+     * resolve to the same physical field.
      */
     private static String bagLeaf(String bagField) {
-        String leaf = bagField.startsWith("event.") ? bagField.substring("event.".length())
-                : bagField.startsWith("log.") ? bagField.substring("log.".length()) : bagField;
-        return leaf.endsWith(".keyword") ? leaf.substring(0, leaf.length() - ".keyword".length()) : leaf;
+        String rest = bagField.substring(bagPrefix(bagField).length());
+        String leaf = rest.startsWith("event.") ? rest.substring("event.".length())
+                : rest.startsWith("log.") ? rest.substring("log.".length()) : rest;
+        return stripKeywordSuffix(leaf);
     }
 
     /**
-     * Builds a bool "should" (minimum_should_match 1) matching the value on
-     * BOTH generations of the per-vendor bag:
-     *   - "event.&lt;leaf&gt;"  -> term.  Post-upgrade docs store the bag as a
-     *     flat_object (all sub-fields keyword), so an exact term match is the
-     *     correct, fast form.
-     *   - "log.&lt;leaf&gt;"    -> match_phrase. Pre-upgrade docs store the bag
-     *     dynamically as text; match_phrase mirrors the exact query the
-     *     pre-rename code emitted for bag fields, so old documents keep
-     *     matching with identical analysis semantics.
-     * On a data generation that lacks one of the two field names that clause
-     * matches nothing (it does not fail), so the union is safe across a
-     * mixed old/new index set with no reindex.
-     *
-     * @param bagField a field under the event/ bag, written as "event.x" or
-     *                 "log.x" (the leaf name is identical in both).
-     * @return the built BoolQuery, to be attached via {@code .bool(...)}.
+     * Escapes OpenSearch wildcard metacharacters (\, *, ?) so literal characters
+     * like Windows path backslashes (C:\Windows\System32) match verbatim in
+     * wildcard queries rather than acting as escape/glob operators.
      */
+    static String escapeWildcardValue(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder(raw.length() + 8);
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (c == '\\' || c == '*' || c == '?') {
+                sb.append('\\');
+            }
+            sb.append(c);
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Validates an IPv4 or IPv6 CIDR literal (e.g. 10.20.0.0/16 or 2001:db8::/32)
+     * without triggering DNS lookups.
+     */
+    static String validateCidr(String raw) {
+        if (raw == null) {
+            throw new ApiException("Invalid CIDR notation: value is missing", HttpStatus.BAD_REQUEST);
+        }
+        String cidr = raw.trim();
+        int slash = cidr.indexOf('/');
+        if (slash <= 0 || slash != cidr.lastIndexOf('/') || slash == cidr.length() - 1) {
+            throw new ApiException("Invalid CIDR notation '" + cidr + "': expected <ip>/<prefix> (e.g. 10.0.0.0/24)", HttpStatus.BAD_REQUEST);
+        }
+        String ipPart = cidr.substring(0, slash);
+        String prefixPart = cidr.substring(slash + 1);
+        if (!prefixPart.matches("^\\d{1,3}$")) {
+            throw new ApiException("Invalid CIDR prefix length in '" + cidr + "'", HttpStatus.BAD_REQUEST);
+        }
+        int prefix = Integer.parseInt(prefixPart);
+        boolean isIpv4 = IPV4_LITERAL.matcher(ipPart).matches();
+        boolean isIpv6 = !isIpv4 && ipPart.contains(":") && IPV6_LITERAL_CHARS.matcher(ipPart).matches();
+        if (!isIpv4 && !isIpv6) {
+            throw new ApiException("Invalid IP address in CIDR '" + cidr + "'", HttpStatus.BAD_REQUEST);
+        }
+        if (isIpv4 && (prefix < 0 || prefix > 32)) {
+            throw new ApiException("Invalid IPv4 CIDR prefix length in '" + cidr + "' (must be 0-32)", HttpStatus.BAD_REQUEST);
+        }
+        if (isIpv6 && (prefix < 0 || prefix > 128)) {
+            throw new ApiException("Invalid IPv6 CIDR prefix length in '" + cidr + "' (must be 0-128)", HttpStatus.BAD_REQUEST);
+        }
+        try {
+            InetAddress.getByName(ipPart);
+        } catch (Exception e) {
+            throw new ApiException("Invalid IP address in CIDR '" + cidr + "'", HttpStatus.BAD_REQUEST);
+        }
+        return cidr;
+    }
+
     private static BoolQuery bagShould(String bagField, Object value) {
+        String prefix = bagPrefix(bagField);
         String leaf = bagLeaf(bagField);
         BoolQuery.Builder should = new BoolQuery.Builder();
         should.minimumShouldMatch("1");
-        should.should(f -> f.term(t -> t.field("event." + leaf).value(FieldValue.of(String.valueOf(value)))));
-        should.should(f -> f.matchPhrase(m -> m.field("log." + leaf).query(String.valueOf(value))));
+        should.should(f -> f.term(t -> t.field(prefix + "event." + leaf).value(FieldValue.of(String.valueOf(value)))));
+        should.should(f -> f.matchPhrase(m -> m.field(prefix + "log." + leaf).query(String.valueOf(value))));
         return should.build();
     }
 
-    /**
-     * Dual-read list form of {@link #bagShould}: matches a document if ANY of
-     * the values matches either the new ("event.&lt;leaf&gt;") or the legacy
-     * ("log.&lt;leaf&gt;") bag field. Used by the IS_ONE_OF family for bag
-     * fields so upgraded instances keep matching pre-upgrade documents.
-     *
-     * <p>An empty value list is treated as "match nothing". (A bool with
-     * minimum_should_match=1 and zero should clauses is a match-all in
-     * OpenSearch, which would silently leak every document for an empty
-     * IS_ONE_OF.)
-     *
-     * @return the built BoolQuery, to be attached via {@code .bool(...)}.
-     */
     private static BoolQuery bagTermsShouldForList(String bagField, List<?> values) {
         if (values == null || values.isEmpty()) {
             return BoolQuery.of(b -> b.mustNot(n -> n.matchAll(m -> m)));
         }
+        String prefix = bagPrefix(bagField);
         String leaf = bagLeaf(bagField);
         BoolQuery.Builder should = new BoolQuery.Builder();
         should.minimumShouldMatch("1");
         for (Object val : values) {
             String v = String.valueOf(val);
-            should.should(f -> f.term(t -> t.field("event." + leaf).value(FieldValue.of(v))));
-            should.should(f -> f.matchPhrase(m -> m.field("log." + leaf).query(v)));
+            should.should(f -> f.term(t -> t.field(prefix + "event." + leaf).value(FieldValue.of(v))));
+            should.should(f -> f.matchPhrase(m -> m.field(prefix + "log." + leaf).query(v)));
         }
         return should.build();
     }
@@ -271,16 +334,33 @@ public class SearchUtil {
         }
     }
 
+    private static Query buildContainQuery(String field, String raw) {
+        String escaped = escapeWildcardValue(raw);
+        if (isFlattenedField(field)) {
+            String targetField = stripKeywordSuffix(field);
+            return Query.of(q -> q.wildcard(w -> w.field(targetField).value("*" + escaped + "*")));
+        }
+        if (field.endsWith(".keyword")) {
+            return Query.of(q -> q.wildcard(w -> w.field(field).value("*" + escaped + "*").caseInsensitive(true)));
+        }
+        // Bare field may be either keyword (e.g. tags, technique, utm.*) or analyzed text
+        // (e.g. description, name, target.file). Combine wildcard (handles exact substrings
+        // with \, :, (), spaces on keyword fields and partial tokens on text fields) with
+        // match_phrase (handles multi-token and punctuation-separated substrings on text fields).
+        BoolQuery.Builder should = new BoolQuery.Builder();
+        should.minimumShouldMatch("1");
+        should.should(s -> s.wildcard(w -> w.field(field).value("*" + escaped + "*").caseInsensitive(true)));
+        should.should(s -> s.matchPhrase(m -> m.field(field).query(raw)));
+        return Query.of(q -> q.bool(should.build()));
+    }
+
     private static void buildContainOperator(BoolQuery.Builder bool, FilterType filter) {
         final String ctx = CLASSNAME + ".buildContainOperator";
         try {
             filter.validate();
-            String value = CustomStringEscapeUtil.openSearchQueryStringEscap(String.valueOf(filter.getValue()));
-            bool.filter(f -> f.queryString(s -> s.fields(filter.getField())
-                .query("*" + value + "*")
-                .defaultOperator(Operator.And)
-                .lenient(true)
-                .type(TextQueryType.BestFields)));
+            bool.filter(buildContainQuery(filter.getField(), String.valueOf(filter.getValue())));
+        } catch (ApiException e) {
+            throw e;
         } catch (Exception e) {
             throw new RuntimeException(ctx + ": " + e.getLocalizedMessage());
         }
@@ -290,23 +370,17 @@ public class SearchUtil {
         final String ctx = CLASSNAME + ".buildContainOnOneOfOperator";
         try {
             filter.validate();
-
-            if (isFlattenedField(filter.getField())) {
-                List<FieldValue> values = ((List<?>) filter.getValue()).stream().map(v -> FieldValue.of(String.valueOf(v)))
-                    .collect(Collectors.toList());
-                bool.filter(f -> f.terms(t -> t.field(filter.getField()).terms(q -> q.value(values))));
+            List<?> values = (List<?>) filter.getValue();
+            if (values.isEmpty()) {
+                bool.filter(f -> f.bool(b -> b.mustNot(n -> n.matchAll(m -> m))));
                 return;
             }
-
             BoolQuery.Builder shouldQuery = new BoolQuery.Builder();
-            for (Object val : (List<?>) filter.getValue()) {
-                shouldQuery.should(f -> f.matchPhrase(m -> m.field(filter.getField()).query(String.valueOf(val))));
+            for (Object val : values) {
+                shouldQuery.should(buildContainQuery(filter.getField(), String.valueOf(val)));
             }
-
-            shouldQuery.minimumShouldMatch(String.valueOf(1));
-
+            shouldQuery.minimumShouldMatch("1");
             bool.filter(f -> f.bool(shouldQuery.build()));
-
         } catch (ApiException e) {
             throw e;
         } catch (Exception e) {
@@ -315,24 +389,13 @@ public class SearchUtil {
     }
 
     private static void buildDoesNotContainOnOneOfOperator(BoolQuery.Builder bool, FilterType filter) {
-        final String ctx = CLASSNAME + ".buildExcludeAllOfOperator";
+        final String ctx = CLASSNAME + ".buildDoesNotContainOnOneOfOperator";
         try {
             filter.validate();
-
-            if (isFlattenedField(filter.getField())) {
-                List<FieldValue> values = ((List<?>) filter.getValue()).stream().map(v -> FieldValue.of(String.valueOf(v)))
-                    .collect(Collectors.toList());
-                bool.mustNot(n -> n.terms(t -> t.field(filter.getField()).terms(q -> q.value(values))));
-                return;
+            List<?> values = (List<?>) filter.getValue();
+            for (Object val : values) {
+                bool.mustNot(buildContainQuery(filter.getField(), String.valueOf(val)));
             }
-
-            BoolQuery.Builder mustNotQuery = new BoolQuery.Builder();
-            for (Object val : (List<?>) filter.getValue()) {
-                mustNotQuery.mustNot(f -> f.matchPhrase(m -> m.field(filter.getField()).query(String.valueOf(val))));
-            }
-
-            bool.filter(f -> f.bool(mustNotQuery.build()));
-
         } catch (ApiException e) {
             throw e;
         } catch (Exception e) {
@@ -345,12 +408,9 @@ public class SearchUtil {
         final String ctx = CLASSNAME + ".buildDoesNotContainOperator";
         try {
             filter.validate();
-            String value = CustomStringEscapeUtil.openSearchQueryStringEscap(String.valueOf(filter.getValue()));
-            bool.mustNot(n -> n.queryString(s -> s.fields(filter.getField())
-                .query("*" + value + "*")
-                .defaultOperator(Operator.And)
-                .lenient(true)
-                .type(TextQueryType.BestFields)));
+            bool.mustNot(buildContainQuery(filter.getField(), String.valueOf(filter.getValue())));
+        } catch (ApiException e) {
+            throw e;
         } catch (Exception e) {
             throw new RuntimeException(ctx + ": " + e.getLocalizedMessage());
         }
@@ -411,25 +471,33 @@ public class SearchUtil {
         }
     }
 
+    private static boolean isBagRoot(String field) {
+        return "event".equals(field) || "log".equals(field)
+            || "lastEvent.event".equals(field) || "lastEvent.log".equals(field)
+            || "events.event".equals(field) || "events.log".equals(field);
+    }
+
     private static void buildExistOperator(BoolQuery.Builder bool, FilterType filter) {
         final String ctx = CLASSNAME + ".buildExistOperator";
         try {
             filter.validate();
             String field = filter.getField();
             if (isBagField(field)) {
+                String prefix = bagPrefix(field);
                 String leaf = bagLeaf(field);
                 bool.filter(f -> f.bool(b -> b
                         .minimumShouldMatch("1")
-                        .should(s -> s.exists(e -> e.field("event." + leaf)))
-                        .should(s -> s.exists(e -> e.field("log." + leaf)))
-                        .should(s -> s.exists(e -> e.field("log." + leaf + ".keyword")))));
+                        .should(s -> s.exists(e -> e.field(prefix + "event." + leaf)))
+                        .should(s -> s.exists(e -> e.field(prefix + "log." + leaf)))
+                        .should(s -> s.exists(e -> e.field(prefix + "log." + leaf + ".keyword")))));
                 return;
             }
-            if ("event".equals(field) || "log".equals(field)) {
+            if (isBagRoot(field)) {
+                String prefix = bagPrefix(field);
                 bool.filter(f -> f.bool(b -> b
                         .minimumShouldMatch("1")
-                        .should(s -> s.exists(e -> e.field("event")))
-                        .should(s -> s.exists(e -> e.field("log")))));
+                        .should(s -> s.exists(e -> e.field(prefix + "event")))
+                        .should(s -> s.exists(e -> e.field(prefix + "log")))));
                 return;
             }
             bool.filter(f -> f.exists(e -> e.field(field)));
@@ -444,15 +512,17 @@ public class SearchUtil {
             filter.validate();
             String field = filter.getField();
             if (isBagField(field)) {
+                String prefix = bagPrefix(field);
                 String leaf = bagLeaf(field);
-                bool.mustNot(m -> m.exists(e -> e.field("event." + leaf)));
-                bool.mustNot(m -> m.exists(e -> e.field("log." + leaf)));
-                bool.mustNot(m -> m.exists(e -> e.field("log." + leaf + ".keyword")));
+                bool.mustNot(m -> m.exists(e -> e.field(prefix + "event." + leaf)));
+                bool.mustNot(m -> m.exists(e -> e.field(prefix + "log." + leaf)));
+                bool.mustNot(m -> m.exists(e -> e.field(prefix + "log." + leaf + ".keyword")));
                 return;
             }
-            if ("event".equals(field) || "log".equals(field)) {
-                bool.mustNot(m -> m.exists(e -> e.field("event")));
-                bool.mustNot(m -> m.exists(e -> e.field("log")));
+            if (isBagRoot(field)) {
+                String prefix = bagPrefix(field);
+                bool.mustNot(m -> m.exists(e -> e.field(prefix + "event")));
+                bool.mustNot(m -> m.exists(e -> e.field(prefix + "log")));
                 return;
             }
             bool.mustNot(m -> m.exists(e -> e.field(field)));
@@ -465,10 +535,15 @@ public class SearchUtil {
         final String ctx = CLASSNAME + ".buildIsBetweenOperator";
         try {
             filter.validate();
+            if (isFlattenedField(filter.getField())) {
+                throw new ApiException(String.format(MSG_RANGE_FLATTENED, filter.getField()), HttpStatus.BAD_REQUEST);
+            }
             List<?> values = (List<?>) filter.getValue();
             bool.filter(f -> f.range(r -> r.field(filter.getField())
                 .gte(JsonData.of(values.get(0)))
                 .lte(JsonData.of(values.get(1)))));
+        } catch (ApiException e) {
+            throw e;
         } catch (Exception e) {
             throw new RuntimeException(ctx + ": " + e.getLocalizedMessage());
         }
@@ -478,10 +553,15 @@ public class SearchUtil {
         final String ctx = CLASSNAME + ".buildIsNotBetweenOperator";
         try {
             filter.validate();
+            if (isFlattenedField(filter.getField())) {
+                throw new ApiException(String.format(MSG_RANGE_FLATTENED, filter.getField()), HttpStatus.BAD_REQUEST);
+            }
             List<?> values = (List<?>) filter.getValue();
             bool.mustNot(m -> m.range(r -> r.field(filter.getField())
                 .gte(JsonData.of(values.get(0)))
                 .lte(JsonData.of(values.get(1)))));
+        } catch (ApiException e) {
+            throw e;
         } catch (Exception e) {
             throw new RuntimeException(ctx + ": " + e.getLocalizedMessage());
         }
@@ -517,7 +597,15 @@ public class SearchUtil {
         final String ctx = CLASSNAME + ".buildEndsWith";
         try {
             filter.validate();
-            bool.filter(f -> f.wildcard(w -> w.field(filter.getField()).value(String.format("*%1$s", filter.getValue()))));
+            String escaped = escapeWildcardValue(String.valueOf(filter.getValue()));
+            if (isFlattenedField(filter.getField())) {
+                String targetField = stripKeywordSuffix(filter.getField());
+                bool.filter(f -> f.wildcard(w -> w.field(targetField).value("*" + escaped)));
+                return;
+            }
+            bool.filter(f -> f.wildcard(w -> w.field(filter.getField()).value("*" + escaped).caseInsensitive(true)));
+        } catch (ApiException e) {
+            throw e;
         } catch (Exception e) {
             throw new RuntimeException(ctx + ": " + e.getLocalizedMessage());
         }
@@ -527,9 +615,18 @@ public class SearchUtil {
         final String ctx = CLASSNAME + ".buildNotEndsWith";
         try {
             filter.validate();
+            String escaped = escapeWildcardValue(String.valueOf(filter.getValue()));
+            if (isFlattenedField(filter.getField())) {
+                String targetField = stripKeywordSuffix(filter.getField());
+                bool.mustNot(n -> n.wildcard(w -> w.field(targetField).value("*" + escaped)));
+                return;
+            }
             bool.filter(f -> f.bool(b -> b.mustNot(n -> n.wildcard(w -> w
                 .field(filter.getField())
-                .value(String.format("*%1$s", filter.getValue()))))));
+                .value("*" + escaped)
+                .caseInsensitive(true)))));
+        } catch (ApiException e) {
+            throw e;
         } catch (Exception e) {
             throw new RuntimeException(ctx + ": " + e.getLocalizedMessage());
         }
@@ -539,11 +636,14 @@ public class SearchUtil {
         final String ctx = CLASSNAME + ".buildStartWith";
         try {
             filter.validate();
+            String raw = String.valueOf(filter.getValue());
             if (isFlattenedField(filter.getField())) {
-                bool.filter(f -> f.prefix(p -> p.field(filter.getField()).value(String.valueOf(filter.getValue()))));
+                String targetField = stripKeywordSuffix(filter.getField());
+                bool.filter(f -> f.prefix(p -> p.field(targetField).value(raw)));
                 return;
             }
-            bool.filter(f -> f.wildcard(w -> w.field(filter.getField()).value(String.format("%1$s*", filter.getValue()))));
+            String escaped = escapeWildcardValue(raw);
+            bool.filter(f -> f.wildcard(w -> w.field(filter.getField()).value(escaped + "*").caseInsensitive(true)));
         } catch (ApiException e) {
             throw e;
         } catch (Exception e) {
@@ -555,13 +655,43 @@ public class SearchUtil {
         final String ctx = CLASSNAME + ".buildNotStartWith";
         try {
             filter.validate();
+            String raw = String.valueOf(filter.getValue());
             if (isFlattenedField(filter.getField())) {
-                bool.mustNot(n -> n.prefix(p -> p.field(filter.getField()).value(String.valueOf(filter.getValue()))));
+                String targetField = stripKeywordSuffix(filter.getField());
+                bool.mustNot(n -> n.prefix(p -> p.field(targetField).value(raw)));
                 return;
             }
+            String escaped = escapeWildcardValue(raw);
             bool.filter(f -> f.bool(b -> b.mustNot(n -> n.wildcard(w -> w
                 .field(filter.getField())
-                .value(String.format("%1$s*", filter.getValue()))))));
+                .value(escaped + "*")
+                .caseInsensitive(true)))));
+        } catch (ApiException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException(ctx + ": " + e.getLocalizedMessage());
+        }
+    }
+
+    private static void buildInCidrOperator(BoolQuery.Builder bool, FilterType filter) {
+        final String ctx = CLASSNAME + ".buildInCidrOperator";
+        try {
+            filter.validate();
+            String cidr = validateCidr(String.valueOf(filter.getValue()));
+            bool.filter(f -> f.term(t -> t.field(filter.getField()).value(FieldValue.of(cidr))));
+        } catch (ApiException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException(ctx + ": " + e.getLocalizedMessage());
+        }
+    }
+
+    private static void buildNotInCidrOperator(BoolQuery.Builder bool, FilterType filter) {
+        final String ctx = CLASSNAME + ".buildNotInCidrOperator";
+        try {
+            filter.validate();
+            String cidr = validateCidr(String.valueOf(filter.getValue()));
+            bool.mustNot(n -> n.term(t -> t.field(filter.getField()).value(FieldValue.of(cidr))));
         } catch (ApiException e) {
             throw e;
         } catch (Exception e) {
@@ -665,7 +795,7 @@ public class SearchUtil {
                 srb.sort(s -> s.field(f -> f.field("_source").order(SortOrder.Desc)));
             else
                 sort.forEach(order -> {
-                    if (isFlattenedField(order.getProperty()) || "event".equals(order.getProperty())) {
+                    if (isFlattenedField(order.getProperty()) || isBagRoot(order.getProperty())) {
                         throw new ApiException(String.format(MSG_SORT_FLATTENED, order.getProperty()), HttpStatus.BAD_REQUEST);
                     }
                     srb.sort(s -> s.field(f -> f.field(order.getProperty())
@@ -703,7 +833,7 @@ public class SearchUtil {
             Sort sort = pageable.getSort();
             if (sort.isSorted()) {
                 sort.forEach(order -> {
-                    if (isFlattenedField(order.getProperty()) || "event".equals(order.getProperty())) {
+                    if (isFlattenedField(order.getProperty()) || isBagRoot(order.getProperty())) {
                         throw new ApiException(String.format(MSG_SORT_FLATTENED, order.getProperty()), HttpStatus.BAD_REQUEST);
                     }
                     srb.sort(s -> s.field(f -> f.field(order.getProperty())

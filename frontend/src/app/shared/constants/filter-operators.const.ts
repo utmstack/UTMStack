@@ -18,6 +18,8 @@ export const FILTER_OPERATORS: OperatorsType[] = [
   {name: 'does not start with', operator: ElasticOperatorsEnum.NOT_START_WITH, inverse: ElasticOperatorsEnum.START_WITH},
   {name: 'end with', operator: ElasticOperatorsEnum.ENDS_WITH, inverse: ElasticOperatorsEnum.NOT_ENDS_WITH},
   {name: 'does not end with', operator: ElasticOperatorsEnum.NOT_ENDS_WITH, inverse: ElasticOperatorsEnum.ENDS_WITH},
+  {name: 'is in CIDR', operator: ElasticOperatorsEnum.IN_CIDR, inverse: ElasticOperatorsEnum.NOT_IN_CIDR},
+  {name: 'is not in CIDR', operator: ElasticOperatorsEnum.NOT_IN_CIDR, inverse: ElasticOperatorsEnum.IN_CIDR},
   // {name: 'fields contain', operator: ElasticOperatorsEnum.IS_IN_FIELD, inverse: ElasticOperatorsEnum.IS_NOT_FIELD},
   // {name: 'fields does not contain', operator: ElasticOperatorsEnum.IS_NOT_FIELD, inverse: ElasticOperatorsEnum.IS_IN_FIELD}
 ];

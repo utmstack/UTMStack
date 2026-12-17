@@ -74,7 +74,16 @@ export class ConditionItemComponent implements OnInit {
   }
 
   refreshOperators() {
+    if (!this.field) {
+      this.operators = [];
+      return;
+    }
     this.operators = this.operatorsService.getOperators(this.field, this.operators);
+    const currentOp = this.group.get('operator').value;
+    if (currentOp && !this.operators.some(op => op.operator === currentOp)) {
+      this.group.get('operator').reset();
+      this.group.get('value').reset();
+    }
   }
 
   /**

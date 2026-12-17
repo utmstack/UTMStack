@@ -146,4 +146,17 @@ class SqlQueryFilterServiceTest {
         assertTrue(sql.contains("(f1 NOT LIKE '%x%' AND f2 NOT LIKE '%x%')"),
                 "unexpected sql: " + sql);
     }
+
+    @Test
+    void inCidrAndNotInCidrEmitQuotedEqualsAndNotEquals() {
+        String inSql = service.applyFilters("SELECT * FROM t",
+                List.of(filter("adversary.ip", OperatorType.IN_CIDR, "10.20.0.0/16")));
+        assertTrue(inSql.contains("adversary.ip = '10.20.0.0/16'"),
+                "unexpected sql: " + inSql);
+
+        String notInSql = service.applyFilters("SELECT * FROM t",
+                List.of(filter("adversary.ip", OperatorType.NOT_IN_CIDR, "10.20.0.0/16")));
+        assertTrue(notInSql.contains("adversary.ip <> '10.20.0.0/16'"),
+                "unexpected sql: " + notInSql);
+    }
 }

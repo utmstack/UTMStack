@@ -177,4 +177,122 @@ public class SearchUtilFlattenedTest {
             .toList();
         assertEquals(List.of("event", "log"), fields);
     }
+
+    @Test
+    public void alertEmbeddedBagFieldsPreservePrefixForIsAndExist() {
+        Query isQuery = SearchUtil.toQuery(List.of(f(OperatorType.IS, "lastEvent.event.eventCode", "4624")));
+        BoolQuery isBool = bool(isQuery);
+        Query dual = clauses(isBool).stream().filter(Query::isBool).findFirst().orElseThrow();
+        assertTrue(dual.bool().should().stream().anyMatch(s -> s.isTerm()
+            && "lastEvent.event.eventCode".equals(s.term().field())));
+        assertTrue(dual.bool().should().stream().anyMatch(s -> s.isMatchPhrase()
+            && "lastEvent.log.eventCode".equals(s.matchPhrase().field())));
+
+        Query existQuery = SearchUtil.toQuery(List.of(f(OperatorType.EXIST, "events.event.CommandLine", null)));
+        BoolQuery existBool = bool(existQuery);
+        Query existDual = clauses(existBool).stream().filter(Query::isBool).findFirst().orElseThrow();
+        List<String> existFields = existDual.bool().should().stream()
+            .filter(Query::isExists)
+            .map(s -> s.exists().field())
+            .toList();
+        assertEquals(
+            List.of("events.event.CommandLine", "events.log.CommandLine", "events.log.CommandLine.keyword"),
+            existFields);
+    }
+
+    @Test
+    public void startWithAndEndsWithEscapeWildcardMetacharacters() {
+        String windowsPath = "C:\\Program Files (x86)\\App*1?\\bin:8080";
+        String expectedEscaped = "C:\\\\Program Files (x86)\\\\App\\*1\\?\\\\bin:8080";
+
+        Query sw = SearchUtil.toQuery(List.of(f(OperatorType.START_WITH, "target.file.keyword", windowsPath)));
+        Query swClause = clauses(bool(sw)).get(0);
+        assertTrue(swClause.isWildcard());
+        assertEquals("target.file.keyword", swClause.wildcard().field());
+        assertEquals(expectedEscaped + "*", swClause.wildcard().value());
+        assertEquals(Boolean.TRUE, swClause.wildcard().caseInsensitive());
+
+        Query ew = SearchUtil.toQuery(List.of(f(OperatorType.ENDS_WITH, "lastEvent.event.CommandLine.keyword", windowsPath)));
+        Query ewClause = clauses(bool(ew)).get(0);
+        assertTrue(ewClause.isWildcard());
+        assertEquals("lastEvent.event.CommandLine", ewClause.wildcard().field());
+        assertEquals("*" + expectedEscaped, ewClause.wildcard().value());
+        assertNull(ewClause.wildcard().caseInsensitive());
+
+        Query flatSw = SearchUtil.toQuery(List.of(f(OperatorType.START_WITH, "lastEvent.event.CommandLine.keyword", windowsPath)));
+        Query flatSwClause = clauses(bool(flatSw)).get(0);
+        assertTrue(flatSwClause.isPrefix());
+        assertEquals("lastEvent.event.CommandLine", flatSwClause.prefix().field());
+        assertEquals(windowsPath, flatSwClause.prefix().value());
+    }
+
+    @Test
+    public void containUsesEscapedWildcardInsteadOfQueryString() {
+        String special = "C:\\Program Files (x86)\\Vendor:1\\svc.exe";
+        String expectedEscaped = "C:\\\\Program Files (x86)\\\\Vendor:1\\\\svc.exe";
+
+        // flat_object field
+        Query flat = SearchUtil.toQuery(List.of(f(OperatorType.CONTAIN, "lastEvent.event.CommandLine", special)));
+        Query flatClause = clauses(bool(flat)).get(0);
+        assertTrue(flatClause.isWildcard(), "CONTAIN on flat_object must use wildcard, got: " + flat);
+        assertEquals("lastEvent.event.CommandLine", flatClause.wildcard().field());
+        assertEquals("*" + expectedEscaped + "*", flatClause.wildcard().value());
+
+        // .keyword multifield
+        Query kw = SearchUtil.toQuery(List.of(f(OperatorType.CONTAIN, "target.file.keyword", special)));
+        Query kwClause = clauses(bool(kw)).get(0);
+        assertTrue(kwClause.isWildcard(), "CONTAIN on .keyword must use wildcard, got: " + kw);
+        assertEquals("*" + expectedEscaped + "*", kwClause.wildcard().value());
+        assertEquals(Boolean.TRUE, kwClause.wildcard().caseInsensitive());
+
+        // bare field (could be bare keyword like tags or analyzed text like target.file)
+        Query bare = SearchUtil.toQuery(List.of(f(OperatorType.DOES_NOT_CONTAIN, "tags", "False positive")));
+        BoolQuery bareBool = bool(bare);
+        assertEquals(1, bareBool.mustNot().size());
+        Query negated = bareBool.mustNot().get(0);
+        assertTrue(negated.isBool());
+        assertTrue(negated.bool().should().stream().anyMatch(s -> s.isWildcard()
+            && "*False positive*".equals(s.wildcard().value())));
+        assertTrue(negated.bool().should().stream().anyMatch(s -> s.isMatchPhrase()
+            && "False positive".equals(s.matchPhrase().query())));
+    }
+
+    @Test
+    public void inCidrAndNotInCidrEmitTermAndValidateSyntax() {
+        Query v4 = SearchUtil.toQuery(List.of(f(OperatorType.IN_CIDR, "adversary.ip", " 10.20.0.0/16 ")));
+        Query v4Clause = clauses(bool(v4)).get(0);
+        assertTrue(v4Clause.isTerm());
+        assertEquals("adversary.ip", v4Clause.term().field());
+        assertEquals("10.20.0.0/16", v4Clause.term().value().stringValue());
+
+        Query v6 = SearchUtil.toQuery(List.of(f(OperatorType.NOT_IN_CIDR, "target.ip", "2001:db8::/32")));
+        BoolQuery v6Bool = bool(v6);
+        assertEquals(1, v6Bool.mustNot().size());
+        assertTrue(v6Bool.mustNot().get(0).isTerm());
+        assertEquals("2001:db8::/32", v6Bool.mustNot().get(0).term().value().stringValue());
+
+        for (String bad : List.of("10.20.0.0", "10.20.0.0/33", "10.20.0.0/+24", "10.20.0.0/-1",
+            "2001:db8::/129", "example.com/24", "999.1.1.1/24", "/24", "10.0.0.1/")) {
+            ApiException ex = assertThrows(ApiException.class,
+                () -> SearchUtil.toQuery(List.of(f(OperatorType.IN_CIDR, "adversary.ip", bad))),
+                "Expected BAD_REQUEST for invalid CIDR: " + bad);
+            assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+        }
+    }
+
+    @Test
+    public void betweenAndSortOnEmbeddedFlattenedFieldsThrowBadRequest() {
+        ApiException rangeEx = assertThrows(ApiException.class,
+            () -> SearchUtil.toQuery(List.of(f(OperatorType.IS_BETWEEN, "lastEvent.event.port", List.of("1", "1024")))));
+        assertEquals(HttpStatus.BAD_REQUEST, rangeEx.getStatus());
+
+        SearchRequest.Builder srb = new SearchRequest.Builder();
+        ApiException sortEx = assertThrows(ApiException.class,
+            () -> SearchUtil.applySort(srb, Sort.by(Sort.Order.asc("lastEvent.event.CommandLine"))));
+        assertEquals(HttpStatus.BAD_REQUEST, sortEx.getStatus());
+
+        ApiException rootSortEx = assertThrows(ApiException.class,
+            () -> SearchUtil.applySort(srb, Sort.by(Sort.Order.asc("events.event"))));
+        assertEquals(HttpStatus.BAD_REQUEST, rootSortEx.getStatus());
+    }
 }

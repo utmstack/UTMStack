@@ -159,6 +159,21 @@ func isDuplicate(alert *plugins.Alert) bool {
 	return false
 }
 
+func buildParentAlertFilter(bb *sdkos.BoolBuilder, alertName, alertString string, fields []string) bool {
+	// 1. Filter by Name (always)
+	bb.FilterTerm("name", alertName)
+
+	// 2. Must NOT match existing ParentId (we want strictly the parent, or another orphan, not a child)
+	// Original logic: MustNot exists field "parentId"
+	bb.MustNotExists("parentId")
+
+	// 3. Never group onto or reopen Completed/closed alerts (e.g. False positive);
+	// a recurrence after closure starts a fresh parent alert in Automatic review.
+	bb.MustNotTerm("status", statusCompleted)
+
+	return addAlertGroupingTerms(bb, alertString, fields)
+}
+
 func getPreviousAlertId(alert *plugins.Alert) *string {
 	// Recover from panics to ensure the function doesn't terminate
 	defer func() {
@@ -187,14 +202,7 @@ func getPreviousAlertId(alert *plugins.Alert) *string {
 	// Create BoolBuilder
 	bb := sdkos.NewBoolBuilder(ctx, indices, "plugin_com.utmstack.alerts")
 
-	// 1. Filter by Name (always)
-	bb.FilterTerm("name", alert.Name)
-
-	// 2. Must NOT match existing ParentId (we want strictly the parent, or another orphan, not a child)
-	// Original logic: MustNot exists field "parentId"
-	bb.MustNotExists("parentId")
-
-	if !addAlertGroupingTerms(bb, *alertString, alert.GroupBy) {
+	if !buildParentAlertFilter(bb, alert.Name, *alertString, alert.GroupBy) {
 		return nil
 	}
 
@@ -227,7 +235,6 @@ func getPreviousAlertId(alert *plugins.Alert) *string {
 
 		if err == nil {
 			if hits.Hits.Total.Value != 0 {
-				go updateParentAlertToOpen(hits.Hits.Hits[0])
 				return utils.PointerOf(hits.Hits.Hits[0].ID)
 			}
 			return nil
@@ -357,73 +364,4 @@ func newAlert(alert *plugins.Alert, parentId *string) error {
 
 	// This should never be reached, but just in case
 	return nil
-}
-
-func updateParentAlertToOpen(parentHit sdkos.Hit) {
-	defer func() {
-		if r := recover(); r != nil {
-			_ = catcher.Error("recovered from panic in updateParentAlertToOpen", nil, map[string]any{
-				"panic":    r,
-				"parentId": parentHit.ID,
-				"process":  "plugin_com.utmstack.alerts",
-			})
-		}
-	}()
-
-	var parentAlert AlertFields
-	err := parentHit.Source.ParseSource(&parentAlert)
-	if err != nil {
-		_ = catcher.Error("cannot parse parent alert source", err, map[string]any{
-			"parentId": parentHit.ID,
-			"process":  "plugin_com.utmstack.alerts",
-		})
-		return
-	}
-
-	// Only update if it is Completed status
-	if parentAlert.Status == 5 {
-		parentAlert.Status = 2
-		parentAlert.StatusLabel = "Open"
-
-		err := parentHit.Source.SetSource(parentAlert)
-		if err != nil {
-			_ = catcher.Error("cannot set updated parent alert source", err, map[string]any{
-				"parentId": parentHit.ID,
-				"process":  "plugin_com.utmstack.alerts",
-			})
-			return
-		}
-
-		maxRetries := 3
-		retryDelay := 2 * time.Second
-
-		for retry := 0; retry < maxRetries; retry++ {
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-
-			err := parentHit.Save(ctx)
-			cancel()
-
-			if err != nil {
-				_ = catcher.Error("failed to update parent alert to Open, retrying", err, map[string]any{
-					"parentId":   parentHit.ID,
-					"retry":      retry + 1,
-					"maxRetries": maxRetries,
-					"process":    "alerts-plugin",
-				})
-
-				if retry < maxRetries-1 {
-					time.Sleep(retryDelay)
-					retryDelay *= 2
-				}
-				continue
-			}
-
-			return
-		}
-
-		_ = catcher.Error("all retries failed when updating parent alert to Open", nil, map[string]any{
-			"parentId": parentHit.ID,
-			"process":  "alerts-plugin",
-		})
-	}
 }

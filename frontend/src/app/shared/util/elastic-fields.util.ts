@@ -4,10 +4,16 @@ import {ElasticSearchFieldInfoType} from '../types/elasticsearch/elastic-search-
 export function resolveIcon(field: ElasticSearchFieldInfoType): string {
   switch (field.type) {
     case ElasticDataTypesEnum.TEXT:
+    case ElasticDataTypesEnum.KEYWORD:
+    case ElasticDataTypesEnum.FLATTENED:
       return 'icon-text-color';
     case ElasticDataTypesEnum.LONG:
-      return 'icon-hash';
+    case ElasticDataTypesEnum.INTEGER:
+    case ElasticDataTypesEnum.SHORT:
+    case ElasticDataTypesEnum.BYTE:
     case ElasticDataTypesEnum.FLOAT:
+    case ElasticDataTypesEnum.DOUBLE:
+    case ElasticDataTypesEnum.NUMBER:
       return 'icon-hash';
     case ElasticDataTypesEnum.DATE:
       return 'icon-calendar52';

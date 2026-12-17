@@ -208,6 +208,64 @@ func TestBuildDuplicateFilterExcludesCompletedStatus(t *testing.T) {
 	}
 }
 
+func TestBuildParentAlertFilterExcludesCompletedStatus(t *testing.T) {
+	alert := &plugins.Alert{
+		Name:       "Windows audit log was cleared",
+		DataSource: "win01",
+		Adversary:  &plugins.Side{Ip: "203.0.113.42"},
+	}
+	wire, err := utils.ProtoMessageToString(alert)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	builder := sdkos.NewBoolBuilder(context.Background(), nil, "parent-filter-test")
+	if !buildParentAlertFilter(builder, alert.Name, *wire, []string{"dataSource", "adversary.ip"}) {
+		t.Fatal("expected buildParentAlertFilter to return true")
+	}
+
+	query, errs := builder.BuildWithErrors()
+	if len(errs) != 0 {
+		t.Fatalf("unexpected builder errors: %v", errs)
+	}
+
+	var foundMustNotCompleted, foundMustNotParentId bool
+	for _, clause := range query.Bool.MustNot {
+		if term, ok := clause.Term["status"]; ok {
+			if term["value"] == statusCompleted || term["value"] == float64(statusCompleted) {
+				foundMustNotCompleted = true
+			}
+		}
+		if clause.Exists != nil && clause.Exists["field"] == "parentId" {
+			foundMustNotParentId = true
+		}
+	}
+	if !foundMustNotCompleted {
+		encoded, _ := json.Marshal(query)
+		t.Fatalf("expected must_not status=%d in parent alert filter, got: %s", statusCompleted, encoded)
+	}
+	if !foundMustNotParentId {
+		encoded, _ := json.Marshal(query)
+		t.Fatalf("expected must_not exists parentId in parent alert filter, got: %s", encoded)
+	}
+
+	terms := map[string]any{}
+	for _, clause := range query.Bool.Filter {
+		for field, term := range clause.Term {
+			terms[field] = term["value"]
+		}
+	}
+	wantTerms := map[string]any{
+		"name":         "Windows audit log was cleared",
+		"dataSource":   "win01",
+		"adversary.ip": "203.0.113.42",
+	}
+	if !reflect.DeepEqual(terms, wantTerms) {
+		encoded, _ := json.Marshal(query)
+		t.Fatalf("parent alert filter terms differ: got %v (%s), want %v", terms, encoded, wantTerms)
+	}
+}
+
 func TestNoRuleGroupsByBareOrigin(t *testing.T) {
 	err := filepath.WalkDir("../../rules", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".yml") {
