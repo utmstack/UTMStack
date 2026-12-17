@@ -263,7 +263,7 @@ export function AlertsPage() {
   }, [page, refreshList, refreshStats])
 
   const socAiConfigured = useSocAiConfigured()
-  const { applyStatus, applyTags, updateNotes, updateAssignee, exportCsv, generateAiSummary, aiGenerating } = useAlertMutations({
+  const { applyStatus, applyTags, updateNotes, updateAssignee, exportCsv, generateAiSummary, aiGenerating, pending: mutationPending } = useAlertMutations({
     refresh,
     clearSelection: () => setSelected(new Set()),
     openAlert,
@@ -420,13 +420,13 @@ export function AlertsPage() {
               count={selected.size}
               tagCatalog={tagCatalog}
               onClear={() => setSelected(new Set())}
-              onStatus={(s) => void applyStatus([...selected], s)}
+              onStatus={(s, obs) => void applyStatus([...selected], s, obs)}
               onTag={(tag) => void applyTags([...selected], [tag])}
               onIncident={() => setIncidentTargets(selectedAlerts)}
             />
           )}
 
-          <div className={`mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card ${loading && '[&_*]:cursor-wait'}`}
+          <div className={`mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card ${(loading || mutationPending) && '[&_*]:cursor-wait'}`}
           onClickCapture={(ev)=>{
             if(loading){
               ev.stopPropagation();
