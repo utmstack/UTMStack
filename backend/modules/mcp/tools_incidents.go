@@ -94,7 +94,7 @@ func registerIncidentMain(m *Module) {
 		})
 
 	Add(m, &mcp.Tool{
-		Name:        "incidents.change_status",
+		Name:        "incidents.update_status",
 		Title:       "Change incident status / metadata",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, Gate{Permission: "incidents.write"},
@@ -170,7 +170,7 @@ type incidentAlertsCreateInput struct {
 type incidentAlertsUpdateStatusInput struct {
 	IncidentID  uuid.UUID `json:"incident_id"`
 	AlertIDs    []string  `json:"alert_ids"`
-	AlertStatus string    `json:"status"`
+	AlertStatus string    `json:"status" jsonschema:"one of: Open, In review, Completed, Merged"`
 }
 
 type incidentAlertsUpdateInput struct {
@@ -205,7 +205,7 @@ func registerIncidentAlerts(m *Module) {
 		})
 
 	Add(m, &mcp.Tool{
-		Name: "incident_alerts.update_status", Title: "Update incident-alert status",
+		Name: "incident_alerts.update_alert_status", Title: "Update incident-alert status",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, Gate{Permission: "incidents.write"},
 		func(ctx context.Context, actor *authz.Actor, in incidentAlertsUpdateStatusInput) (any, error) {
