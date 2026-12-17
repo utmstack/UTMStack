@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Flame, X, Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/shared/lib/utils'
@@ -41,6 +41,8 @@ export function AlertDrawer({
   onAssign,
   onGenerateAi,
   aiGenerating = false,
+  notesSaving = false,
+  pending = false,
 }: {
   alert: Alert
   tagCatalog: AlertTag[]
@@ -57,6 +59,8 @@ export function AlertDrawer({
   /** Absent when SOC-AI is not configured, which hides the generate button. */
   onGenerateAi?: () => void
   aiGenerating?: boolean
+  notesSaving?: boolean
+  pending?: boolean
 }) {
   const { t } = useTranslation()
   const backdrop = useBackdropDismiss(onClose)
@@ -66,6 +70,9 @@ export function AlertDrawer({
   // `notes` stores only the analyst's own free text; any AI assessment block is
   // kept separate so the SOC AI note is preserved when the analyst saves.
   const [notes, setNotes] = useState(userNotePart(a.notes))
+  useEffect(() => {
+    setNotes(userNotePart(a.notes))
+  }, [a.id, a.notes])
   // The SOC AI agent may write its assessment into notes OR statusObservation.
   const aiNote = parseAiNote(a.notes) ?? parseAiNote(a.statusObservation)
   const sk = sevKey(a)
@@ -79,7 +86,10 @@ export function AlertDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-stretch justify-end bg-black/40 backdrop-blur-sm"
+      className={cn(
+        'fixed inset-0 z-50 flex items-stretch justify-end bg-black/40 backdrop-blur-sm',
+        pending && '[&_*]:cursor-wait'
+      )}
       {...backdrop}
     >
       <div className="flex w-full max-w-[760px] flex-col overflow-hidden border-l border-border bg-card shadow-xl">
@@ -275,12 +285,13 @@ export function AlertDrawer({
                   placeholder={t('alerts.drawer.notesPlaceholder')}
                   className="w-full rounded-md border border-input bg-background/40 p-2 text-xs focus-visible:border-ring focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 />
-                <div className="mt-2 flex justify-end">
+                <div className={cn('mt-2 flex justify-end', notesSaving && 'cursor-wait')}>
                   <Button
                     size="sm"
-                    disabled={notes.trim() === userNotePart(a.notes)}
+                    disabled={notesSaving || notes.trim() === userNotePart(a.notes)}
                     onClick={() => onNotes(combineUserNote(notes, a.notes))}
                   >
+                    {notesSaving && <Loader2 className="mr-1.5 h-3 w-3 animate-spin" />}
                     {t('alerts.drawer.saveNotes')}
                   </Button>
                 </div>

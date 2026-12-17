@@ -26,6 +26,9 @@ export interface UseAlertMutationsResult {
   generateAiSummary: (alert: Alert) => Promise<void>
   /** Ids of the alerts whose summary is being generated. */
   aiGenerating: ReadonlySet<string>
+  /** True while any mutation HTTP call is in flight. */
+  pending: boolean
+  notesSaving: boolean
 }
 
 /**
@@ -46,6 +49,8 @@ export function useAlertMutations({
 }: UseAlertMutationsArgs): UseAlertMutationsResult {
   const { t } = useTranslation()
   const [aiGenerating, setAiGenerating] = useState<ReadonlySet<string>>(new Set())
+  const [pending, setPending] = useState(false)
+  const [notesSaving, setNotesSaving] = useState(false)
   // The wait outlives the drawer: closing it must not lose the result, but
   // leaving the page must stop it.
   const mounted = useRef(true)
@@ -74,18 +79,22 @@ export function useAlertMutations({
 
   const applyStatus = useCallback(
     async (ids: string[], status: string, observation = '', fp = false) => {
+      setPending(true)
       try {
         await svc.updateStatus(ids, status, observation, fp)
         toast.success(t('alerts.toast.statusUpdated'))
         clearSelection()
-        patcher?.(ids, { status }) // in-place, keeps the page; no full refresh
+        const patch: Partial<Alert> = observation ? { status, statusObservation: observation } : { status }
+        patcher?.(ids, patch) // in-place, keeps the page; no full refresh
         refreshAfterMutation?.() // tab counts change, but the page stays put
         if (openAlert && ids.includes(openAlert.id)) {
-          setOpenAlert({ ...openAlert, status })
+          setOpenAlert({ ...openAlert, ...patch })
           refetchOpen(openAlert.id)
         }
       } catch (e) {
         toast.error(e instanceof AlertsHttpError ? e.message : t('alerts.toast.statusFailed'))
+      } finally {
+        setPending(false)
       }
     },
     [t, clearSelection, patcher, refreshAfterMutation, openAlert, setOpenAlert, refetchOpen]
@@ -93,6 +102,7 @@ export function useAlertMutations({
 
   const applyTags = useCallback(
     async (ids: string[], tags: string[]) => {
+      setPending(true)
       try {
         await svc.updateTags(ids, tags)
         toast.success(t('alerts.toast.tagsUpdated'))
@@ -104,6 +114,8 @@ export function useAlertMutations({
         }
       } catch (e) {
         toast.error(e instanceof AlertsHttpError ? e.message : t('alerts.toast.tagsFailed'))
+      } finally {
+        setPending(false)
       }
     },
     [t, clearSelection, patcher, openAlert, setOpenAlert, refetchOpen]
@@ -111,22 +123,29 @@ export function useAlertMutations({
 
   const updateNotes = useCallback(
     async (alertId: string, notes: string) => {
+      setPending(true)
+      setNotesSaving(true)
       try {
         await svc.updateNotes(alertId, notes)
         toast.success(t('alerts.toast.notesSaved'))
+        patcher?.([alertId], { notes })
         if (openAlert && openAlert.id === alertId) {
           setOpenAlert({ ...openAlert, notes })
           refetchOpen(alertId)
         }
       } catch {
         toast.error(t('alerts.toast.notesFailed'))
+      } finally {
+        setPending(false)
+        setNotesSaving(false)
       }
     },
-    [t, openAlert, setOpenAlert, refetchOpen]
+    [t, patcher, openAlert, setOpenAlert, refetchOpen]
   )
 
   const updateAssignee = useCallback(
     async (alertId: string, assignee: string) => {
+      setPending(true)
       try {
         await svc.updateAssignee(alertId, assignee)
         toast.success(assignee ? t('alerts.toast.assigned') : t('alerts.toast.unassigned'))
@@ -137,6 +156,8 @@ export function useAlertMutations({
         refresh()
       } catch {
         toast.error(t('alerts.toast.assignFailed'))
+      } finally {
+        setPending(false)
       }
     },
     [t, openAlert, setOpenAlert, refetchOpen, refresh]
@@ -186,5 +207,5 @@ export function useAlertMutations({
     [t, refresh, setOpenAlert]
   )
 
-  return { applyStatus, applyTags, updateNotes, updateAssignee, exportCsv, generateAiSummary, aiGenerating }
+  return { applyStatus, applyTags, updateNotes, updateAssignee, exportCsv, generateAiSummary, aiGenerating, pending, notesSaving }
 }

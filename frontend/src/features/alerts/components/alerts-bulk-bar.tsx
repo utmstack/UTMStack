@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { ChevronDown, Flame, Tag as TagIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { STATUS_VALUE, type AlertTag, type StatusKey } from '../types/alert.types'
 import { Menu } from './menu'
+import { StatusObservationModal } from './status-observation-modal'
 
 export function AlertsBulkBar({
   count,
@@ -14,11 +16,13 @@ export function AlertsBulkBar({
   count: number
   tagCatalog: AlertTag[]
   onClear: () => void
-  onStatus: (status: string) => void
+  onStatus: (status: string, observation?: string) => void
   onTag: (tag: string) => void
   onIncident: () => void
 }) {
   const { t } = useTranslation()
+  // 'completed' requires an observation note before committing, like the single-alert flow.
+  const [pendingCompleted, setPendingCompleted] = useState(false)
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs">
       <span className="font-medium">{t('alerts.bulk.selected', { count })}</span>
@@ -27,7 +31,9 @@ export function AlertsBulkBar({
         {(['open', 'in_review', 'completed'] as StatusKey[]).map((k) => (
           <button
             key={k}
-            onClick={() => onStatus(STATUS_VALUE[k])}
+            onClick={() =>
+              k === 'completed' ? setPendingCompleted(true) : onStatus(STATUS_VALUE[k])
+            }
             className="block w-full px-3 py-1.5 text-left text-sm hover:bg-muted"
           >
             {t(`alerts.status.${k}`)}
@@ -57,6 +63,16 @@ export function AlertsBulkBar({
       <button onClick={onClear} className="ml-auto text-muted-foreground hover:text-foreground">
         {t('alerts.bulk.clear')}
       </button>
+      {pendingCompleted && (
+        <StatusObservationModal
+          title={t('alerts.status.completed')}
+          onCancel={() => setPendingCompleted(false)}
+          onConfirm={(observation) => {
+            onStatus(STATUS_VALUE.completed, observation)
+            setPendingCompleted(false)
+          }}
+        />
+      )}
     </div>
   )
 }
