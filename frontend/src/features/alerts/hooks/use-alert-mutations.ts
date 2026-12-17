@@ -84,10 +84,11 @@ export function useAlertMutations({
         await svc.updateStatus(ids, status, observation, fp)
         toast.success(t('alerts.toast.statusUpdated'))
         clearSelection()
-        patcher?.(ids, { status }) // in-place, keeps the page; no full refresh
+        const patch: Partial<Alert> = observation ? { status, statusObservation: observation } : { status }
+        patcher?.(ids, patch) // in-place, keeps the page; no full refresh
         refreshAfterMutation?.() // tab counts change, but the page stays put
         if (openAlert && ids.includes(openAlert.id)) {
-          setOpenAlert({ ...openAlert, status })
+          setOpenAlert({ ...openAlert, ...patch })
           refetchOpen(openAlert.id)
         }
       } catch (e) {
@@ -127,6 +128,7 @@ export function useAlertMutations({
       try {
         await svc.updateNotes(alertId, notes)
         toast.success(t('alerts.toast.notesSaved'))
+        patcher?.([alertId], { notes })
         if (openAlert && openAlert.id === alertId) {
           setOpenAlert({ ...openAlert, notes })
           refetchOpen(alertId)
@@ -138,7 +140,7 @@ export function useAlertMutations({
         setNotesSaving(false)
       }
     },
-    [t, openAlert, setOpenAlert, refetchOpen]
+    [t, patcher, openAlert, setOpenAlert, refetchOpen]
   )
 
   const updateAssignee = useCallback(
