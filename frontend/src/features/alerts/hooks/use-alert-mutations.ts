@@ -28,6 +28,7 @@ export interface UseAlertMutationsResult {
   aiGenerating: ReadonlySet<string>
   /** True while any mutation HTTP call is in flight. */
   pending: boolean
+  notesSaving: boolean
 }
 
 /**
@@ -49,6 +50,7 @@ export function useAlertMutations({
   const { t } = useTranslation()
   const [aiGenerating, setAiGenerating] = useState<ReadonlySet<string>>(new Set())
   const [pending, setPending] = useState(false)
+  const [notesSaving, setNotesSaving] = useState(false)
   // The wait outlives the drawer: closing it must not lose the result, but
   // leaving the page must stop it.
   const mounted = useRef(true)
@@ -121,6 +123,7 @@ export function useAlertMutations({
   const updateNotes = useCallback(
     async (alertId: string, notes: string) => {
       setPending(true)
+      setNotesSaving(true)
       try {
         await svc.updateNotes(alertId, notes)
         toast.success(t('alerts.toast.notesSaved'))
@@ -132,6 +135,7 @@ export function useAlertMutations({
         toast.error(t('alerts.toast.notesFailed'))
       } finally {
         setPending(false)
+        setNotesSaving(false)
       }
     },
     [t, openAlert, setOpenAlert, refetchOpen]
@@ -201,5 +205,5 @@ export function useAlertMutations({
     [t, refresh, setOpenAlert]
   )
 
-  return { applyStatus, applyTags, updateNotes, updateAssignee, exportCsv, generateAiSummary, aiGenerating, pending }
+  return { applyStatus, applyTags, updateNotes, updateAssignee, exportCsv, generateAiSummary, aiGenerating, pending, notesSaving }
 }

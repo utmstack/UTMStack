@@ -263,7 +263,7 @@ export function AlertsPage() {
   }, [page, refreshList, refreshStats])
 
   const socAiConfigured = useSocAiConfigured()
-  const { applyStatus, applyTags, updateNotes, updateAssignee, exportCsv, generateAiSummary, aiGenerating, pending: mutationPending } = useAlertMutations({
+  const { applyStatus, applyTags, updateNotes, updateAssignee, exportCsv, generateAiSummary, aiGenerating, pending: mutationPending, notesSaving } = useAlertMutations({
     refresh,
     clearSelection: () => setSelected(new Set()),
     openAlert,
@@ -494,6 +494,8 @@ export function AlertsPage() {
           onAssign={(assignee) => void updateAssignee(openAlert.id, assignee)}
           onGenerateAi={socAiConfigured ? () => void generateAiSummary(openAlert) : undefined}
           aiGenerating={aiGenerating.has(openAlert.id)}
+          notesSaving={notesSaving}
+          pending={mutationPending}
         />
       )}
 
