@@ -40,6 +40,7 @@ import {
 import {AUTOMATIC_REVIEW, CLOSED} from '../../../../../shared/constants/alert/alert-status.constant';
 import {FILTER_OPERATORS} from '../../../../../shared/constants/filter-operators.const';
 import {ALERT_INDEX_PATTERN} from '../../../../../shared/constants/main-index-pattern.constant';
+import {ElasticDataTypesEnum} from '../../../../../shared/enums/elastic-data-types.enum';
 import {ElasticOperatorsEnum} from '../../../../../shared/enums/elastic-operators.enum';
 import {ElasticDataService} from '../../../../../shared/services/elasticsearch/elastic-data.service';
 import {AlertTags} from '../../../../../shared/types/alert/alert-tag.type';
@@ -81,6 +82,8 @@ export class AlertRuleCreateComponent implements OnInit, OnDestroy {
     ElasticOperatorsEnum.IS_BETWEEN,
     ElasticOperatorsEnum.IS_NOT_ONE_OF,
     ElasticOperatorsEnum.IS_ONE_OF,
+    ElasticOperatorsEnum.CONTAIN_ONE_OF,
+    ElasticOperatorsEnum.DOES_NOT_CONTAIN_ONE_OF,
   ];
   excludeFields = [ALERT_STATUS_FIELD,
     ALERT_TIMESTAMP_FIELD,
@@ -385,11 +388,24 @@ export class AlertRuleCreateComponent implements OnInit, OnDestroy {
   }
 
   getOperators(conditionField: string) {
-    const field  = this.fields.find(f => f.field === conditionField);
+    const field = this.fields.find(f => f.field === conditionField);
     if (field) {
-      return this.operatorService.getOperators({name: field.field, type: field.type}, this.operators);
+      return this.operatorService
+        .getOperators({name: field.field, type: field.type}, this.operators)
+        .filter(op => !this.excludeOperators.includes(op.operator));
     }
-    return this.operators;
+    if (typeof conditionField === 'string' && (
+      conditionField.startsWith('event.') ||
+      conditionField.startsWith('lastEvent.event.') ||
+      conditionField.startsWith('events.event.')
+    )) {
+      return this.operatorService
+        .getOperators({name: conditionField, type: ElasticDataTypesEnum.FLATTENED}, this.operators)
+        .filter(op => !this.excludeOperators.includes(op.operator));
+    }
+    return this.operatorService
+      .getOperators({name: conditionField || '', type: ElasticDataTypesEnum.TEXT}, this.operators)
+      .filter(op => !this.excludeOperators.includes(op.operator));
   }
 
   onSearch(event: { term: string; items: any[] }) {
@@ -465,30 +481,34 @@ export class AlertRuleCreateComponent implements OnInit, OnDestroy {
     });
   }
 
-  subscribeToFieldChanges() {
-    this.ruleConditions.controls.forEach((group: AbstractControl, index: number) => {
-      const fieldControl = group.get('field');
-      const operatorControl = group.get('operator');
+  private subscribeToConditionFieldChanges(group: AbstractControl) {
+    const fieldControl = group.get('field');
+    const operatorControl = group.get('operator');
 
-      fieldControl.valueChanges
-        .pipe(takeUntil(this.destroy$))
-        .subscribe(newField => {
+    fieldControl.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(newField => {
         const validOperators = this.getOperators(newField).map(op => op.operator);
         if (!validOperators.includes(operatorControl.value)) {
           operatorControl.setValue(null);
         }
       });
+  }
+
+  subscribeToFieldChanges() {
+    this.ruleConditions.controls.forEach((group: AbstractControl) => {
+      this.subscribeToConditionFieldChanges(group);
     });
   }
 
   addRuleCondition() {
-    this.ruleConditions.push(
-      this.createConditionGroup({
-        field: this.fields[0].field,
-        operator: null,
-        value: null
-      }));
-    this.subscribeToFieldChanges();
+    const group = this.createConditionGroup({
+      field: this.fields[0].field,
+      operator: null,
+      value: null
+    });
+    this.ruleConditions.push(group);
+    this.subscribeToConditionFieldChanges(group);
   }
 
   ngOnDestroy(): void {

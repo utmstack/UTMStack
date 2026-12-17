@@ -199,7 +199,11 @@ export class ElasticFilterAddComponent implements OnInit {
     if (index !== -1) {
       return this.fields[index];
     }
-    if (typeof value === 'string' && value.startsWith('event.')) {
+    if (typeof value === 'string' && (
+      value.startsWith('event.') ||
+      value.startsWith('lastEvent.event.') ||
+      value.startsWith('events.event.')
+    )) {
       return {name: value, type: ElasticDataTypesEnum.FLATTENED};
     }
   }
@@ -323,6 +327,17 @@ export class ElasticFilterAddComponent implements OnInit {
     this.formFilter.get('value').setValue([this.valueFrom, this.valueTo]);
   }
 
+
+  isNumericFieldType(): boolean {
+    const t = this.field ? this.field.type : null;
+    return t === ElasticDataTypesEnum.LONG ||
+      t === ElasticDataTypesEnum.INTEGER ||
+      t === ElasticDataTypesEnum.SHORT ||
+      t === ElasticDataTypesEnum.BYTE ||
+      t === ElasticDataTypesEnum.FLOAT ||
+      t === ElasticDataTypesEnum.DOUBLE ||
+      t === ElasticDataTypesEnum.NUMBER;
+  }
 
   resolveIcon(field: ElasticSearchFieldInfoType): string {
     return resolveIcon(field);

@@ -131,23 +131,23 @@ export const EVENT_TAG_RULE_FIELDS: UtmFieldType[] = [
   {label: 'Event Action Result', field: 'events.actionResult', type: ElasticDataTypesEnum.STRING, visible: true},
   {label: 'Event Severity', field: 'events.severity', type: ElasticDataTypesEnum.STRING, visible: true},
   {label: 'Event Protocol', field: 'events.protocol', type: ElasticDataTypesEnum.STRING, visible: true},
-  {label: 'Event Connection Status', field: 'events.connectionStatus', type: ElasticDataTypesEnum.STRING, visible: true},
+  {label: 'Event Connection Status', field: 'events.connectionStatus', type: ElasticDataTypesEnum.KEYWORD, visible: true},
   {label: 'Event Status Code', field: 'events.statusCode', type: ElasticDataTypesEnum.NUMBER, visible: true},
-  {label: 'Event Tenant Name', field: 'events.tenantName', type: ElasticDataTypesEnum.STRING, visible: true},
+  {label: 'Event Tenant Name', field: 'events.tenantName', type: ElasticDataTypesEnum.KEYWORD, visible: true},
   // Origin
-  {label: 'Event Origin IP', field: 'events.origin.ip', type: ElasticDataTypesEnum.STRING, visible: true},
+  {label: 'Event Origin IP', field: 'events.origin.ip', type: ElasticDataTypesEnum.IP, visible: true},
   {label: 'Event Origin Host', field: 'events.origin.host', type: ElasticDataTypesEnum.STRING, visible: true},
   {label: 'Event Origin User', field: 'events.origin.user', type: ElasticDataTypesEnum.STRING, visible: true},
   {label: 'Event Origin Port', field: 'events.origin.port', type: ElasticDataTypesEnum.NUMBER, visible: true},
   {label: 'Event Origin Domain', field: 'events.origin.domain', type: ElasticDataTypesEnum.STRING, visible: true},
   {label: 'Event Origin URL', field: 'events.origin.url', type: ElasticDataTypesEnum.STRING, visible: true},
   {label: 'Event Origin Country', field: 'events.origin.geolocation.country', type: ElasticDataTypesEnum.STRING, visible: true},
-  {label: 'Event Origin Country Code', field: 'events.origin.geolocation.countryCode', type: ElasticDataTypesEnum.STRING, visible: true},
+  {label: 'Event Origin Country Code', field: 'events.origin.geolocation.countryCode', type: ElasticDataTypesEnum.KEYWORD, visible: true},
   {label: 'Event Origin City', field: 'events.origin.geolocation.city', type: ElasticDataTypesEnum.STRING, visible: true},
-  {label: 'Event Origin ASN', field: 'events.origin.geolocation.asn', type: ElasticDataTypesEnum.STRING, visible: true},
+  {label: 'Event Origin ASN', field: 'events.origin.geolocation.asn', type: ElasticDataTypesEnum.NUMBER, visible: true},
   {label: 'Event Origin ASO', field: 'events.origin.geolocation.aso', type: ElasticDataTypesEnum.STRING, visible: true},
   // Target
-  {label: 'Event Target IP', field: 'events.target.ip', type: ElasticDataTypesEnum.STRING, visible: true},
+  {label: 'Event Target IP', field: 'events.target.ip', type: ElasticDataTypesEnum.IP, visible: true},
   {label: 'Event Target Host', field: 'events.target.host', type: ElasticDataTypesEnum.STRING, visible: true},
   {label: 'Event Target User', field: 'events.target.user', type: ElasticDataTypesEnum.STRING, visible: true},
   {label: 'Event Target Port', field: 'events.target.port', type: ElasticDataTypesEnum.NUMBER, visible: true},
@@ -155,9 +155,9 @@ export const EVENT_TAG_RULE_FIELDS: UtmFieldType[] = [
   {label: 'Event Target Domain', field: 'events.target.domain', type: ElasticDataTypesEnum.STRING, visible: true},
   {label: 'Event Target File', field: 'events.target.file', type: ElasticDataTypesEnum.STRING, visible: true},
   {label: 'Event Target Country', field: 'events.target.geolocation.country', type: ElasticDataTypesEnum.STRING, visible: true},
-  {label: 'Event Target Country Code', field: 'events.target.geolocation.countryCode', type: ElasticDataTypesEnum.STRING, visible: true},
+  {label: 'Event Target Country Code', field: 'events.target.geolocation.countryCode', type: ElasticDataTypesEnum.KEYWORD, visible: true},
   {label: 'Event Target City', field: 'events.target.geolocation.city', type: ElasticDataTypesEnum.STRING, visible: true},
-  {label: 'Event Target ASN', field: 'events.target.geolocation.asn', type: ElasticDataTypesEnum.STRING, visible: true},
+  {label: 'Event Target ASN', field: 'events.target.geolocation.asn', type: ElasticDataTypesEnum.NUMBER, visible: true},
   {label: 'Event Target ASO', field: 'events.target.geolocation.aso', type: ElasticDataTypesEnum.STRING, visible: true},
 ];
 
@@ -215,7 +215,7 @@ export const ALERT_FIELDS: UtmFieldType[] = [
   {
     label: 'Target IP',
     field: ALERT_TARGET_IP_FIELD,
-    type: ElasticDataTypesEnum.STRING,
+    type: ElasticDataTypesEnum.IP,
     visible: true,
   },
   {
@@ -289,7 +289,7 @@ export const ALERT_FIELDS: UtmFieldType[] = [
  {
    label: 'Adversary IP',
    field: ALERT_ADVERSARY_IP_FIELD,
-   type: ElasticDataTypesEnum.STRING,
+   type: ElasticDataTypesEnum.IP,
    visible: true,
  },
  {
@@ -569,7 +569,7 @@ export const ALERT_FILTERS_FIELDS: UtmFieldType[] = [
   {
     label: 'Adversary IP',
     field: ALERT_ADVERSARY_IP_FIELD,
-    type: ElasticDataTypesEnum.STRING,
+    type: ElasticDataTypesEnum.IP,
     visible: true,
   },
   {
@@ -617,7 +617,7 @@ export const ALERT_FILTERS_FIELDS: UtmFieldType[] = [
   {
     label: 'Target IP',
     field: ALERT_TARGET_IP_FIELD,
-    type: ElasticDataTypesEnum.STRING,
+    type: ElasticDataTypesEnum.IP,
     visible: true,
   },
   {
@@ -692,13 +692,13 @@ export const EVENT_FIELDS: UtmFieldType[] = [
   {
     label: 'Source IP',
     field: ALERT_SOURCE_IP_FIELD,
-    type: ElasticDataTypesEnum.STRING,
+    type: ElasticDataTypesEnum.IP,
     visible: true,
   },
   {
     label: 'Destination IP',
     field: ALERT_DESTINATION_IP_FIELD,
-    type: ElasticDataTypesEnum.STRING,
+    type: ElasticDataTypesEnum.IP,
     visible: true,
   },
   {
@@ -845,7 +845,7 @@ export const EVENT_FILTERS_FIELDS: UtmFieldType[] = [
   {
     label: 'Source IP',
     field: ALERT_SOURCE_IP_FIELD,
-    type: ElasticDataTypesEnum.STRING,
+    type: ElasticDataTypesEnum.IP,
     visible: false,
   },
   {
@@ -875,7 +875,7 @@ export const EVENT_FILTERS_FIELDS: UtmFieldType[] = [
   {
     label: 'Destination IP',
     field: ALERT_DESTINATION_IP_FIELD,
-    type: ElasticDataTypesEnum.STRING,
+    type: ElasticDataTypesEnum.IP,
     visible: false,
   },
   {
@@ -971,13 +971,13 @@ export const INCIDENT_FIELDS: UtmFieldType[] = [
   {
     label: 'Source IP',
     field: ALERT_SOURCE_IP_FIELD,
-    type: ElasticDataTypesEnum.STRING,
+    type: ElasticDataTypesEnum.IP,
     visible: false,
   },
   {
     label: 'Destination IP',
     field: ALERT_DESTINATION_IP_FIELD,
-    type: ElasticDataTypesEnum.STRING,
+    type: ElasticDataTypesEnum.IP,
     visible: false,
   },
   {
@@ -1154,7 +1154,7 @@ export const INCIDENT_FILTERS_FIELDS: UtmFieldType[] = [
   {
     label: 'Source IP',
     field: ALERT_SOURCE_IP_FIELD,
-    type: ElasticDataTypesEnum.STRING,
+    type: ElasticDataTypesEnum.IP,
     visible: false,
   },
   {
@@ -1184,7 +1184,7 @@ export const INCIDENT_FILTERS_FIELDS: UtmFieldType[] = [
   {
     label: 'Destination IP',
     field: ALERT_DESTINATION_IP_FIELD,
-    type: ElasticDataTypesEnum.STRING,
+    type: ElasticDataTypesEnum.IP,
     visible: false,
   },
   {
@@ -1297,7 +1297,7 @@ export const INCIDENT_AUTOMATION_ALERT_FIELDS: UtmFieldType[] = [
   {
     label: 'Source IP',
     field: ALERT_SOURCE_IP_FIELD,
-    type: ElasticDataTypesEnum.STRING,
+    type: ElasticDataTypesEnum.IP,
     visible: false,
   },
   {
@@ -1333,7 +1333,7 @@ export const INCIDENT_AUTOMATION_ALERT_FIELDS: UtmFieldType[] = [
   {
     label: 'Destination IP',
     field: ALERT_DESTINATION_IP_FIELD,
-    type: ElasticDataTypesEnum.STRING,
+    type: ElasticDataTypesEnum.IP,
     visible: false,
   },
   {
@@ -1397,7 +1397,7 @@ export const ALERTS_CHILDREN_FIELDS: UtmFieldType[] = [
       {
         label: 'Target IP',
         field: ALERT_TARGET_IP_FIELD,
-        type: ElasticDataTypesEnum.STRING,
+        type: ElasticDataTypesEnum.IP,
         visible: true,
       },
       {
@@ -1471,7 +1471,7 @@ export const ALERTS_CHILDREN_FIELDS: UtmFieldType[] = [
       {
         label: 'Adversary IP',
         field: ALERT_ADVERSARY_IP_FIELD,
-        type: ElasticDataTypesEnum.STRING,
+        type: ElasticDataTypesEnum.IP,
         visible: true,
       },
       {

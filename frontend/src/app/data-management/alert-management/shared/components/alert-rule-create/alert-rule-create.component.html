@@ -131,6 +131,7 @@
             id="operators">
           </ng-select>
           <input formControlName="value"
+            [placeholder]="condition.get('operator').value === ElasticOperatorsEnum.IN_CIDR || condition.get('operator').value === ElasticOperatorsEnum.NOT_IN_CIDR ? 'e.g. 10.0.0.0/24 or 2001:db8::/32' : ''"
             [style.visibility]="condition.get('operator').value == ElasticOperatorsEnum.EXIST || condition.get('operator').value == ElasticOperatorsEnum.DOES_NOT_EXIST ? 'hidden' : 'visible'"
              class="form-control">
           <i *ngIf="ruleConditions.length > 1" class="icon-cross2 cursor-pointer ml-3" ngbTooltip="Delete filter field"
