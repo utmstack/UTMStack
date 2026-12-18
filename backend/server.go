@@ -212,7 +212,7 @@ func registerRoutes(engine *gin.Engine, m *modules, cfg *config) {
 	notifications.RegisterRoutes(api, m.notifications, userAuth)
 	socai.RegisterRoutes(api, m.socAI, userAuth)
 	threatintel.RegisterRoutes(api, m.threatIntel, userAuth)
-	maintenancewindow.RegisterRoutes(api, m.maintenanceWindow, userAuth)
+	maintenancewindow.RegisterRoutes(api, m.maintenanceWindow, userAuth,enterprise)
 
 	// if data retention is disable that module gets internal only
 	if cfg.dataRetentionEnabled {

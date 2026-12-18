@@ -41,9 +41,6 @@ import (
 	"github.com/utmstack/utmstack/backend/modules/integrations"
 	"github.com/utmstack/utmstack/backend/modules/loganalyzer"
 	"github.com/utmstack/utmstack/backend/modules/maintenancewindow"
-	mw_handler "github.com/utmstack/utmstack/backend/modules/maintenancewindow/handler"
-	maintenancewindow_repository "github.com/utmstack/utmstack/backend/modules/maintenancewindow/repository"
-	maintenancewindow_usecase "github.com/utmstack/utmstack/backend/modules/maintenancewindow/usecase"
 	mcpmod "github.com/utmstack/utmstack/backend/modules/mcp"
 	"github.com/utmstack/utmstack/backend/modules/notifications"
 	servefile "github.com/utmstack/utmstack/backend/modules/servefile"
@@ -329,11 +326,7 @@ func initModules(db *gorm.DB, events *eventstore.Store, cfg *config) *modules {
 
 	alertScoringMod := alertscoring.NewModule(events, agentClient, datasourcesMod.GetDatasourceUsecase())
 	enableAITriage(alertsMod, socAIMod, aiQuota, alertScoringMod, events)
-
-	maintenanceWindowMod := maintenancewindow.NewModule()
-	maintenanceWindowMod.SetWindowHandler(mw_handler.NewWindowHandler(
-		maintenancewindow_usecase.NewWindowUsecase(
-			maintenancewindow_repository.NewWindowRepository(db))))
+	maintenanceWindowMod := maintenancewindow.NewModule(db)
 
 	var mcpModule *mcpmod.Module
 	if cfg.mcpEnabled {
