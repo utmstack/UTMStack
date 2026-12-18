@@ -306,12 +306,15 @@ func (h *AuthHandler) RevokeSession(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid session id"})
 		return
 	}
-	if err := h.authUsecase.RevokeSession(c.Request.Context(), uid, sid); err != nil {
-		if errors.Is(err, domain.ErrSessionNotFound) {
+	rerr := h.authUsecase.RevokeSession(c.Request.Context(), uid, sid)
+	audit.Record(c, audit_connectors.Event{Action: "auth.session.revoke", ResourceType: "session", ResourceID: sid.String()},
+		audit_domain.SESSION_REVOKE_ATTEMPT, audit_domain.SESSION_REVOKE_SUCCESS, rerr)
+	if rerr != nil {
+		if errors.Is(rerr, domain.ErrSessionNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "session not found"})
 			return
 		}
-		_ = catcher.Error("revoke session failed", err, nil)
+		_ = catcher.Error("revoke session failed", rerr, nil)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not revoke session"})
 		return
 	}
@@ -330,7 +333,10 @@ func (h *AuthHandler) RevokeOtherSessions(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 		return
 	}
-	if err := h.authUsecase.RevokeOtherSessions(c.Request.Context(), uid, sessionIDFromCtx(c)); err != nil {
+	err := h.authUsecase.RevokeOtherSessions(c.Request.Context(), uid, sessionIDFromCtx(c))
+	audit.Record(c, audit_connectors.Event{Action: "auth.session.revoke_others", ResourceType: "session"},
+		audit_domain.SESSION_REVOKE_ATTEMPT, audit_domain.SESSION_REVOKE_SUCCESS, err)
+	if err != nil {
 		if errors.Is(err, domain.ErrNoActiveSession) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "no active session to preserve"})
 			return
@@ -430,6 +436,8 @@ func (h *AuthHandler) UploadAvatar(c *gin.Context) {
 
 	imageURL := fmt.Sprintf("/uploads/%s/%s?v=%d", avatarSubdir, filename, time.Now().Unix())
 	resp, err := h.authUsecase.UpdateAvatar(c.Request.Context(), uid, imageURL)
+	audit.Record(c, audit_connectors.Event{Action: "auth.avatar.upload", ResourceType: "user", ResourceID: uid.String()},
+		audit_domain.AVATAR_UPLOAD_ATTEMPT, audit_domain.AVATAR_UPLOAD_SUCCESS, err)
 	if err != nil {
 		_ = os.Remove(dst)
 		_ = catcher.Error("update avatar failed", err, nil)
@@ -458,6 +466,8 @@ func (h *AuthHandler) RemoveAvatar(c *gin.Context) {
 		return
 	}
 	resp, err := h.authUsecase.UpdateAvatar(c.Request.Context(), uid, "")
+	audit.Record(c, audit_connectors.Event{Action: "auth.avatar.remove", ResourceType: "user", ResourceID: uid.String()},
+		audit_domain.AVATAR_REMOVE_ATTEMPT, audit_domain.AVATAR_REMOVE_SUCCESS, err)
 	if err != nil {
 		_ = catcher.Error("remove avatar failed", err, nil)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not remove avatar"})
@@ -567,7 +577,7 @@ func (h *AuthHandler) SwitchTenant(c *gin.Context) {
 	}
 	pair, err := h.authUsecase.SwitchTenant(c.Request.Context(), id, input.TenantID, loginContext(c))
 	audit.Record(c, audit_connectors.Event{Action: "auth.switch_tenant", Metadata: map[string]any{"tenant": input.TenantID.String()}},
-		audit_domain.AUTH_ATTEMPT, audit_domain.AUTH_SUCCESS, err)
+		audit_domain.TENANT_SWITCH_ATTEMPT, audit_domain.TENANT_SWITCH_SUCCESS, err)
 	switch {
 	case err == nil:
 		c.JSON(http.StatusOK, pair)

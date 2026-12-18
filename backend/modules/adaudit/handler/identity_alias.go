@@ -11,6 +11,9 @@ import (
 	"github.com/utmstack/utmstack/backend/modules/adaudit/dto"
 	"github.com/utmstack/utmstack/backend/modules/adaudit/repository"
 	"github.com/utmstack/utmstack/backend/modules/adaudit/usecase"
+	"github.com/utmstack/utmstack/backend/modules/audit"
+	audit_connectors "github.com/utmstack/utmstack/backend/modules/audit/connectors"
+	audit_domain "github.com/utmstack/utmstack/backend/modules/audit/domain"
 	"github.com/utmstack/utmstack/backend/pkg/http/middleware"
 	"gorm.io/gorm"
 )
@@ -72,6 +75,12 @@ func (h *IdentityHandler) Create(c *gin.Context) {
 		return
 	}
 	res, err := h.uc.Create(c.Request.Context(), req.Name, actorIdentity(c))
+	audit.Record(c, audit_connectors.Event{
+		Action:       "identity_alias.create",
+		ResourceType: "identity_alias",
+		ResourceID:   resID(res),
+		Metadata:     map[string]any{"name": req.Name},
+	}, audit_domain.IDENTITY_ALIAS_CREATE_ATTEMPT, audit_domain.IDENTITY_ALIAS_CREATE_SUCCESS, err)
 	if err != nil {
 		writeIdentityError(c, "create", err)
 		return
@@ -106,6 +115,12 @@ func (h *IdentityHandler) Rename(c *gin.Context) {
 	}
 
 	res, err := h.uc.Update(c.Request.Context(), id, req.Name, actorIdentity(c))
+	audit.Record(c, audit_connectors.Event{
+		Action:       "identity_alias.rename",
+		ResourceType: "identity_alias",
+		ResourceID:   id.String(),
+		Metadata:     map[string]any{"name": req.Name},
+	}, audit_domain.IDENTITY_ALIAS_RENAME_ATTEMPT, audit_domain.IDENTITY_ALIAS_RENAME_SUCCESS, err)
 	if err != nil {
 		writeIdentityError(c, "update", err)
 		return
@@ -177,6 +192,12 @@ func (h *IdentityHandler) Delete(c *gin.Context) {
 		return
 	}
 	n, err := h.uc.Delete(c.Request.Context(), id)
+	audit.Record(c, audit_connectors.Event{
+		Action:       "identity_alias.delete",
+		ResourceType: "identity_alias",
+		ResourceID:   id.String(),
+		Metadata:     map[string]any{"deleted": n},
+	}, audit_domain.IDENTITY_ALIAS_DELETE_ATTEMPT, audit_domain.IDENTITY_ALIAS_DELETE_SUCCESS, err)
 	if err != nil {
 		writeIdentityError(c, "delete", err)
 		return
@@ -215,9 +236,19 @@ func (h *IdentityHandler) Assign(c *gin.Context) {
 	}
 	if req.IdentityID == "" {
 		if err := h.uc.Unassign(c.Request.Context(), userID, actorIdentity(c)); err != nil {
+			audit.Record(c, audit_connectors.Event{
+				Action:       "identity_alias.unassign",
+				ResourceType: "identity_alias",
+				ResourceID:   userID.String(),
+			}, audit_domain.IDENTITY_ALIAS_UNASSIGN_ATTEMPT, audit_domain.IDENTITY_ALIAS_UNASSIGN_SUCCESS, err)
 			writeIdentityError(c, "assign", err)
 			return
 		}
+		audit.Record(c, audit_connectors.Event{
+			Action:       "identity_alias.unassign",
+			ResourceType: "identity_alias",
+			ResourceID:   userID.String(),
+		}, audit_domain.IDENTITY_ALIAS_UNASSIGN_ATTEMPT, audit_domain.IDENTITY_ALIAS_UNASSIGN_SUCCESS, nil)
 		c.JSON(http.StatusOK, gin.H{"assigned": false})
 		return
 	}
@@ -226,15 +257,31 @@ func (h *IdentityHandler) Assign(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "identityId is not a valid id"})
 		return
 	}
-	if err := h.uc.Assign(c.Request.Context(), userID, aliasID, actorIdentity(c)); err != nil {
-		if errors.Is(err, gorm.ErrDuplicatedKey) {
+	assignErr := h.uc.Assign(c.Request.Context(), userID, aliasID, actorIdentity(c))
+	audit.Record(c, audit_connectors.Event{
+		Action:       "identity_alias.assign",
+		ResourceType: "identity_alias",
+		ResourceID:   userID.String(),
+		Metadata:     map[string]any{"identity_id": aliasID.String()},
+	}, audit_domain.IDENTITY_ALIAS_ASSIGN_ATTEMPT, audit_domain.IDENTITY_ALIAS_ASSIGN_SUCCESS, assignErr)
+	if assignErr != nil {
+		if errors.Is(assignErr, gorm.ErrDuplicatedKey) {
 			c.JSON(http.StatusConflict, gin.H{"error": ErrIdentityAssignConflict.Error()})
 			return
 		}
-		writeIdentityError(c, "assign", err)
+		writeIdentityError(c, "assign", assignErr)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"assigned": true})
+}
+
+// resID names the resource a create/rename audited, which is only known once
+// the alias exists — a failed create has none.
+func resID(res *dto.IdentityResponse) string {
+	if res == nil {
+		return ""
+	}
+	return res.ID
 }
 
 // Unassign godoc
@@ -254,7 +301,13 @@ func (h *IdentityHandler) Unassign(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "id is not a valid id"})
 		return
 	}
-	if err := h.uc.Unassign(c.Request.Context(), userID, actorIdentity(c)); err != nil {
+	err = h.uc.Unassign(c.Request.Context(), userID, actorIdentity(c))
+	audit.Record(c, audit_connectors.Event{
+		Action:       "identity_alias.unassign",
+		ResourceType: "identity_alias",
+		ResourceID:   userID.String(),
+	}, audit_domain.IDENTITY_ALIAS_UNASSIGN_ATTEMPT, audit_domain.IDENTITY_ALIAS_UNASSIGN_SUCCESS, err)
+	if err != nil {
 		writeIdentityError(c, "assign", err)
 		return
 	}

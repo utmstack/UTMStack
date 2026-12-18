@@ -116,7 +116,6 @@ func (h *DashboardFilterHandler) List(c *gin.Context) {
 	writeList(c, items, total)
 }
 
-
 // Delete godoc
 //
 //	@Summary		Delete a dashbaord filter by id
@@ -132,8 +131,8 @@ func (h *DashboardFilterHandler) Delete(c *gin.Context) {
 		return
 	}
 	err := h.uc.Delete(c.Request.Context(), id)
-	audit.Record(c, audit_connectors.Event{Action: "visualization.delete", ResourceType: "visualization", ResourceID: id.String()},
-		audit_domain.VISUALIZATION_DELETE_ATTEMPT, audit_domain.VISUALIZATION_DELETE_SUCCESS, err)
+	audit.Record(c, audit_connectors.Event{Action: "dashboard_filter.delete", ResourceType: "dashboard_filter", ResourceID: id.String()},
+		audit_domain.DASHBOARD_FILTER_DELETE_ATTEMPT, audit_domain.DASHBOARD_FILTER_DELETE_SUCCESS, err)
 	if err != nil {
 		writeError(c, err)
 		return

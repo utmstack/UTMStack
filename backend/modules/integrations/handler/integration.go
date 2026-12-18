@@ -9,6 +9,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/threatwinds/go-sdk/catcher"
 
+	"github.com/utmstack/utmstack/backend/modules/audit"
+	audit_connectors "github.com/utmstack/utmstack/backend/modules/audit/connectors"
+	audit_domain "github.com/utmstack/utmstack/backend/modules/audit/domain"
 	"github.com/utmstack/utmstack/backend/modules/integrations/connectors"
 	"github.com/utmstack/utmstack/backend/modules/integrations/domain"
 	"github.com/utmstack/utmstack/backend/modules/integrations/dto"
@@ -55,7 +58,6 @@ func (h *IntegrationHandler) List(c *gin.Context) {
 	if v := c.Query("type"); v != "" {
 		filter.Type = &v
 	}
-
 
 	if v := c.Query("page"); v != "" {
 		if p, err := strconv.Atoi(v); err == nil {
@@ -150,6 +152,8 @@ func (h *IntegrationHandler) Create(c *gin.Context) {
 		return
 	}
 	resp, err := h.usecase.Create(c.Request.Context(), req)
+	audit.Record(c, audit_connectors.Event{Action: "integration.create", ResourceType: "integration", ResourceID: resp.ID.String(), Metadata: map[string]any{"name": req.Name}},
+		audit_domain.INTEGRATION_CREATE_ATTEMPT, audit_domain.INTEGRATION_CREATE_SUCCESS, err)
 	if err != nil {
 		writeIntegrationError(c, "integration.create", err)
 		return
@@ -181,6 +185,8 @@ func (h *IntegrationHandler) Update(c *gin.Context) {
 		return
 	}
 	resp, err := h.usecase.Update(c.Request.Context(), id, req)
+	audit.Record(c, audit_connectors.Event{Action: "integration.update", ResourceType: "integration", ResourceID: id.String()},
+		audit_domain.INTEGRATION_UPDATE_ATTEMPT, audit_domain.INTEGRATION_UPDATE_SUCCESS, err)
 	if err != nil {
 		writeIntegrationError(c, "integration.update", err)
 		return
@@ -203,7 +209,10 @@ func (h *IntegrationHandler) Delete(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if err := h.usecase.Delete(c.Request.Context(), id); err != nil {
+	err := h.usecase.Delete(c.Request.Context(), id)
+	audit.Record(c, audit_connectors.Event{Action: "integration.delete", ResourceType: "integration", ResourceID: id.String()},
+		audit_domain.INTEGRATION_DELETE_ATTEMPT, audit_domain.INTEGRATION_DELETE_SUCCESS, err)
+	if err != nil {
 		writeIntegrationError(c, "integration.delete", err)
 		return
 	}

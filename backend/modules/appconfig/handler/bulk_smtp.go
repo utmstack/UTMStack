@@ -9,6 +9,9 @@ import (
 	"github.com/utmstack/utmstack/backend/modules/appconfig/connectors"
 	"github.com/utmstack/utmstack/backend/modules/appconfig/domain"
 	"github.com/utmstack/utmstack/backend/modules/appconfig/dto"
+	"github.com/utmstack/utmstack/backend/modules/audit"
+	audit_connectors "github.com/utmstack/utmstack/backend/modules/audit/connectors"
+	audit_domain "github.com/utmstack/utmstack/backend/modules/audit/domain"
 	"github.com/utmstack/utmstack/backend/pkg/authz"
 	"github.com/utmstack/utmstack/backend/pkg/common_models"
 	"github.com/utmstack/utmstack/backend/pkg/constants"
@@ -58,10 +61,15 @@ func (h *BulkSMTPHandler) Update(c *gin.Context) {
 			}
 		}
 		result.Append(tid, tenErr)
+		audit.Record(c, audit_connectors.Event{
+			Action:       "bulk.smtp.update",
+			ResourceType: "smtp_config",
+			ResourceID:   tid,
+			Metadata:     map[string]any{"fields": len(req.Fields)},
+		}, audit_domain.SMTP_CONFIG_UPDATE_ATTEMPT, audit_domain.SMTP_CONFIG_UPDATE_SUCCESS, tenErr)
 	}
 	c.JSON(http.StatusOK, result)
 }
-
 
 func (h *BulkSMTPHandler) loadMailConfig(ctx context.Context) domain.MailConfig {
 	get := func(key string) string {

@@ -6,6 +6,9 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/utmstack/utmstack/backend/modules/audit"
+	audit_connectors "github.com/utmstack/utmstack/backend/modules/audit/connectors"
+	audit_domain "github.com/utmstack/utmstack/backend/modules/audit/domain"
 	"github.com/utmstack/utmstack/backend/modules/socai/dto"
 	"github.com/utmstack/utmstack/backend/modules/socai/repository"
 	"github.com/utmstack/utmstack/backend/modules/socai/usecase"
@@ -65,6 +68,10 @@ func (h *ConfigHandler) Update(c *gin.Context) {
 		return
 	}
 	resp, err := h.svc.Update(c.Request.Context(), req)
+	audit.Record(c, audit_connectors.Event{
+		Action:       "socai.config.update",
+		ResourceType: "socai_config",
+	}, audit_domain.SOC_CONFIG_UPDATE_ATTEMPT, audit_domain.SOC_CONFIG_UPDATE_SUCCESS, err)
 	if err != nil {
 		// A failed connection check is a bad-config (400), not a server error.
 		if errors.Is(err, usecase.ErrVerificationFailed) {
@@ -90,6 +97,10 @@ func (h *ConfigHandler) Update(c *gin.Context) {
 // @Router      /soc-ai/config [delete]
 func (h *ConfigHandler) ResetToDefault(c *gin.Context) {
 	resp, err := h.svc.ResetToDefault(c.Request.Context())
+	audit.Record(c, audit_connectors.Event{
+		Action:       "socai.config.reset",
+		ResourceType: "socai_config",
+	}, audit_domain.SOC_CONFIG_RESET_ATTEMPT, audit_domain.SOC_CONFIG_RESET_SUCCESS, err)
 	if err != nil {
 		if errors.Is(err, repository.ErrNoInstanceDefault) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})

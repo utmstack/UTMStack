@@ -3,6 +3,9 @@ package handler
 import (
 	"errors"
 	"github.com/google/uuid"
+	"github.com/utmstack/utmstack/backend/modules/audit"
+	audit_connectors "github.com/utmstack/utmstack/backend/modules/audit/connectors"
+	audit_domain "github.com/utmstack/utmstack/backend/modules/audit/domain"
 	"github.com/utmstack/utmstack/backend/modules/iam/dto"
 	"net/http"
 
@@ -70,6 +73,8 @@ func (h *RoleHandler) Create(c *gin.Context) {
 		return
 	}
 	resp, err := h.roleUsecase.Create(c.Request.Context(), req)
+	audit.Record(c, audit_connectors.Event{Action: "iam.role.create", ResourceType: "role", ResourceID: req.Name},
+		audit_domain.ROLE_CREATE_ATTEMPT, audit_domain.ROLE_CREATE_SUCCESS, err)
 	if err != nil {
 		h.writeErr(c, err)
 		return
@@ -89,6 +94,8 @@ func (h *RoleHandler) Update(c *gin.Context) {
 		return
 	}
 	resp, err := h.roleUsecase.Update(c.Request.Context(), id, req)
+	audit.Record(c, audit_connectors.Event{Action: "iam.role.update", ResourceType: "role", ResourceID: id.String()},
+		audit_domain.ROLE_UPDATE_ATTEMPT, audit_domain.ROLE_UPDATE_SUCCESS, err)
 	if err != nil {
 		h.writeErr(c, err)
 		return
@@ -102,7 +109,10 @@ func (h *RoleHandler) Delete(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid role id"})
 		return
 	}
-	if err := h.roleUsecase.Delete(c.Request.Context(), id); err != nil {
+	err = h.roleUsecase.Delete(c.Request.Context(), id)
+	audit.Record(c, audit_connectors.Event{Action: "iam.role.delete", ResourceType: "role", ResourceID: id.String()},
+		audit_domain.ROLE_DELETE_ATTEMPT, audit_domain.ROLE_DELETE_SUCCESS, err)
+	if err != nil {
 		h.writeErr(c, err)
 		return
 	}

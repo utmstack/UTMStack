@@ -43,6 +43,12 @@ func (h *AlertTagHandler) Create(c *gin.Context) {
 		return
 	}
 	tag, err := h.usecase.Create(c.Request.Context(), req)
+	audit.Record(c, audit_connectors.Event{
+		Action:       "alert_tag.create",
+		ResourceType: "alert_tag",
+		ResourceID:   alertTagID(tag),
+		Metadata:     map[string]any{"tagName": req.TagName},
+	}, audit_domain.ALERT_TAG_UPDATE_ATTEMPT, audit_domain.ALERT_TAG_UPDATE_SUCCESS, err)
 	if err != nil {
 		writeAlertError(c, err)
 		return
@@ -67,6 +73,12 @@ func (h *AlertTagHandler) Update(c *gin.Context) {
 		return
 	}
 	tag, err := h.usecase.Update(c.Request.Context(), req)
+	audit.Record(c, audit_connectors.Event{
+		Action:       "alert_tag.update",
+		ResourceType: "alert_tag",
+		ResourceID:   alertTagID(tag),
+		Metadata:     map[string]any{"tagName": req.TagName},
+	}, audit_domain.ALERT_TAG_UPDATE_ATTEMPT, audit_domain.ALERT_TAG_UPDATE_SUCCESS, err)
 	if err != nil {
 		writeAlertError(c, err)
 		return
@@ -138,7 +150,13 @@ func (h *AlertTagHandler) Delete(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if err := h.usecase.Delete(c.Request.Context(), id); err != nil {
+	err := h.usecase.Delete(c.Request.Context(), id)
+	audit.Record(c, audit_connectors.Event{
+		Action:       "alert_tag.delete",
+		ResourceType: "alert_tag",
+		ResourceID:   id.String(),
+	}, audit_domain.ALERT_TAG_UPDATE_ATTEMPT, audit_domain.ALERT_TAG_UPDATE_SUCCESS, err)
+	if err != nil {
 		writeAlertError(c, err)
 		return
 	}
@@ -424,6 +442,15 @@ func parseIDs(v string) []uuid.UUID {
 		}
 	}
 	return out
+}
+
+// alertTagID names the resource a create/update audited, which is only known
+// once the tag exists — a failed create has none.
+func alertTagID(tag *domain.AlertTag) string {
+	if tag == nil {
+		return ""
+	}
+	return tag.ID.String()
 }
 
 // ruleID names the resource a create audited, which is only known once the
