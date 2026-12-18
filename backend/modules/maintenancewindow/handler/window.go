@@ -70,7 +70,7 @@ func (h *WindowHandler) Upsert(c *gin.Context) {
 		return
 	}
 	res, err := h.uc.Upsert(c.Request.Context(), req)
-	audit.Record(c, audit_connectors.Event{Action: "maintenance_window.upsert", ResourceType: "maintenance_window", ResourceID: req.TenantID.String()},
+	audit.Record(c, audit_connectors.Event{Action: "maintenance_window.upsert", ResourceType: "maintenance_window"},
 		audit_domain.MAINTENANCE_WINDOW_CREATE_ATTEMPT, audit_domain.MAINTENANCE_WINDOW_CREATE_SUCCESS, err)
 	if err != nil {
 		writeError(c, err)
