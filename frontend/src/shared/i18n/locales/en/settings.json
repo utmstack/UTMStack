@@ -15,5 +15,34 @@
     "auditLogs": "App Audit Logs",
     "about": "About",
     "socAi": "SOC-AI",
-    "threatwinds": "ThreatWinds Integration"
+    "threatwinds": "ThreatWinds Integration",
+    "updateWindow": "Update Frequency",
+    "updateWindowPage": {
+        "title": "Update Frequency",
+        "subtitle": "When updates are allowed to run. Outside these hours nothing is updated.",
+        "loading": "Loading update windows…",
+        "failed": "Could not load the update windows.",
+        "retry": "Retry",
+        "applyToAll": "Apply to all",
+        "delete": "Delete window",
+        "save": "Save",
+        "saving": "Saving…",
+        "hint": "Hours are in your local time. Leave a weekday unchecked to keep it out of the window.",
+        "sameHour": "{{day}} start and end hour must differ",
+        "weekdays": {
+            "mon": "Monday",
+            "tue": "Tuesday",
+            "wed": "Wednesday",
+            "thu": "Thursday",
+            "fri": "Friday",
+            "sat": "Saturday",
+            "sun": "Sunday"
+        },
+        "toast": {
+            "saved": "Update windows saved",
+            "saveFailed": "Could not save the update windows",
+            "deleted": "Update window deleted",
+            "deleteFailed": "Could not delete the update window"
+        }
+    }
 }

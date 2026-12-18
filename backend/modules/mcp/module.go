@@ -16,6 +16,7 @@ import (
 	"github.com/utmstack/utmstack/backend/modules/incidents"
 	"github.com/utmstack/utmstack/backend/modules/integrations"
 	"github.com/utmstack/utmstack/backend/modules/loganalyzer"
+	"github.com/utmstack/utmstack/backend/modules/maintenancewindow"
 	"github.com/utmstack/utmstack/backend/modules/notifications"
 	"github.com/utmstack/utmstack/backend/modules/soar"
 	"github.com/utmstack/utmstack/backend/modules/socai"
@@ -45,6 +46,7 @@ type Deps struct {
 	Billing         *billing.Module
 	AppConfig       *appconfig.Module
 	Tenant          *tenant.Module
+	Maintenance     *maintenancewindow.Module
 
 	// ServerName / ServerVersion populate the MCP Implementation block sent
 	// during the initialize handshake; clients display these in their UI.

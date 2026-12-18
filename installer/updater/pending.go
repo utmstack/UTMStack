@@ -6,11 +6,12 @@ import (
 )
 
 type PendingUpdate struct {
-	ID          string `json:"id"`
-	Version     string `json:"version"`
-	Edition     string `json:"edition"`
-	Changelog   string `json:"changelog"`
-	UpdateLocks string `json:"update_locks"`
+	ID          string              `json:"id"`
+	Version     string              `json:"version"`
+	Edition     string              `json:"edition"`
+	Changelog   string              `json:"changelog"`
+	UpdateLocks string              `json:"update_locks"`
+	Windows     []maintenanceWindow `json:"windows,omitempty"`
 }
 
 func GetPendingUpdate() (*PendingUpdate, error) {

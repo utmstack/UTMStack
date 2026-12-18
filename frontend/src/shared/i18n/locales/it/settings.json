@@ -15,5 +15,34 @@
     "auditLogs": "Log di audit",
     "about": "Informazioni",
     "socAi": "SOC-AI",
-    "threatwinds": "Integrazione ThreatWinds"
+    "threatwinds": "Integrazione ThreatWinds",
+    "updateWindow": "Frequenza di aggiornamento",
+    "updateWindowPage": {
+        "title": "Frequenza di aggiornamento",
+        "subtitle": "Quando gli aggiornamenti possono essere eseguiti. Fuori da queste ore nulla viene aggiornato.",
+        "loading": "Caricamento delle finestre di aggiornamento…",
+        "failed": "Impossibile caricare le finestre di aggiornamento.",
+        "retry": "Riprova",
+        "applyToAll": "Applica a tutti",
+        "delete": "Elimina finestra",
+        "save": "Salva",
+        "saving": "Salvataggio…",
+        "hint": "Le ore sono nel tuo fuso orario. Lascia un giorno della settimana deselezionato per escluderlo dalla finestra.",
+        "sameHour": "L'ora di inizio e di fine di {{day}} devono essere diverse",
+        "weekdays": {
+            "mon": "Lunedì",
+            "tue": "Martedì",
+            "wed": "Mercoledì",
+            "thu": "Giovedì",
+            "fri": "Venerdì",
+            "sat": "Sabato",
+            "sun": "Domenica"
+        },
+        "toast": {
+            "saved": "Finestre di aggiornamento salvate",
+            "saveFailed": "Impossibile salvare le finestre di aggiornamento",
+            "deleted": "Finestra di aggiornamento eliminata",
+            "deleteFailed": "Impossibile eliminare la finestra di aggiornamento"
+        }
+    }
 }

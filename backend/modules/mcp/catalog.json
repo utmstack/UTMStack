@@ -43,6 +43,8 @@
       "idp.write": "Mutate identity providers (also requires Enterprise license).",
       "tenant.read": "List/get tenants (super admin only).",
       "tenant.write": "Create/update/terminate tenants and set support access (super admin only).",
+      "maintenancewindow.read": "List maintenance windows.",
+      "maintenancewindow.write": "Replace or delete maintenance windows.",
       "ROLE_ADMIN": "Administrative role gate (license upload, connection keys).",
       "ENTERPRISE": "Active license edition must be Enterprise.",
       "MSSP": "Active license must have MSSP enabled.",
@@ -446,6 +448,9 @@
     {"name": "billing.version", "status": "implemented", "module": "billing", "title": "Server version info", "annotations": {"readOnlyHint": true}, "input": {"type": "object", "properties": {}}, "output": "VersionInfo", "maps_to": "billing.VersionUsecase.Info", "rest_equivalent": "GET /api/v1/billing/version"},
     {"name": "billing.license", "status": "implemented", "module": "billing", "title": "Active license", "annotations": {"readOnlyHint": true}, "input": {"type": "object", "properties": {}}, "output": "License", "maps_to": "billing.LicenseUsecase.Current", "rest_equivalent": "GET /api/v1/billing/license"},
     {"name": "socai.analyze_alert", "status": "implemented", "module": "socai", "title": "Forward an alert to SOC AI for analysis", "description": "Forwards the alert payload to the configured external SOC AI service and returns its async ack. The remote service writes its conclusions back through the regular alerts/incidents pipeline.", "annotations": {"openWorldHint": true}, "input": {"type": "object", "properties": {"alert": {"type": "object"}}, "required": ["alert"]}, "output": "{ status: string, alertId: string, message: string }", "maps_to": "socai.SocAIClient.Analyze", "rest_equivalent": "POST /api/v1/soc-ai/analyze"},
+    {"name": "maintenance_window.list", "status": "implemented", "module": "maintenancewindow", "title": "List maintenance windows", "description": "Recurring maintenance windows of the current tenant. The tenant comes from the caller, never from the input.", "permission": "maintenancewindow.read", "license_required": "ENTERPRISE", "annotations": {"readOnlyHint": true}, "input": {"type": "object", "properties": {"weekday": {"type": "integer", "description": "0=Sunday … 6=Saturday"}, "page": {"type": "integer"}, "size": {"type": "integer"}}}, "output": "{ items: MaintenanceWindow[], total: int64 }", "maps_to": "maintenancewindow.WindowUsecase.List", "rest_equivalent": "GET /api/v1/maintenance-windows"},
+    {"name": "maintenance_window.upsert", "status": "implemented", "module": "maintenancewindow", "title": "Replace maintenance windows", "description": "Replaces the current tenant's whole window set in one transaction: windows not listed are deleted, an empty list clears them all. Read with maintenance_window.list first.", "permission": "maintenancewindow.write", "license_required": "ENTERPRISE", "annotations": {"idempotentHint": true, "destructiveHint": true}, "input": {"type": "object", "properties": {"windows": {"type": "array", "items": {"type": "object", "properties": {"weekday": {"type": "integer", "description": "0=Sunday … 6=Saturday"}, "start_time": {"type": "integer", "description": "hour 0-23 UTC"}, "end_time": {"type": "integer", "description": "hour 0-23 UTC"}}, "required": ["weekday", "start_time", "end_time"]}}}, "required": ["windows"]}, "output": "MaintenanceWindow[]", "maps_to": "maintenancewindow.WindowUsecase.Upsert", "rest_equivalent": "POST /api/v1/maintenance-windows"},
+    {"name": "maintenance_window.delete", "status": "implemented", "module": "maintenancewindow", "title": "Delete one maintenance window", "permission": "maintenancewindow.write", "license_required": "ENTERPRISE", "annotations": {"destructiveHint": true}, "input": {"type": "object", "properties": {"id": {"type": "string", "format": "uuid"}}, "required": ["id"]}, "output": "{ id: uuid, deleted: true }", "maps_to": "maintenancewindow.WindowUsecase.Delete", "rest_equivalent": "DELETE /api/v1/maintenance-windows/:id"},
     {"name": "alerts.score", "status": "implemented", "module": "alertscoring", "title": "Score an alert (deterministic 4-phase triage)", "description": "Runs the deterministic 4-phase scoring engine on one alert and returns a reproducible 0-100 verdict with a recommended decision (COMPLETE / IN_REVIEW / INCIDENT) and a per-phase breakdown: intrinsic risk, baseline deviation, asset criticality, attack chain. No LLM is involved, so the same alert always yields the same score.", "permission": "alerts.read", "annotations": {"readOnlyHint": true}, "input": {"type": "object", "properties": {"alert_id": {"type": "string"}}, "required": ["alert_id"]}, "output": "ScoreResult", "maps_to": "alertscoring.ScoringUsecase.ScoreAlert", "rest_equivalent": "— MCP only"},
     {"name": "tenants.list", "status": "implemented", "module": "tenant", "title": "List tenants (super admin)", "description": "Fleet-level: only an admin of the default tenant (authz.IsPlatform) may see or change other tenants.", "permission": "tenant.read", "annotations": {"readOnlyHint": true}, "input": {"type": "object", "properties": {"name": {"type": "string"}, "domain": {"type": "string"}, "status": {"type": "string", "enum": ["ACTIVE", "SUSPENDED", "TERMINATED"]}, "page": {"type": "integer"}, "size": {"type": "integer"}}}, "output": "{ items: TenantResponse[], total: int64 }", "maps_to": "tenant.TenantUsecase.List", "rest_equivalent": "GET /api/v1/tenants"},
     {"name": "tenants.get", "status": "implemented", "module": "tenant", "title": "Get tenant by id (super admin)", "permission": "tenant.read", "annotations": {"readOnlyHint": true}, "input": {"type": "object", "properties": {"id": {"type": "string", "format": "uuid"}}, "required": ["id"]}, "output": "TenantResponse", "maps_to": "tenant.TenantUsecase.GetByID", "rest_equivalent": "GET /api/v1/tenants/:id"},
@@ -758,8 +763,8 @@
   },
 
   "summary": {
-      "tool_count_total": 172,
-      "tool_count_implemented": 172,
+      "tool_count_total": 190,
+      "tool_count_implemented": 190,
       "tool_count_planned": 0,
       "resource_count": 5,
       "prompt_count": 4,
@@ -778,6 +783,7 @@
           "incidents",
           "integrations",
           "loganalyzer",
+          "maintenancewindow",
           "notifications",
           "soar",
           "socai",
@@ -785,25 +791,26 @@
           "tenant"
       ],
       "tool_count_by_module": {
+          "eventprocessing": 25,
           "iam": 25,
-          "compliance": 18,
-          "eventprocessing": 17,
+          "compliance": 24,
           "alerts": 16,
           "incidents": 16,
           "soar": 14,
-          "dashboards": 10,
+          "dashboards": 11,
           "integrations": 10,
-          "appconfig": 7,
+          "appconfig": 8,
           "loganalyzer": 7,
           "notifications": 7,
           "store": 7,
-          "tenant": 6,
           "datasources": 5,
+          "tenant": 5,
+          "maintenancewindow": 3,
           "audit": 2,
           "billing": 2,
           "adaudit": 1,
-          "alertscoring": 1,
-          "socai": 1
+          "socai": 1,
+          "alertscoring": 1
       }
   }
 }

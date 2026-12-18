@@ -28,6 +28,7 @@ import (
 	"github.com/utmstack/utmstack/backend/modules/incidents"
 	"github.com/utmstack/utmstack/backend/modules/integrations"
 	"github.com/utmstack/utmstack/backend/modules/loganalyzer"
+	"github.com/utmstack/utmstack/backend/modules/maintenancewindow"
 	mcpmod "github.com/utmstack/utmstack/backend/modules/mcp"
 	"github.com/utmstack/utmstack/backend/modules/notifications"
 	"github.com/utmstack/utmstack/backend/modules/servefile"
@@ -211,6 +212,7 @@ func registerRoutes(engine *gin.Engine, m *modules, cfg *config) {
 	notifications.RegisterRoutes(api, m.notifications, userAuth)
 	socai.RegisterRoutes(api, m.socAI, userAuth)
 	threatintel.RegisterRoutes(api, m.threatIntel, userAuth)
+	maintenancewindow.RegisterRoutes(api, m.maintenanceWindow, userAuth,enterprise,platform)
 
 	// if data retention is disable that module gets internal only
 	if cfg.dataRetentionEnabled {
