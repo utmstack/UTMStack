@@ -56,10 +56,10 @@ func (r *pgWindowRepository) Delete(ctx context.Context, id uuid.UUID) error {
 
 // Upsert replaces the tenant's whole window set in one transaction: every
 // existing row is deleted, then the incoming set is inserted.
-func (r *pgWindowRepository) Upsert(ctx context.Context, tenantID uuid.UUID, windows []domain.MaintenanceWindow) ([]domain.MaintenanceWindow, error) {
+func (r *pgWindowRepository) Upsert(ctx context.Context, windows []domain.MaintenanceWindow) ([]domain.MaintenanceWindow, error) {
 	var out []domain.MaintenanceWindow
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("tenant_id = ?", tenantID).Delete(&domain.MaintenanceWindow{}).Error; err != nil {
+		if err := tx.Delete(&domain.MaintenanceWindow{}).Error; err != nil {
 			return err
 		}
 		if len(windows) == 0 {

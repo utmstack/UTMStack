@@ -14,7 +14,6 @@ type WindowFilter struct {
 
 type UpdateWindowUpsertDto struct {
 	ID       *uuid.UUID  `json:"id,omitempty"`
-	TenantID uuid.UUID   `json:"tenant_id,omitempty"`
 	Window   []WindowDto `json:"window_dto"`
 }
 

@@ -349,6 +349,7 @@ func initModules(db *gorm.DB, events *eventstore.Store, cfg *config) *modules {
 			SOCAI:           socAIMod,
 			Billing:         billingMod,
 			AppConfig:       configMod,
+			Maintenance:     maintenanceWindowMod,
 			ServerName:      cfg.serverName,
 			ServerVersion:   cfg.mcpVersion,
 		})

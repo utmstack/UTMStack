@@ -24,7 +24,6 @@ func (u *windowUsecase) Upsert(ctx context.Context, req dto.UpdateWindowUpsertDt
 	windows := make([]domain.MaintenanceWindow, 0, len(req.Window))
 	for _, w := range req.Window {
 		wm := domain.MaintenanceWindow{
-			TenantID:     req.TenantID,
 			Weekday:      w.Weekday,
 			StartTime:    w.StartTime,
 			EndTime:      w.EndTime,
@@ -36,7 +35,7 @@ func (u *windowUsecase) Upsert(ctx context.Context, req dto.UpdateWindowUpsertDt
 		}
 		windows = append(windows, wm)
 	}
-	return u.repo.Upsert(ctx, req.TenantID, windows)
+	return u.repo.Upsert(ctx, windows)
 }
 
 func (u *windowUsecase) List(ctx context.Context, f dto.WindowFilter) ([]domain.MaintenanceWindow, int64, error) {
