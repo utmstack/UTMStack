@@ -5,6 +5,9 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/utmstack/utmstack/backend/modules/audit"
+	audit_connectors "github.com/utmstack/utmstack/backend/modules/audit/connectors"
+	audit_domain "github.com/utmstack/utmstack/backend/modules/audit/domain"
 	"github.com/utmstack/utmstack/backend/modules/iam/connectors"
 	"github.com/utmstack/utmstack/backend/modules/iam/domain"
 	"github.com/utmstack/utmstack/backend/modules/iam/dto"
@@ -37,6 +40,8 @@ func (h *TfaHandler) Enroll(c *gin.Context) {
 		return
 	}
 	resp, err := h.tfa.Enroll(c.Request.Context(), uid, req)
+	audit.Record(c, audit_connectors.Event{Action: "iam.tfa.enroll", ResourceType: "tfa_factor", ResourceID: uid.String(), Metadata: map[string]any{"stage": req.Stage, "type": string(req.Type)}},
+		audit_domain.TFA_ENROLL_ATTEMPT, audit_domain.TFA_ENROLL_SUCCESS, err)
 	if err != nil {
 		h.writeErr(c, err)
 		return
@@ -55,7 +60,10 @@ func (h *TfaHandler) Disable(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if err := h.tfa.Disable(c.Request.Context(), uid, req.Password); err != nil {
+	err := h.tfa.Disable(c.Request.Context(), uid, req.Password)
+	audit.Record(c, audit_connectors.Event{Action: "iam.tfa.disable", ResourceType: "tfa_factor", ResourceID: uid.String()},
+		audit_domain.TFA_DISABLE_ATTEMPT, audit_domain.TFA_DISABLE_SUCCESS, err)
+	if err != nil {
 		h.writeErr(c, err)
 		return
 	}
@@ -69,6 +77,8 @@ func (h *TfaHandler) VerifyLoginCode(c *gin.Context) {
 		return
 	}
 	resp, err := h.tfa.VerifyLoginCode(c.Request.Context(), req, loginContext(c))
+	audit.Record(c, audit_connectors.Event{Action: "iam.tfa.verify_login", ResourceType: "tfa_factor"},
+		audit_domain.TFA_VERIFY_ATTEMPT, audit_domain.TFA_VERIFY_SUCCESS, err)
 	if err != nil {
 		h.writeErr(c, err)
 		return

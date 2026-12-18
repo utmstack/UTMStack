@@ -159,7 +159,7 @@ func (h *BrandingHandler) UploadAsset(c *gin.Context) {
 	}
 	resp, previous, err := h.usecase.SetAsset(c.Request.Context(), c.GetString("user_email"), slot, url)
 	audit.Record(c, audit_connectors.Event{Action: "branding.asset.uploaded", ResourceType: "branding", ResourceID: slot},
-		audit_domain.CONFIG_CHANGED, audit_domain.CONFIG_CHANGED, err)
+		audit_domain.BRANDING_ASSET_UPLOAD_ATTEMPT, audit_domain.BRANDING_ASSET_UPLOAD_SUCCESS, err)
 	if errors.Is(err, usecase.ErrUnknownAssetSlot) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -231,6 +231,8 @@ func (h *BrandingHandler) Seed(c *gin.Context) {
 	}
 
 	resp, err := h.usecase.Seed(c.Request.Context(), req)
+	audit.Record(c, audit_connectors.Event{Action: "branding.seeded", ResourceType: "branding", ResourceID: "branding"},
+		audit_domain.BRANDING_SEED_ATTEMPT, audit_domain.BRANDING_SEED_SUCCESS, err)
 	if err != nil {
 		_ = catcher.Error("branding seed failed", err, nil)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not seed branding"})

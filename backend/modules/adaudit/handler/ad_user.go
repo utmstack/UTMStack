@@ -12,6 +12,9 @@ import (
 	"github.com/threatwinds/go-sdk/catcher"
 	"github.com/utmstack/utmstack/backend/modules/adaudit/connectors"
 	"github.com/utmstack/utmstack/backend/modules/adaudit/dto"
+	"github.com/utmstack/utmstack/backend/modules/audit"
+	audit_connectors "github.com/utmstack/utmstack/backend/modules/audit/connectors"
+	audit_domain "github.com/utmstack/utmstack/backend/modules/audit/domain"
 )
 
 type ADUserHandler struct {
@@ -41,6 +44,12 @@ func (h *ADUserHandler) Ingest(c *gin.Context) {
 		return
 	}
 	n, err := h.uc.Ingest(c.Request.Context(), req)
+	audit.Record(c, audit_connectors.Event{
+		Action:       "ad_user.ingest",
+		ResourceType: "ad_user",
+		ResourceID:   c.Request.URL.Path,
+		Metadata:     map[string]any{"users": len(req.Users), "accepted": n},
+	}, audit_domain.AD_USER_INGEST_ATTEMPT, audit_domain.AD_USER_INGEST_SUCCESS, err)
 	if err != nil {
 		_ = catcher.Error("adaudit: ingest failed", err, nil)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not ingest users"})
@@ -140,6 +149,12 @@ func (h *ADUserHandler) Sync(c *gin.Context) {
 	err := h.uc.Each(c.Request.Context(), source, func(u domain.ADUser) error {
 		return enc.Encode(u)
 	})
+	audit.Record(c, audit_connectors.Event{
+		Action:       "ad_user.sync",
+		ResourceType: "ad_user",
+		ResourceID:   c.Request.URL.Path,
+		Metadata:     map[string]any{"source": source},
+	}, audit_domain.AD_USER_SYNC_ATTEMPT, audit_domain.AD_USER_SYNC_SUCCESS, err)
 	if err != nil {
 		_ = catcher.Error("adaudit: sync failed part-way", err, nil)
 	}
@@ -166,6 +181,12 @@ func (h *ADUserHandler) Resolve(c *gin.Context) {
 		return
 	}
 	n, err := h.uc.ResolveLinuxIdentity(c.Request.Context(), req)
+	audit.Record(c, audit_connectors.Event{
+		Action:       "ad_user.resolve",
+		ResourceType: "ad_user",
+		ResourceID:   req.Hostname,
+		Metadata:     map[string]any{"hostname": req.Hostname, "machine_id": req.MachineID, "resolved": n},
+	}, audit_domain.AD_USER_RESOLVE_ATTEMPT, audit_domain.AD_USER_RESOLVE_SUCCESS, err)
 	if err != nil {
 		_ = catcher.Error("adaudit: resolve failed", err, nil)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not resolve provisional rows"})

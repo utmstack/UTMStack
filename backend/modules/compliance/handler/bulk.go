@@ -56,14 +56,12 @@ func (h *BulkComplianceHandler) CreateFramework(c *gin.Context) {
 		ctx := authz.WithTenantID(c.Request.Context(), tid)
 		_, opErr := h.uc.CreateFramework(ctx, req.Framework)
 		result.Append(tid, opErr)
-		if opErr == nil {
-			audit.Record(c, audit_connectors.Event{
-				Action:       "bulk.compliance.framework.create",
-				ResourceType: "compliance_framework",
-				ResourceID:   req.Framework.Key,
-				Metadata:     map[string]any{"tenantId": tid},
-			}, audit_domain.COMPLIANCE_FRAMEWORK_CREATE_ATTEMPT, audit_domain.COMPLIANCE_FRAMEWORK_CREATE_SUCCESS, nil)
-		}
+		audit.Record(c, audit_connectors.Event{
+			Action:       "bulk.compliance.framework.create",
+			ResourceType: "compliance_framework",
+			ResourceID:   req.Framework.Key,
+			Metadata:     map[string]any{"tenantId": tid},
+		}, audit_domain.COMPLIANCE_FRAMEWORK_CREATE_ATTEMPT, audit_domain.COMPLIANCE_FRAMEWORK_CREATE_SUCCESS, opErr)
 	}
 	c.JSON(http.StatusOK, result)
 }
@@ -94,14 +92,12 @@ func (h *BulkComplianceHandler) UpdateFramework(c *gin.Context) {
 		ctx := authz.WithTenantID(c.Request.Context(), tid)
 		_, opErr := h.uc.UpdateFramework(ctx, req.Framework)
 		result.Append(tid, opErr)
-		if opErr == nil {
-			audit.Record(c, audit_connectors.Event{
-				Action:       "bulk.compliance.framework.update",
-				ResourceType: "compliance_framework",
-				ResourceID:   req.Framework.Key,
-				Metadata:     map[string]any{"tenantId": tid},
-			}, audit_domain.COMPLIANCE_FRAMEWORK_UPDATE_ATTEMPT, audit_domain.COMPLIANCE_FRAMEWORK_UPDATE_SUCCESS, nil)
-		}
+		audit.Record(c, audit_connectors.Event{
+			Action:       "bulk.compliance.framework.update",
+			ResourceType: "compliance_framework",
+			ResourceID:   req.Framework.Key,
+			Metadata:     map[string]any{"tenantId": tid},
+		}, audit_domain.COMPLIANCE_FRAMEWORK_UPDATE_ATTEMPT, audit_domain.COMPLIANCE_FRAMEWORK_UPDATE_SUCCESS, opErr)
 	}
 	c.JSON(http.StatusOK, result)
 }
@@ -132,14 +128,12 @@ func (h *BulkComplianceHandler) DeleteFramework(c *gin.Context) {
 		ctx := authz.WithTenantID(c.Request.Context(), tid)
 		opErr := h.uc.DeleteFramework(ctx, req.FrameworkKey)
 		result.Append(tid, opErr)
-		if opErr == nil {
-			audit.Record(c, audit_connectors.Event{
-				Action:       "bulk.compliance.framework.delete",
-				ResourceType: "compliance_framework",
-				ResourceID:   req.FrameworkKey,
-				Metadata:     map[string]any{"tenantId": tid},
-			}, audit_domain.COMPLIANCE_FRAMEWORK_DELETE_ATTEMPT, audit_domain.COMPLIANCE_FRAMEWORK_DELETE_SUCCESS, nil)
-		}
+		audit.Record(c, audit_connectors.Event{
+			Action:       "bulk.compliance.framework.delete",
+			ResourceType: "compliance_framework",
+			ResourceID:   req.FrameworkKey,
+			Metadata:     map[string]any{"tenantId": tid},
+		}, audit_domain.COMPLIANCE_FRAMEWORK_DELETE_ATTEMPT, audit_domain.COMPLIANCE_FRAMEWORK_DELETE_SUCCESS, opErr)
 	}
 	c.JSON(http.StatusOK, result)
 }
@@ -170,14 +164,12 @@ func (h *BulkComplianceHandler) CreateControl(c *gin.Context) {
 		ctx := authz.WithTenantID(c.Request.Context(), tid)
 		_, opErr := h.uc.CreateControl(ctx, req.Control)
 		result.Append(tid, opErr)
-		if opErr == nil {
-			audit.Record(c, audit_connectors.Event{
-				Action:       "bulk.compliance.control.create",
-				ResourceType: "compliance_control",
-				ResourceID:   req.Control.ID,
-				Metadata:     map[string]any{"tenantId": tid},
-			}, audit_domain.COMPLIANCE_CONTROL_CREATE_ATTEMPT, audit_domain.COMPLIANCE_CONTROL_CREATE_SUCCESS, nil)
-		}
+		audit.Record(c, audit_connectors.Event{
+			Action:       "bulk.compliance.control.create",
+			ResourceType: "compliance_control",
+			ResourceID:   req.Control.ID,
+			Metadata:     map[string]any{"tenantId": tid},
+		}, audit_domain.COMPLIANCE_CONTROL_CREATE_ATTEMPT, audit_domain.COMPLIANCE_CONTROL_CREATE_SUCCESS, opErr)
 	}
 	c.JSON(http.StatusOK, result)
 }
@@ -208,14 +200,12 @@ func (h *BulkComplianceHandler) UpdateControl(c *gin.Context) {
 		ctx := authz.WithTenantID(c.Request.Context(), tid)
 		_, opErr := h.uc.UpdateControl(ctx, req.Control)
 		result.Append(tid, opErr)
-		if opErr == nil {
-			audit.Record(c, audit_connectors.Event{
-				Action:       "bulk.compliance.control.update",
-				ResourceType: "compliance_control",
-				ResourceID:   req.Control.ID,
-				Metadata:     map[string]any{"tenantId": tid},
-			}, audit_domain.COMPLIANCE_CONTROL_UPDATE_ATTEMPT, audit_domain.COMPLIANCE_CONTROL_UPDATE_SUCCESS, nil)
-		}
+		audit.Record(c, audit_connectors.Event{
+			Action:       "bulk.compliance.control.update",
+			ResourceType: "compliance_control",
+			ResourceID:   req.Control.ID,
+			Metadata:     map[string]any{"tenantId": tid},
+		}, audit_domain.COMPLIANCE_CONTROL_UPDATE_ATTEMPT, audit_domain.COMPLIANCE_CONTROL_UPDATE_SUCCESS, opErr)
 	}
 	c.JSON(http.StatusOK, result)
 }
@@ -246,14 +236,12 @@ func (h *BulkComplianceHandler) DeleteControl(c *gin.Context) {
 		ctx := authz.WithTenantID(c.Request.Context(), tid)
 		opErr := h.uc.DeleteControl(ctx, req.ControlID)
 		result.Append(tid, opErr)
-		if opErr == nil {
-			audit.Record(c, audit_connectors.Event{
-				Action:       "bulk.compliance.control.delete",
-				ResourceType: "compliance_control",
-				ResourceID:   req.ControlID,
-				Metadata:     map[string]any{"tenantId": tid},
-			}, audit_domain.COMPLIANCE_CONTROL_DELETE_ATTEMPT, audit_domain.COMPLIANCE_CONTROL_DELETE_SUCCESS, nil)
-		}
+		audit.Record(c, audit_connectors.Event{
+			Action:       "bulk.compliance.control.delete",
+			ResourceType: "compliance_control",
+			ResourceID:   req.ControlID,
+			Metadata:     map[string]any{"tenantId": tid},
+		}, audit_domain.COMPLIANCE_CONTROL_DELETE_ATTEMPT, audit_domain.COMPLIANCE_CONTROL_DELETE_SUCCESS, opErr)
 	}
 	c.JSON(http.StatusOK, result)
 }

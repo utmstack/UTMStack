@@ -125,6 +125,20 @@ func (c *UpdaterClient) CheckUpdate() error {
 
 	config.Logger().Info("Update available: %s-%s", update.Version, update.Edition)
 
+	// The update may only be applied inside a configured maintenance window.
+	// Outside the window the update is saved as pending and the apply is left
+	// to the window gate (service.run / CheckUpdate), which retries each tick.
+	if inWindow, err := withinMaintenanceWindow(time.Now()); err != nil {
+		config.Logger().ErrorF("error checking maintenance window: %v", err)
+	} else if !inWindow {
+		config.Logger().Info("Update %s-%s deferred: outside maintenance window", update.Version, update.Edition)
+		// Still record the pending update so it is not lost across restarts.
+		if err := SavePendingUpdate(*update); err != nil {
+			return fmt.Errorf("error saving pending update: %v", err)
+		}
+		return nil
+	}
+
 	// Save pending update
 	if err := SavePendingUpdate(*update); err != nil {
 		return fmt.Errorf("error saving pending update: %v", err)

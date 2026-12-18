@@ -42,6 +42,7 @@ var (
 	OldVersionFilePath     = filepath.Join(GetConfig().UpdatesFolder, "version-old.json")
 	LicenseFilePath        = filepath.Join(GetConfig().UpdatesFolder, "LICENSE")
 	PendingUpdatesPath     = filepath.Join(GetConfig().UpdatesFolder, "pending-updates.json")
+	MaintenanceWindowsPath = filepath.Join(GetConfig().UpdatesFolder, "maintenance-windows.json")
 	MemoryAllocationPath   = filepath.Join(GetConfig().UpdatesFolder, "memory-allocation.json")
 	MemoryFloorsPath       = filepath.Join(GetConfig().UpdatesFolder, "memory-floors.json")
 	AutoTuneStatePath      = filepath.Join(GetConfig().UpdatesFolder, "autotune-state.json")

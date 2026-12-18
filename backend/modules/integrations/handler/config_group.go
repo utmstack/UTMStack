@@ -6,6 +6,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/utmstack/utmstack/backend/modules/audit"
+	audit_connectors "github.com/utmstack/utmstack/backend/modules/audit/connectors"
+	audit_domain "github.com/utmstack/utmstack/backend/modules/audit/domain"
 	"github.com/utmstack/utmstack/backend/modules/integrations/domain"
 	"github.com/utmstack/utmstack/backend/modules/integrations/dto"
 	"github.com/utmstack/utmstack/backend/modules/integrations/usecase"
@@ -62,7 +65,10 @@ func (h *ConfigGroupHandler) Save(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "name is required"})
 		return
 	}
-	if err := h.groups.Save(c.Request.Context(), c.Param("integration"), req); err != nil {
+	err := h.groups.Save(c.Request.Context(), c.Param("integration"), req)
+	audit.Record(c, audit_connectors.Event{Action: "integration.config_group.save", ResourceType: "integration_config_group", ResourceID: c.Param("integration") + "/" + req.Name, Metadata: map[string]any{"integration": c.Param("integration"), "group": req.Name}},
+		audit_domain.INTEGRATION_CONFIG_SAVE_ATTEMPT, audit_domain.INTEGRATION_CONFIG_SAVE_SUCCESS, err)
+	if err != nil {
 		// Credential-verification and validation failures are the user's to fix.
 		writeConfigGroupError(c, err)
 		return
@@ -81,7 +87,10 @@ func (h *ConfigGroupHandler) Save(c *gin.Context) {
 // @Failure     500 {object} map[string]string
 // @Router      /integrations/config/{integration}/{name} [delete]
 func (h *ConfigGroupHandler) Delete(c *gin.Context) {
-	if err := h.groups.Delete(c.Request.Context(), c.Param("integration"), c.Param("name")); err != nil {
+	err := h.groups.Delete(c.Request.Context(), c.Param("integration"), c.Param("name"))
+	audit.Record(c, audit_connectors.Event{Action: "integration.config_group.delete", ResourceType: "integration_config_group", ResourceID: c.Param("integration") + "/" + c.Param("name"), Metadata: map[string]any{"integration": c.Param("integration"), "group": c.Param("name")}},
+		audit_domain.INTEGRATION_CONFIG_DELETE_ATTEMPT, audit_domain.INTEGRATION_CONFIG_DELETE_SUCCESS, err)
+	if err != nil {
 		writeConfigGroupError(c, err)
 		return
 	}

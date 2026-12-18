@@ -5,6 +5,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/threatwinds/go-sdk/catcher"
+	"github.com/utmstack/utmstack/backend/modules/audit"
+	audit_connectors "github.com/utmstack/utmstack/backend/modules/audit/connectors"
+	audit_domain "github.com/utmstack/utmstack/backend/modules/audit/domain"
 	"github.com/utmstack/utmstack/backend/pkg/agentmanager"
 )
 
@@ -63,6 +66,8 @@ func (h *ConnectionKeyHandler) Rotate(c *gin.Context) {
 		return
 	}
 	key, err := h.client.RotateConnectionKey(c.Request.Context())
+	audit.Record(c, audit_connectors.Event{Action: "datasource.connection_key.rotate", ResourceType: "datasource_connection_key", ResourceID: "connection-key"},
+		audit_domain.DATASOURCE_KEY_ROTATE_ATTEMPT, audit_domain.DATASOURCE_KEY_ROTATE_SUCCESS, err)
 	if err != nil {
 		_ = catcher.Error("agentmanager: RotateConnectionKey failed", err, nil)
 		c.JSON(http.StatusBadGateway, gin.H{"error": "agent-manager unavailable"})

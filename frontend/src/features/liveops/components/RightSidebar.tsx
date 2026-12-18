@@ -4,6 +4,7 @@ import { cn } from '@/shared/lib/utils'
 import { useTranslation } from 'react-i18next'
 import {Description} from './Description'
 import type { Alert } from '@/features/alerts/types/alert.types'
+import { AlertActions } from './AlertActions'
 import { Investigation } from './Investigation'
 import { useRelatedLogs } from '@/features/alerts/hooks/use-related-logs'
 import type { Scene } from '../model'
@@ -60,7 +61,7 @@ export function RightSidebar({
   }
 
   return (
-    <div className="lo-panel absolute z-20 flex flex-col overflow-hidden rounded-xl" style={{ ...panelBox, right: collapsedStyle.right, width }}>
+    <div className="lo-right-panel lo-panel absolute z-20 flex flex-col overflow-hidden rounded-xl" style={{ ...panelBox, right: collapsedStyle.right, width }}>
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
           <div className="border-b border-border px-3 py-2.5">
             <div className="flex items-center">
@@ -72,6 +73,7 @@ export function RightSidebar({
       {alert && scene ? (
         <>
             <div className="mt-0.5 text-[13px] font-semibold leading-snug text-foreground">{alert.name}</div>
+            <AlertActions key={`actions-${alert.id}`} alert={alert} scene={scene} onInspect={onInspect} />
             {scene.evidence.length > 0 && <details className="my-2 text-xs" onToggle={e=>{ if (e.currentTarget.open) onInspect() }}>
               <summary className="cursor-pointer text-primary">{t('liveOps.recordedFields')}</summary>
               <dl className="mt-2 space-y-2">{scene.evidence.map(f=><div key={JSON.stringify([f.path,f.value,f.subject?.id])}>

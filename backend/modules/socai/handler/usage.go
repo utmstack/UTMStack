@@ -8,6 +8,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/threatwinds/go-sdk/catcher"
 
+	"github.com/utmstack/utmstack/backend/modules/audit"
+	audit_connectors "github.com/utmstack/utmstack/backend/modules/audit/connectors"
+	audit_domain "github.com/utmstack/utmstack/backend/modules/audit/domain"
 	"github.com/utmstack/utmstack/backend/pkg/authz"
 )
 
@@ -70,5 +73,11 @@ func (h *UsageHandler) Usage(c *gin.Context) {
 		resp.Remaining = &remaining
 	}
 
+	audit.Record(c, audit_connectors.Event{
+		Action:       "socai.usage",
+		ResourceType: "socai_usage",
+		ResourceID:   tenant,
+		Metadata:     map[string]any{"limit": limit, "used": used},
+	}, audit_domain.SOC_USAGE_ATTEMPT, audit_domain.SOC_USAGE_SUCCESS, nil)
 	c.JSON(http.StatusOK, resp)
 }

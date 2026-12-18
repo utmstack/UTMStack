@@ -15,5 +15,34 @@
     "auditLogs": "App-Audit-Protokolle",
     "about": "Über",
     "socAi": "SOC-AI",
-    "threatwinds": "ThreatWinds-Integration"
+    "threatwinds": "ThreatWinds-Integration",
+    "updateWindow": "Update-Frequenz",
+    "updateWindowPage": {
+        "title": "Update-Frequenz",
+        "subtitle": "Wann Updates laufen dürfen. Außerhalb dieser Stunden wird nichts aktualisiert.",
+        "loading": "Update-Fenster werden geladen…",
+        "failed": "Update-Fenster konnten nicht geladen werden.",
+        "retry": "Wiederholen",
+        "applyToAll": "Auf alle anwenden",
+        "delete": "Fenster löschen",
+        "save": "Speichern",
+        "saving": "Wird gespeichert…",
+        "hint": "Die Stunden sind in Ihrer lokale Zeit. Lassen Sie einen Wochentag abgewählt, um ihn aus dem Fenster auszunehmen.",
+        "sameHour": "{{day}} Start- und Endstunde müssen unterschiedlich sein",
+        "weekdays": {
+            "mon": "Montag",
+            "tue": "Dienstag",
+            "wed": "Mittwoch",
+            "thu": "Donnerstag",
+            "fri": "Freitag",
+            "sat": "Samstag",
+            "sun": "Sonntag"
+        },
+        "toast": {
+            "saved": "Update-Fenster gespeichert",
+            "saveFailed": "Update-Fenster konnten nicht gespeichert werden",
+            "deleted": "Update-Fenster gelöscht",
+            "deleteFailed": "Update-Fenster konnte nicht gelöscht werden"
+        }
+    }
 }

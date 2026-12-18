@@ -91,7 +91,12 @@ func (h *AlertHandler) UpdateAssignee(c *gin.Context) {
 		return
 	}
 	err := h.usecase.UpdateAssignee(c.Request.Context(), c.GetString("user_email"), req.AlertID, req.Assignee)
-	audit.Record(c, audit_connectors.Event{Action: "alert.assignee"}, audit_domain.ALERT_UPDATE_ATTEMPT, audit_domain.ALERT_UPDATE_SUCCESS, err)
+	audit.Record(c, audit_connectors.Event{
+		Action:       "alert.assign",
+		ResourceType: "alert",
+		ResourceID:   req.AlertID,
+		Metadata:     map[string]any{"assignee": req.Assignee},
+	}, audit_domain.ALERT_ASSIGN_ATTEMPT, audit_domain.ALERT_ASSIGN_SUCCESS, err)
 	if err != nil {
 		writeAlertError(c, err)
 		return
