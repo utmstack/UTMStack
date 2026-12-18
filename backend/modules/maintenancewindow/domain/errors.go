@@ -6,16 +6,12 @@ import (
 )
 
 var (
-	ErrNotFound     = errors.New("not found")
-	ErrIDForbidden  = errors.New("id must be absent on create")
-	ErrIDRequired   = errors.New("id is required for update")
-	ErrNameRequired = errors.New("name is required")
+	ErrNotFound    = errors.New("not found")
+	ErrIDForbidden = errors.New("id must be absent on create")
+	ErrIDRequired  = errors.New("id is required for update")
 )
 
 func (w MaintenanceWindow) Validate() error {
-	if w.Name == "" {
-		return ErrNameRequired
-	}
 	if w.Weekday < 0 || w.Weekday > 6 {
 		return fmt.Errorf("weekday must be 0-6, got %d", w.Weekday)
 	}

@@ -26,7 +26,7 @@ func writeError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, domain.ErrNotFound):
 		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrIDForbidden), errors.Is(err, domain.ErrIDRequired), errors.Is(err, domain.ErrNameRequired):
+	case errors.Is(err, domain.ErrIDForbidden), errors.Is(err, domain.ErrIDRequired):
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 	default:
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -50,58 +50,28 @@ func writeList[T any](c *gin.Context, items []T, total int64) {
 	c.JSON(http.StatusOK, items)
 }
 
-// Create godoc
+// Upsert godoc
 //
-//	@Summary		Create a maintenance window
-//	@Description	Creates a weekly maintenance window. The id must be absent.
+//	@Summary		Upsert maintenance windows
+//	@Description	Replaces all maintenance windows for a tenant in one transaction. If windows are provided, they replace the existing set; if empty, all windows are deleted.
 //	@Tags			MaintenanceWindows
 //	@Security		BearerAuth
 //	@Accept			json
 //	@Produce		json
-//	@Param			input	body		domain.MaintenanceWindow	true	"Window to create"
-//	@Success		201		{object}	domain.MaintenanceWindow
+//	@Param			input	body		dto.UpdateWindowUpsertDto	true	"Windows to upsert"
+//	@Success		200		{array}		domain.MaintenanceWindow
 //	@Failure		400		{object}	map[string]string
 //	@Failure		500		{object}	map[string]string
 //	@Router			/maintenance-windows [post]
-func (h *WindowHandler) Create(c *gin.Context) {
-	var w domain.MaintenanceWindow
-	if err := c.ShouldBindJSON(&w); err != nil {
+func (h *WindowHandler) Upsert(c *gin.Context) {
+	var req dto.UpdateWindowUpsertDto
+	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	res, err := h.uc.Create(c.Request.Context(), &w)
-	audit.Record(c, audit_connectors.Event{Action: "maintenance_window.create", ResourceType: "maintenance_window", ResourceID: w.Name},
+	res, err := h.uc.Upsert(c.Request.Context(), req)
+	audit.Record(c, audit_connectors.Event{Action: "maintenance_window.upsert", ResourceType: "maintenance_window", ResourceID: req.TenantID.String()},
 		audit_domain.MAINTENANCE_WINDOW_CREATE_ATTEMPT, audit_domain.MAINTENANCE_WINDOW_CREATE_SUCCESS, err)
-	if err != nil {
-		writeError(c, err)
-		return
-	}
-	c.JSON(http.StatusCreated, res)
-}
-
-// Update godoc
-//
-//	@Summary		Update a maintenance window
-//	@Description	Updates an existing maintenance window. The id is required; creation metadata is preserved.
-//	@Tags			MaintenanceWindows
-//	@Security		BearerAuth
-//	@Accept			json
-//	@Produce		json
-//	@Param			input	body		domain.MaintenanceWindow	true	"Window to update"
-//	@Success		200		{object}	domain.MaintenanceWindow
-//	@Failure		400		{object}	map[string]string
-//	@Failure		404		{object}	map[string]string
-//	@Failure		500		{object}	map[string]string
-//	@Router			/maintenance-windows [put]
-func (h *WindowHandler) Update(c *gin.Context) {
-	var w domain.MaintenanceWindow
-	if err := c.ShouldBindJSON(&w); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-	res, err := h.uc.Update(c.Request.Context(), &w)
-	audit.Record(c, audit_connectors.Event{Action: "maintenance_window.update", ResourceType: "maintenance_window", ResourceID: w.ID.String()},
-		audit_domain.MAINTENANCE_WINDOW_UPDATE_ATTEMPT, audit_domain.MAINTENANCE_WINDOW_UPDATE_SUCCESS, err)
 	if err != nil {
 		writeError(c, err)
 		return
@@ -112,11 +82,10 @@ func (h *WindowHandler) Update(c *gin.Context) {
 // List godoc
 //
 //	@Summary		List maintenance windows
-//	@Description	Lists maintenance windows, optionally filtered by name (substring) or weekday, paginated.
+//	@Description	Lists maintenance windows, optionally filtered by weekday, paginated.
 //	@Tags			MaintenanceWindows
 //	@Security		BearerAuth
 //	@Produce		json
-//	@Param			name		query		string	false	"Filter by name (substring)"
 //	@Param			weekday		query		int		false	"Filter by weekday (0-6)"
 //	@Param			page		query		int		false	"Page (0-based)"
 //	@Param			size		query		int		false	"Page size"

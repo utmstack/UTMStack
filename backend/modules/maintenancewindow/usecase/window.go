@@ -19,43 +19,24 @@ func NewWindowUsecase(repo connectors.WindowRepository) connectors.WindowUsecase
 	return &windowUsecase{repo: repo}
 }
 
-func (u *windowUsecase) Create(ctx context.Context, w *domain.MaintenanceWindow) (*domain.MaintenanceWindow, error) {
-	if w.ID != uuid.Nil {
-		return nil, domain.ErrIDForbidden
-	}
-	if err := w.Validate(); err != nil {
-		return nil, err
-	}
+func (u *windowUsecase) Upsert(ctx context.Context, req dto.UpdateWindowUpsertDto) ([]domain.MaintenanceWindow, error) {
 	now := time.Now().UTC()
-	w.CreatedDate = now
-	w.ModifiedDate = now
-	if err := u.repo.Save(ctx, w); err != nil {
-		return nil, err
+	windows := make([]domain.MaintenanceWindow, 0, len(req.Window))
+	for _, w := range req.Window {
+		wm := domain.MaintenanceWindow{
+			TenantID:     req.TenantID,
+			Weekday:      w.Weekday,
+			StartTime:    w.StartTime,
+			EndTime:      w.EndTime,
+			CreatedDate:  now,
+			ModifiedDate: now,
+		}
+		if err := wm.Validate(); err != nil {
+			return nil, err
+		}
+		windows = append(windows, wm)
 	}
-	return w, nil
-}
-
-func (u *windowUsecase) Update(ctx context.Context, w *domain.MaintenanceWindow) (*domain.MaintenanceWindow, error) {
-	if w.ID == uuid.Nil {
-		return nil, domain.ErrIDRequired
-	}
-	existing, err := u.repo.FindByID(ctx, w.ID)
-	if err != nil {
-		return nil, err
-	}
-	if existing == nil {
-		return nil, domain.ErrNotFound
-	}
-	if err := w.Validate(); err != nil {
-		return nil, err
-	}
-	w.TenantID = existing.TenantID
-	w.CreatedDate = existing.CreatedDate
-	w.ModifiedDate = time.Now().UTC()
-	if err := u.repo.Save(ctx, w); err != nil {
-		return nil, err
-	}
-	return w, nil
+	return u.repo.Upsert(ctx, req.TenantID, windows)
 }
 
 func (u *windowUsecase) List(ctx context.Context, f dto.WindowFilter) ([]domain.MaintenanceWindow, int64, error) {

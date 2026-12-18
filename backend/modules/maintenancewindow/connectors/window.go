@@ -14,11 +14,11 @@ type WindowRepository interface {
 	FindByID(ctx context.Context, id uuid.UUID) (*domain.MaintenanceWindow, error)
 	List(ctx context.Context, f dto.WindowFilter) ([]domain.MaintenanceWindow, int64, error)
 	Delete(ctx context.Context, id uuid.UUID) error
+	Upsert(ctx context.Context, tenantID uuid.UUID, windows []domain.MaintenanceWindow) ([]domain.MaintenanceWindow, error)
 }
 
 type WindowUsecase interface {
-	Create(ctx context.Context, w *domain.MaintenanceWindow) (*domain.MaintenanceWindow, error)
-	Update(ctx context.Context, w *domain.MaintenanceWindow) (*domain.MaintenanceWindow, error)
+	Upsert(ctx context.Context, req dto.UpdateWindowUpsertDto) ([]domain.MaintenanceWindow, error)
 	List(ctx context.Context, f dto.WindowFilter) ([]domain.MaintenanceWindow, int64, error)
 	Delete(ctx context.Context, id uuid.UUID) error
 }

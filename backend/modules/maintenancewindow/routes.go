@@ -5,8 +5,7 @@ import (
 	"github.com/utmstack/utmstack/backend/pkg/http/middleware"
 )
 
-
-func RegisterRoutes(api *gin.RouterGroup, m *Module, userAuth,enterprise gin.HandlerFunc) {
+func RegisterRoutes(api *gin.RouterGroup, m *Module, userAuth, enterprise gin.HandlerFunc) {
 	h := m.GetWindowHandler()
 	if h == nil {
 		return
@@ -15,10 +14,9 @@ func RegisterRoutes(api *gin.RouterGroup, m *Module, userAuth,enterprise gin.Han
 	read := middleware.RequirePermission("maintenancewindow.read")
 	write := middleware.RequirePermission("maintenancewindow.write")
 
-	g := api.Group("/maintenance-windows", userAuth,enterprise)
+	g := api.Group("/maintenance-windows", userAuth, enterprise)
 
 	g.GET("", read, h.List)
-	g.POST("", write, h.Create)
-	g.PUT("/:id", write, h.Update)
+	g.POST("", write, h.Upsert)
 	g.DELETE("/:id", write, h.Delete)
 }
