@@ -45,6 +45,10 @@ func (p *program) run() {
 	go MonitorConnection(config.GetCMServer(), 30*time.Second, 3, &config.ConnectedToInternet)
 	time.Sleep(5 * time.Second)
 
+	// Keep a local copy of the backend's maintenance windows up to date so the
+	// update gate can read them without the backend being up at apply time.
+	go StartWindowPoller()
+
 	// Check for pending update and apply it
 	pendingUpdate, err := GetPendingUpdate()
 	if err != nil {
