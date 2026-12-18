@@ -3,18 +3,49 @@ package usecase
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/base64"
 	"fmt"
 	"html/template"
 	"io"
 	"mime/multipart"
+	"net"
 	"net/smtp"
 	"net/textproto"
 	"strings"
+	"time"
 
 	"github.com/utmstack/utmstack/backend/internal/mail/connectors"
 	"github.com/utmstack/utmstack/backend/internal/mail/domain"
 )
+
+var DialTLS func(network, addr string) (net.Conn, error) = func(network, addr string) (net.Conn, error) {
+	deadline := time.Now().Add(15 * time.Second)
+	conn, err := (&net.Dialer{Timeout: 15 * time.Second}).Dial("tcp", addr)
+	if err != nil {
+		return nil, err
+	}
+	if err := conn.SetDeadline(deadline); err != nil {
+		conn.Close()
+		return nil, err
+	}
+	tlsConn := tls.Client(conn, &tls.Config{
+		MinVersion: tls.VersionTLS12,
+		ServerName: hostOnly(addr),
+	})
+	if err := tlsConn.Handshake(); err != nil {
+		conn.Close()
+		return nil, err
+	}
+	return tlsConn, nil
+}
+
+func hostOnly(addr string) string {
+	if h, _, err := net.SplitHostPort(addr); err == nil {
+		return h
+	}
+	return addr
+}
 
 type mailService struct {
 	repo connectors.MailConfigurationRepository
@@ -56,7 +87,92 @@ func (s *mailService) SendMailWithConfig(ctx context.Context, cfg *domain.EmailC
 	// net/smtp needs every recipient in the RCPT TO list — headers alone don't
 	// deliver mail. Merge to+cc for the envelope; the Cc header stays for display.
 	rcpt := append(append([]string(nil), to...), cc...)
-	return smtp.SendMail(addr, auth, from, rcpt, msg)
+	switch strings.ToLower(strings.TrimSpace(cfg.SmtpAuth)) {
+	case "ssl":
+		return sendViaImplicitTLS(cfg, auth, from, rcpt, msg)
+	case "none", "false":
+		return sendPlainNoUpgrade(addr, auth, from, rcpt, msg)
+	default:
+		return smtp.SendMail(addr, auth, from, rcpt, msg)
+	}
+}
+
+func sendPlainNoUpgrade(addr string, auth smtp.Auth, from string, rcpt []string, msg []byte) error {
+	conn, err := net.Dial("tcp", addr)
+	if err != nil {
+		return fmt.Errorf("smtp plain dial %s: %w", addr, err)
+	}
+	defer conn.Close()
+	client, err := smtp.NewClient(conn, hostOnly(addr))
+	if err != nil {
+		return fmt.Errorf("smtp plain: new client: %w", err)
+	}
+	if auth != nil {
+		if err := client.Auth(auth); err != nil {
+			return fmt.Errorf("smtp plain: auth: %w", err)
+		}
+	}
+	if err := client.Mail(from); err != nil {
+		return fmt.Errorf("smtp plain: mail from: %w", err)
+	}
+	for _, r := range rcpt {
+		if err := client.Rcpt(r); err != nil {
+			return fmt.Errorf("smtp plain: rcpt %s: %w", r, err)
+		}
+	}
+	wc, err := client.Data()
+	if err != nil {
+		return fmt.Errorf("smtp plain: data: %w", err)
+	}
+	if _, err := io.WriteString(wc, string(msg)); err != nil {
+		return fmt.Errorf("smtp plain: write message: %w", err)
+	}
+	if err := wc.Close(); err != nil {
+		return fmt.Errorf("smtp plain: finish message: %w", err)
+	}
+	_ = client.Quit()
+	return nil
+}
+
+func sendViaImplicitTLS(cfg *domain.EmailConfig, auth smtp.Auth, from string, rcpt []string, msg []byte) error {
+	addr := cfg.Host + ":" + cfg.Port
+	tlsConn, err := DialTLS("tcp", addr)
+	if err != nil {
+		if strings.Contains(err.Error(), "certificate") || strings.Contains(err.Error(), "handshake") || strings.Contains(err.Error(), "x509") {
+			return fmt.Errorf("smtp ssl handshake: %w (check host/cert or try TLS on 587)", err)
+		}
+		return fmt.Errorf("smtp ssl: dial %s: %w", addr, err)
+	}
+	defer tlsConn.Close()
+	client, err := smtp.NewClient(tlsConn, cfg.Host)
+	if err != nil {
+		return fmt.Errorf("smtp ssl: new client: %w", err)
+	}
+	if auth != nil {
+		if err := client.Auth(auth); err != nil {
+			return fmt.Errorf("smtp ssl: auth: %w", err)
+		}
+	}
+	if err := client.Mail(from); err != nil {
+		return fmt.Errorf("smtp ssl: mail from: %w", err)
+	}
+	for _, r := range rcpt {
+		if err := client.Rcpt(r); err != nil {
+			return fmt.Errorf("smtp ssl: rcpt %s: %w", r, err)
+		}
+	}
+	wc, err := client.Data()
+	if err != nil {
+		return fmt.Errorf("smtp ssl: data: %w", err)
+	}
+	if _, err := io.WriteString(wc, string(msg)); err != nil {
+		return fmt.Errorf("smtp ssl: write message: %w", err)
+	}
+	if err := wc.Close(); err != nil {
+		return fmt.Errorf("smtp ssl: finish message: %w", err)
+	}
+	_ = client.Quit()
+	return nil
 }
 
 func (s *mailService) SendTemplateMail(ctx context.Context, to []string, subject, tmpl string, vars map[string]string, locale string) error {
