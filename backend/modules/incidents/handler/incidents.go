@@ -37,8 +37,11 @@ func (h *IncidentHandler) Create(c *gin.Context) {
 		return
 	}
 	incident, err := h.usecase.Create(c.Request.Context(), c.GetString("user_email"), req)
-	audit.Record(c, audit_connectors.Event{Action: "incident.create", ResourceType: "incident"},
-		audit_domain.INCIDENT_CREATION_ATTEMPT, audit_domain.INCIDENT_CREATION_SUCCESS, err)
+	ev := audit_connectors.Event{Action: "incident.create", ResourceType: "incident"}
+	if incident != nil {
+		ev.ResourceID = incident.ID.String()
+	}
+	audit.Record(c, ev, audit_domain.INCIDENT_CREATION_ATTEMPT, audit_domain.INCIDENT_CREATION_SUCCESS, err)
 	if err != nil {
 		writeIncidentError(c, err)
 		return
@@ -66,7 +69,7 @@ func (h *IncidentHandler) AddAlerts(c *gin.Context) {
 		return
 	}
 	incident, err := h.usecase.AddAlerts(c.Request.Context(), c.GetString("user_email"), req)
-	audit.Record(c, audit_connectors.Event{Action: "incident.add_alerts", ResourceType: "incident"},
+	audit.Record(c, audit_connectors.Event{Action: "incident.add_alerts", ResourceType: "incident", ResourceID: req.IncidentID.String()},
 		audit_domain.INCIDENT_ALERT_ADD_ATTEMPT, audit_domain.INCIDENT_ALERT_ADD_SUCCESS, err)
 	if err != nil {
 		writeIncidentError(c, err)
@@ -94,8 +97,8 @@ func (h *IncidentHandler) ChangeStatus(c *gin.Context) {
 		return
 	}
 	incident, err := h.usecase.ChangeStatus(c.Request.Context(), c.GetString("user_email"), req)
-	audit.Record(c, audit_connectors.Event{Action: "incident.change_status", ResourceType: "incident"},
-		audit_domain.INCIDENT_UPDATE_ATTEMPT, audit_domain.INCIDENT_UPDATE_SUCCESS, err)
+	audit.Record(c, audit_connectors.Event{Action: "incident.change_status", ResourceType: "incident", ResourceID: req.IncidentID.String()},
+		audit_domain.INCIDENT_STATUS_ATTEMPT, audit_domain.INCIDENT_STATUS_SUCCESS, err)
 	if err != nil {
 		writeIncidentError(c, err)
 		return
@@ -121,8 +124,8 @@ func (h *IncidentHandler) Assign(c *gin.Context) {
 		return
 	}
 	incident, err := h.usecase.Assign(c.Request.Context(), c.GetString("user_email"), req)
-	audit.Record(c, audit_connectors.Event{Action: "incident.assign", ResourceType: "incident"},
-		audit_domain.INCIDENT_UPDATE_ATTEMPT, audit_domain.INCIDENT_UPDATE_SUCCESS, err)
+	audit.Record(c, audit_connectors.Event{Action: "incident.assign", ResourceType: "incident", ResourceID: req.IncidentID.String()},
+		audit_domain.INCIDENT_ASSIGN_ATTEMPT, audit_domain.INCIDENT_ASSIGN_SUCCESS, err)
 	if err != nil {
 		writeIncidentError(c, err)
 		return

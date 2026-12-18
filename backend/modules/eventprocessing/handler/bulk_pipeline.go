@@ -5,6 +5,9 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/utmstack/utmstack/backend/modules/audit"
+	audit_connectors "github.com/utmstack/utmstack/backend/modules/audit/connectors"
+	audit_domain "github.com/utmstack/utmstack/backend/modules/audit/domain"
 	"github.com/utmstack/utmstack/backend/modules/eventprocessing/connectors"
 	"github.com/utmstack/utmstack/backend/modules/eventprocessing/dto"
 	"github.com/utmstack/utmstack/backend/pkg/authz"
@@ -55,6 +58,12 @@ func (h *BulkPipelineHandler) Create(c *gin.Context) {
 		_, err := h.uc.Create(ctx, dto.CreatePipelineRequest{RelPath: req.RelPath, Content: req.Content})
 		result.Append(tid, err)
 	}
+	audit.Record(c, audit_connectors.Event{
+		Action:       "eventprocessing.pipeline.bulk.create",
+		ResourceType: "pipeline",
+		ResourceID:   req.RelPath,
+		Metadata:     map[string]any{"tenant_count": len(tenantIDs), "succeeded": len(result.Succeeded), "failed": len(result.Failed)},
+	}, audit_domain.PIPELINE_BULK_ATTEMPT, audit_domain.PIPELINE_BULK_SUCCESS, nil)
 	c.JSON(http.StatusOK, result)
 }
 
@@ -86,6 +95,12 @@ func (h *BulkPipelineHandler) Update(c *gin.Context) {
 		_, err := h.uc.Update(ctx, dto.UpdatePipelineRequest{RelPath: req.RelPath, Content: req.Content})
 		result.Append(tid, err)
 	}
+	audit.Record(c, audit_connectors.Event{
+		Action:       "eventprocessing.pipeline.bulk.update",
+		ResourceType: "pipeline",
+		ResourceID:   req.RelPath,
+		Metadata:     map[string]any{"tenant_count": len(tenantIDs), "succeeded": len(result.Succeeded), "failed": len(result.Failed)},
+	}, audit_domain.PIPELINE_BULK_ATTEMPT, audit_domain.PIPELINE_BULK_SUCCESS, nil)
 	c.JSON(http.StatusOK, result)
 }
 
@@ -117,6 +132,12 @@ func (h *BulkPipelineHandler) Delete(c *gin.Context) {
 		err := h.uc.Delete(ctx, req.RelPath)
 		result.Append(tid, err)
 	}
+	audit.Record(c, audit_connectors.Event{
+		Action:       "eventprocessing.pipeline.bulk.delete",
+		ResourceType: "pipeline",
+		ResourceID:   req.RelPath,
+		Metadata:     map[string]any{"tenant_count": len(tenantIDs), "succeeded": len(result.Succeeded), "failed": len(result.Failed)},
+	}, audit_domain.PIPELINE_BULK_ATTEMPT, audit_domain.PIPELINE_BULK_SUCCESS, nil)
 	c.JSON(http.StatusOK, result)
 }
 
@@ -148,5 +169,11 @@ func (h *BulkPipelineHandler) Activate(c *gin.Context) {
 		err := h.uc.SetActive(ctx, req.RelPath, req.Active)
 		result.Append(tid, err)
 	}
+	audit.Record(c, audit_connectors.Event{
+		Action:       "eventprocessing.pipeline.bulk.activate",
+		ResourceType: "pipeline",
+		ResourceID:   req.RelPath,
+		Metadata:     map[string]any{"tenant_count": len(tenantIDs), "succeeded": len(result.Succeeded), "failed": len(result.Failed), "active": req.Active},
+	}, audit_domain.PIPELINE_BULK_ATTEMPT, audit_domain.PIPELINE_BULK_SUCCESS, nil)
 	c.JSON(http.StatusOK, result)
 }

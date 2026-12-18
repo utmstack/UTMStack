@@ -66,14 +66,16 @@ func (h *DatasourceHandler) Get(c *gin.Context) {
 }
 
 // Ping is the internal register-or-update batch endpoint (agent-manager / pullers).
-// Not audited: internal, high-frequency.
 func (h *DatasourceHandler) Ping(c *gin.Context) {
 	var req dto.PingRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid payload"})
 		return
 	}
-	if err := h.uc.Ping(c.Request.Context(), req); err != nil {
+	err := h.uc.Ping(c.Request.Context(), req)
+	audit.Record(c, audit_connectors.Event{Action: "datasource.ping", ResourceType: "datasource", ResourceID: req.Datasources[0].Name},
+		audit_domain.DATASOURCE_PING_ATTEMPT, audit_domain.DATASOURCE_PING_SUCCESS, err)
+	if err != nil {
 		writeError(c, "ping datasources", err)
 		return
 	}
@@ -140,6 +142,8 @@ func (h *DatasourceHandler) UsageReport(c *gin.Context) {
 	}
 
 	rows, err := h.stats.TenantUsageByDay(c.Request.Context(), day)
+	audit.Record(c, audit_connectors.Event{Action: "datasource.usage_report", ResourceType: "datasource_usage", ResourceID: day.UTC().Format("2006-01-02")},
+		audit_domain.DATASOURCE_USAGE_ATTEMPT, audit_domain.DATASOURCE_USAGE_SUCCESS, err)
 	if err != nil {
 		writeError(c, "usage report", err)
 		return

@@ -161,8 +161,11 @@ func (h *PipelineHandler) Delete(c *gin.Context) {
 		return
 	}
 	err := h.usecase.Delete(c.Request.Context(), relPath)
-	audit.Record(c, audit_connectors.Event{Action: "eventprocessing.filter.delete", ResourceType: "filter", ResourceID: relPath},
-		audit_domain.LOGSTASH_FILTER_DELETE_ATTEMPT, audit_domain.LOGSTASH_FILTER_DELETE_SUCCESS, err)
+	audit.Record(c, audit_connectors.Event{
+		Action:       "eventprocessing.pipeline.delete",
+		ResourceType: "pipeline",
+		ResourceID:   relPath,
+	}, audit_domain.PIPELINE_DELETE_ATTEMPT, audit_domain.PIPELINE_DELETE_SUCCESS, err)
 	if err != nil {
 		writePipelineError(c, err)
 		return
@@ -188,7 +191,14 @@ func (h *PipelineHandler) ActivateDeactivate(c *gin.Context) {
 		return
 	}
 	active := c.Query("active") == "true"
-	if err := h.usecase.SetActive(c.Request.Context(), relPath, active); err != nil {
+	err := h.usecase.SetActive(c.Request.Context(), relPath, active)
+	audit.Record(c, audit_connectors.Event{
+		Action:       "eventprocessing.pipeline.activate",
+		ResourceType: "pipeline",
+		ResourceID:   relPath,
+		Metadata:     map[string]any{"active": active},
+	}, audit_domain.PIPELINE_ACTIVATE_ATTEMPT, audit_domain.PIPELINE_ACTIVATE_SUCCESS, err)
+	if err != nil {
 		writePipelineError(c, err)
 		return
 	}
@@ -212,7 +222,14 @@ func (h *PipelineHandler) SetOrder(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if err := h.usecase.SetOrder(c.Request.Context(), req.Order); err != nil {
+	err := h.usecase.SetOrder(c.Request.Context(), req.Order)
+	audit.Record(c, audit_connectors.Event{
+		Action:       "eventprocessing.pipeline.order",
+		ResourceType: "pipeline",
+		ResourceID:   "",
+		Metadata:     map[string]any{"order": req.Order},
+	}, audit_domain.PIPELINE_ORDER_ATTEMPT, audit_domain.PIPELINE_ORDER_SUCCESS, err)
+	if err != nil {
 		writePipelineError(c, err)
 		return
 	}

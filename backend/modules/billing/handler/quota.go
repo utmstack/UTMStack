@@ -7,6 +7,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/threatwinds/go-sdk/catcher"
+	"github.com/utmstack/utmstack/backend/modules/audit"
+	audit_connectors "github.com/utmstack/utmstack/backend/modules/audit/connectors"
+	audit_domain "github.com/utmstack/utmstack/backend/modules/audit/domain"
 	"github.com/utmstack/utmstack/backend/modules/billing/usecase"
 )
 
@@ -80,6 +83,8 @@ func (h *QuotaHandler) SourceQuota(c *gin.Context) {
 		return
 	}
 	effective, err := h.quota.EffectiveForDay(c.Request.Context(), day)
+	audit.Record(c, audit_connectors.Event{Action: "billing.quota_source.read", ResourceType: "quota_source", ResourceID: day.UTC().Format("2006-01-02")},
+		audit_domain.QUOTA_SOURCE_ATTEMPT, audit_domain.QUOTA_SOURCE_SUCCESS, err)
 	if err != nil {
 		_ = catcher.Error("billing: source quota read failed", err, nil)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
