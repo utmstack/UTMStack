@@ -15,10 +15,11 @@ var internalKeyRoutes = []string{
 	"/api/v1/ad-audit",                 // ad-audit analyzer in the event processor
 	"/api/v1/datasources/ping",         // agent-manager
 	"/api/v1/datasources/usage-report", // installer's usage job
-	"/api/v1/billing/source-quota",    // installer's usage job
+	"/api/v1/billing/source-quota",     // installer's usage job
 	"/api/v1/api-keys/authenticate",    // log-input
 	"/api/v1/branding/seed",            // installer
 	"/api/v1/storage",                  // storage
+	"/api/v1/maintenance-windows",      // maintenance window config
 }
 
 func internalKeyPolicy(cidrs string) (middleware.InternalPolicy, error) {

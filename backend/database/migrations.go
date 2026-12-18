@@ -16,12 +16,13 @@ import (
 	incidents_domain "github.com/utmstack/utmstack/backend/modules/incidents/domain"
 	integrations_domain "github.com/utmstack/utmstack/backend/modules/integrations/domain"
 	loganalyzer_domain "github.com/utmstack/utmstack/backend/modules/loganalyzer/domain"
+	maintenancewindow_domain "github.com/utmstack/utmstack/backend/modules/maintenancewindow/domain"
 	notifications_domain "github.com/utmstack/utmstack/backend/modules/notifications/domain"
+	servefile_domain "github.com/utmstack/utmstack/backend/modules/servefile/domain"
 	arr_domain "github.com/utmstack/utmstack/backend/modules/soar/domain"
 	socai_domain "github.com/utmstack/utmstack/backend/modules/socai/domain"
 	tenant_domain "github.com/utmstack/utmstack/backend/modules/tenant/domain"
 	threatintel_domain "github.com/utmstack/utmstack/backend/modules/threatintel/domain"
-	servefile_domain "github.com/utmstack/utmstack/backend/modules/servefile/domain"
 	"github.com/utmstack/utmstack/backend/pkg/joblease"
 	"gorm.io/gorm"
 
@@ -76,6 +77,7 @@ func Models() []any {
 		adaudit_domain.IdentityAliasAssignment{},
 		threatintel_domain.AnalystConversation{},
 		servefile_domain.ServedFile{},
+		maintenancewindow_domain.MaintenanceWindow{},
 	}
 }
 
