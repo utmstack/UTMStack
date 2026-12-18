@@ -15,5 +15,34 @@
     "auditLogs": "Journaux d'audit",
     "about": "À propos",
     "socAi": "SOC-AI",
-    "threatwinds": "Intégration ThreatWinds"
+    "threatwinds": "Intégration ThreatWinds",
+    "updateWindow": "Fréquence de mise à jour",
+    "updateWindowPage": {
+        "title": "Fréquence de mise à jour",
+        "subtitle": "Quand les mises à jour peuvent s'exécuter. En dehors de ces heures, rien n'est mis à jour.",
+        "loading": "Chargement des fenêtres de mise à jour…",
+        "failed": "Impossible de charger les fenêtres de mise à jour.",
+        "retry": "Réessayer",
+        "applyToAll": "Appliquer à tous",
+        "delete": "Supprimer la fenêtre",
+        "save": "Enregistrer",
+        "saving": "Enregistrement…",
+        "hint": "Les heures sont en heure locale. Laissez un jour de la semaine décoché pour l'exclure de la fenêtre.",
+        "sameHour": "L'heure de début et de fin de {{day}} doivent être différentes",
+        "weekdays": {
+            "mon": "Lundi",
+            "tue": "Mardi",
+            "wed": "Mercredi",
+            "thu": "Jeudi",
+            "fri": "Vendredi",
+            "sat": "Samedi",
+            "sun": "Dimanche"
+        },
+        "toast": {
+            "saved": "Fenêtres de mise à jour enregistrées",
+            "saveFailed": "Impossible d'enregistrer les fenêtres de mise à jour",
+            "deleted": "Fenêtre de mise à jour supprimée",
+            "deleteFailed": "Impossible de supprimer la fenêtre de mise à jour"
+        }
+    }
 }

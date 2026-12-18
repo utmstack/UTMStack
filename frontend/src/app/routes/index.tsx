@@ -45,6 +45,7 @@ import { IdentityProvidersPage } from '@/features/settings/pages/IdentityProvide
 import { EmailConfigurationPage } from '@/features/settings/pages/EmailConfigurationPage'
 import { SocAiSettingsPage } from '@/features/settings/pages/SocAiSettingsPage'
 import { ThreatWindsPage } from '@/features/settings/pages/ThreatWindsPage'
+import { UpdateWindowPage } from '@/features/settings/pages/UpdateWindowPage'
 import { DateFormatPage } from '@/features/settings/pages/DateFormatPage'
 import { LanguagePage } from '@/features/settings/pages/LanguagePage'
 import { AboutPage } from '@/features/settings/pages/AboutPage'
@@ -220,6 +221,15 @@ export function AppRoutes() {
         <Route path="settings/identity-providers" element={<IdentityProvidersPage />} />
         {/* Federation serves email config from its own admin chrome (top-level route). */}
         {!IS_FEDERATION && <Route path="settings/email" element={<EmailConfigurationPage />} />}
+        {/* The update window is the platform's — it decides when nothing updates. */}
+        <Route
+          path="settings/update-window"
+          element={
+            <PlatformOnly>
+              <UpdateWindowPage />
+            </PlatformOnly>
+          }
+        />
         <Route path="settings/soc-ai" element={<SocAiSettingsPage />} />
         {/* The contribution switch is the platform's — it decides what leaves the install. */}
         <Route
