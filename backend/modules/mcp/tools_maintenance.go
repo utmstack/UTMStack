@@ -24,13 +24,13 @@ func actingTenant(ctx context.Context, actor *authz.Actor) (uuid.UUID, error) {
 }
 
 type mwListInput struct {
-	Weekday *int `json:"weekday,omitempty" jsonschema:"0=Sunday … 6=Saturday"`
+	Weekday *int `json:"weekday,omitempty" jsonschema:"day of the week, 0 (Sunday) to 6 (Saturday)"`
 	Page    int  `json:"page,omitempty"`
 	Size    int  `json:"size,omitempty"`
 }
 
 type mwWindowInput struct {
-	Weekday   int `json:"weekday" jsonschema:"0=Sunday … 6=Saturday"`
+	Weekday   int `json:"weekday" jsonschema:"day of the week, 0 (Sunday) to 6 (Saturday)"`
 	StartTime int `json:"start_time" jsonschema:"hour 0-23 (UTC)"`
 	EndTime   int `json:"end_time" jsonschema:"hour 0-23 (UTC)"`
 }
