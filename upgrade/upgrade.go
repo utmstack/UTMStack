@@ -48,6 +48,9 @@ func Run(db *gorm.DB, cnf Config) error {
 	if err := convertAppConfig(db); err != nil {
 		return err
 	}
+	if err := convertUpdateWindows(db); err != nil {
+		return err
+	}
 	tagIDs, err := convertAlertTags(db)
 	if err != nil {
 		return err
