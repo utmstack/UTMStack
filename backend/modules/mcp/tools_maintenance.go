@@ -24,13 +24,13 @@ func actingTenant(ctx context.Context, actor *authz.Actor) (uuid.UUID, error) {
 }
 
 type mwListInput struct {
-	Weekday *int `json:"weekday,omitempty" jsonschema:"day of the week, 0 (Sunday) to 6 (Saturday)"`
+	Weekday *int `json:"weekday,omitempty" jsonschema:"day of the week, 0 (Monday) to 6 (Sunday)"`
 	Page    int  `json:"page,omitempty"`
 	Size    int  `json:"size,omitempty"`
 }
 
 type mwWindowInput struct {
-	Weekday   int `json:"weekday" jsonschema:"day of the week, 0 (Sunday) to 6 (Saturday)"`
+	Weekday   int `json:"weekday" jsonschema:"day of the week, 0 (Monday) to 6 (Sunday)"`
 	StartTime int `json:"start_time" jsonschema:"hour 0-23 (UTC)"`
 	EndTime   int `json:"end_time" jsonschema:"hour 0-23 (UTC)"`
 }
@@ -51,7 +51,7 @@ func registerMaintenanceWindow(m *Module) {
 
 	Add(m, &mcp.Tool{
 		Name: "maintenance_window.list", Title: "List maintenance windows",
-		Description: "Recurring maintenance windows for the current tenant: weekday (0=Sunday), start_time and end_time as hours 0-23 in UTC. Paged: page starts at 0.",
+		Description: "Recurring maintenance windows for the current tenant: weekday (0=Monday), start_time and end_time as hours 0-23 in UTC. Paged: page starts at 0.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, Gate{Permission: "maintenancewindow.read", Enterprise: true},
 		func(ctx context.Context, _ *authz.Actor, in mwListInput) (any, error) {
