@@ -80,23 +80,14 @@ func withinMaintenanceWindow(now time.Time) (bool, error) {
 		if w.Weekday != weekday {
 			continue
 		}
-		if w.StartTime <= w.EndTime {
-			if hour >= w.StartTime && hour < w.EndTime {
-				return true, nil
-			}
-		} else {
-			// Window crosses midnight: valid from start until end the next day.
-			if hour >= w.StartTime || hour < w.EndTime {
-				return true, nil
-			}
+		if hour >= w.StartTime && hour <= w.EndTime {
+			return true, nil
 		}
 	}
 	return false, nil
 }
 
-// mondayWeekday converts a time to the weekday index the backend stores,
-// where 0=Monday .. 6=Sunday (the frontend lists the week Monday-first).
-// Go's time.Weekday is 0=Sunday .. 6=Saturday, so Monday maps to 0 here.
+// mondayWeekday converts Go weekday numbering (Sunday=0) to backend numbering (Monday=0).
 func mondayWeekday(t time.Time) int {
 	return (int(t.Weekday()) + 6) % 7
 }
