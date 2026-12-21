@@ -103,30 +103,7 @@ func GetStackConfig() *StackConfig {
 		stackConfig.LocksDir = utils.MakeDir(0777, cnf.DataDir, "locks")
 		stackConfig.ShmFolder = utils.MakeDir(0777, cnf.DataDir, "tmpfs")
 
-		Services = []system.ServiceConfig{
-			{Name: "event-processor", Priority: 1, MinMemory: 5120, MaxMemory: 60 * 1024},
-			{Name: "clickhouse", Priority: 1, MinMemory: 5120, MaxMemory: 60 * 1024},
-			{Name: "log-input", Priority: 2, MinMemory: 256, MaxMemory: 1024},
-			// 1 GiB, not 256 MB: after a restart NATS rebuilds the index of every stream from the files on
-			// disk, and a day's backlog of INGEST_LOGS (tens of GB) did not fit in 264 MB. It was killed at
-			// about 268 MB each time, restarted and began the rebuild again, which ended only when the limit
-			// was raised by hand.
-			{Name: "nats", Priority: 3, MinMemory: 1024, MaxMemory: 2 * 1024},
-			{Name: "valkey", Priority: 3, MinMemory: 128, MaxMemory: 1024},
-			{Name: "backend", Priority: 3, MinMemory: 700, MaxMemory: 2 * 1024},
-			{Name: "postgres", Priority: 2, MinMemory: 500, MaxMemory: 2 * 1024},
-			{Name: "agentmanager", Priority: 3, MinMemory: 200, MaxMemory: 1024},
-			{Name: "frontend", Priority: 3, MinMemory: 80, MaxMemory: 1024},
-			{Name: "soc-ai", Priority: 3, MinMemory: 256, MaxMemory: 1024},
-		}
-
-		for _, name := range Integrations {
-			Services = append(Services, system.ServiceConfig{Name: integrationServiceName(name), Priority: 3, MinMemory: 128, MaxMemory: 1024})
-		}
-
-		if stackConfig.OpenSearchEnabled {
-			Services = append(Services, system.ServiceConfig{Name: "opensearch", Priority: 1, MinMemory: 5120, MaxMemory: 60 * 1024})
-		}
+		Services = defaultServices(stackConfig.OpenSearchEnabled)
 
 		if rsrcs, ok := loadPersistedMemoryAllocation(); ok {
 			stackConfig.ServiceResources = rsrcs
@@ -142,6 +119,45 @@ func GetStackConfig() *StackConfig {
 	})
 
 	return stackConfig
+}
+
+// defaultServices is every service that gets a memory limit, with what each one needs at least and the most it can
+// use. The balancer shares the host's memory among these, so a container that has a limit and is not here is memory
+// the balance did not count: the event processor runs as two containers, which is why it is two services.
+func defaultServices(openSearch bool) []system.ServiceConfig {
+	services := []system.ServiceConfig{
+		// The two halves of the event processor add up to 5 GiB, what the one entry asked for before it was
+		// split. The manager holds the rules and the playground (about 1.3 GiB with 750 rules loaded) and the
+		// worker holds the pipeline.
+		{Name: "event-processor-worker", Priority: 1, MinMemory: 3072, MaxMemory: 60 * 1024},
+		{Name: "event-processor-manager", Priority: 2, MinMemory: 2048, MaxMemory: 8 * 1024},
+		{Name: "clickhouse", Priority: 1, MinMemory: 5120, MaxMemory: 60 * 1024},
+		{Name: "log-input", Priority: 2, MinMemory: 256, MaxMemory: 1024},
+		// 1 GiB, not 256 MB: after a restart NATS rebuilds the index of every stream from the files on
+		// disk, and a day's backlog of INGEST_LOGS (tens of GB) did not fit in 264 MB. It was killed at
+		// about 268 MB each time, restarted and began the rebuild again, which ended only when the limit
+		// was raised by hand.
+		{Name: "nats", Priority: 3, MinMemory: 1024, MaxMemory: 2 * 1024},
+		{Name: "valkey", Priority: 3, MinMemory: 128, MaxMemory: 1024},
+		{Name: "backend", Priority: 3, MinMemory: 700, MaxMemory: 2 * 1024},
+		{Name: "postgres", Priority: 2, MinMemory: 500, MaxMemory: 2 * 1024},
+		{Name: "agentmanager", Priority: 3, MinMemory: 200, MaxMemory: 1024},
+		// nginx: at 80 MB it was killed again and again on instances that carry agent and ingest traffic.
+		{Name: "frontend", Priority: 3, MinMemory: 256, MaxMemory: 1024},
+		{Name: "soc-ai", Priority: 3, MinMemory: 256, MaxMemory: 1024},
+	}
+
+	// A puller with nothing configured sits at 6 to 9 MB. 64 MB is the least it is given, and the balancer adds
+	// its share of what is left on top; the auto-tuner raises the floor of one that is killed.
+	for _, name := range Integrations {
+		services = append(services, system.ServiceConfig{Name: integrationServiceName(name), Priority: 3, MinMemory: 64, MaxMemory: 1024})
+	}
+
+	if openSearch {
+		services = append(services, system.ServiceConfig{Name: "opensearch", Priority: 1, MinMemory: 5120, MaxMemory: 60 * 1024})
+	}
+
+	return services
 }
 
 func totalSystemMemoryMB() (int, error) {
@@ -227,6 +243,39 @@ func Retune(obs map[string]system.Observation) (changed bool, reasons []string, 
 	return true, reasons, nil
 }
 
+// migrateLegacyEventProcessor turns the single "event-processor" entry of an allocation written before the worker and
+// the manager were separate services into one entry for each. That entry was the limit of both containers, so each
+// keeps exactly that value, within its own floor and ceiling: an administrator's hand-edited allocation survives the
+// update instead of being thrown away and balanced again. It reports whether it changed anything.
+func migrateLegacyEventProcessor(rsrcs map[string]*system.ServiceConfig) bool {
+	legacy := rsrcs["event-processor"]
+	if legacy == nil {
+		return false
+	}
+
+	changed := false
+
+	for _, svc := range Services {
+		if (svc.Name != "event-processor-worker" && svc.Name != "event-processor-manager") || rsrcs[svc.Name] != nil {
+			continue
+		}
+
+		mem := max(legacy.AssignedMemory, svc.MinMemory)
+		if svc.MaxMemory != 0 {
+			mem = min(mem, svc.MaxMemory)
+		}
+
+		rsrcs[svc.Name] = &system.ServiceConfig{Name: svc.Name, Priority: svc.Priority, AssignedMemory: mem, MinMemory: svc.MinMemory, MaxMemory: svc.MaxMemory}
+		changed = true
+	}
+
+	if changed {
+		delete(rsrcs, "event-processor")
+	}
+
+	return changed
+}
+
 func loadPersistedMemoryAllocation() (map[string]*system.ServiceConfig, bool) {
 	if !utils.CheckIfPathExist(config.MemoryAllocationPath) {
 		return nil, false
@@ -236,6 +285,12 @@ func loadPersistedMemoryAllocation() (map[string]*system.ServiceConfig, bool) {
 	if err := utils.ReadJson(config.MemoryAllocationPath, &rsrcs); err != nil {
 		fmt.Printf("warning: could not read persisted memory allocation, recalculating: %v\n", err)
 		return nil, false
+	}
+
+	if migrateLegacyEventProcessor(rsrcs) {
+		if err := utils.WriteJSON(config.MemoryAllocationPath, rsrcs); err != nil {
+			fmt.Printf("warning: could not save the migrated memory allocation: %v\n", err)
+		}
 	}
 
 	for _, svc := range Services {

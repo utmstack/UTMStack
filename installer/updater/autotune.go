@@ -193,9 +193,6 @@ func (t *autoTuner) evaluate() {
 func serviceOfContainer(name string) string {
 	name = strings.TrimPrefix(name, "utmstack_")
 	svc, _, _ := strings.Cut(name, ".")
-	if strings.HasPrefix(svc, "event-processor") {
-		return "event-processor"
-	}
 	for _, known := range docker.Services {
 		if known.Name == svc {
 			return svc

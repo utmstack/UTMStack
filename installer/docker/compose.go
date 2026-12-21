@@ -279,7 +279,8 @@ func (c *Compose) Populate(conf *config.Config, stack *StackConfig) error {
 		},
 	}
 
-	epMem := stack.ServiceResources["event-processor"].AssignedMemory
+	workerMem := stack.ServiceResources["event-processor-worker"].AssignedMemory
+	managerMem := stack.ServiceResources["event-processor-manager"].AssignedMemory
 	if stack.OpenSearchEnabled {
 		osMem := system.GetOddValue(stack.ServiceResources["opensearch"].AssignedMemory)
 		osName := stack.OpenSearchServiceName
@@ -357,7 +358,7 @@ func (c *Compose) Populate(conf *config.Config, stack *StackConfig) error {
 			Mode: utils.PointerOf[string]("global"),
 			Resources: &Resources{
 				Limits: &Res{
-					Memory: utils.PointerOf[string](fmt.Sprintf("%vM", epMem)),
+					Memory: utils.PointerOf[string](fmt.Sprintf("%vM", workerMem)),
 				},
 			},
 		},
@@ -402,7 +403,7 @@ func (c *Compose) Populate(conf *config.Config, stack *StackConfig) error {
 			},
 			Resources: &Resources{
 				Limits: &Res{
-					Memory: utils.PointerOf[string](fmt.Sprintf("%vM", epMem)),
+					Memory: utils.PointerOf[string](fmt.Sprintf("%vM", managerMem)),
 				},
 			},
 		},

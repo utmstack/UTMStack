@@ -12,6 +12,13 @@ import (
 func composeFor(t *testing.T) *Compose {
 	t.Helper()
 
+	return composeWith(t, nil)
+}
+
+// composeWith generates the compose file for an allocation; nil gives every service 512 MB and every puller 300.
+func composeWith(t *testing.T, alloc map[string]*system.ServiceConfig) *Compose {
+	t.Helper()
+
 	root := t.TempDir()
 	stack := &StackConfig{
 		EventsEngineWorkdir: root + "/engine",
@@ -33,12 +40,16 @@ func composeFor(t *testing.T) *Compose {
 		}
 	}
 
-	for _, name := range []string{"event-processor", "clickhouse", "log-input", "nats", "valkey", "backend", "postgres", "agentmanager", "frontend", "soc-ai"} {
-		stack.ServiceResources[name] = &system.ServiceConfig{Name: name, AssignedMemory: 512}
-	}
+	if alloc != nil {
+		stack.ServiceResources = alloc
+	} else {
+		for _, name := range []string{"event-processor-worker", "event-processor-manager", "clickhouse", "log-input", "nats", "valkey", "backend", "postgres", "agentmanager", "frontend", "soc-ai"} {
+			stack.ServiceResources[name] = &system.ServiceConfig{Name: name, AssignedMemory: 512}
+		}
 
-	for _, name := range Integrations {
-		stack.ServiceResources[integrationServiceName(name)] = &system.ServiceConfig{Name: integrationServiceName(name), AssignedMemory: 300}
+		for _, name := range Integrations {
+			stack.ServiceResources[integrationServiceName(name)] = &system.ServiceConfig{Name: integrationServiceName(name), AssignedMemory: 300}
+		}
 	}
 
 	conf := &config.Config{Password: "pw", InternalKey: "key", DataDir: root, ServerType: "aio", UpdatesFolder: root + "/updates"}
