@@ -74,7 +74,7 @@ This will:
 
 On Windows run it from an elevated prompt (`utmstack_forwarder.exe install ...`). The file integrations (nginx, postgresql) read Linux paths and are meant for Linux hosts.
 
-**Taking over from an older agent.** A host whose v11 agent listened for syslog itself is migrated automatically: the v12 agent sees the old `log-collector-config.json`, downloads the forwarder into `forwarder/` next to it and runs `utmstack_forwarder adopt <agent_dir>`, which enrols the forwarder with the agent's own credentials and keeps the same ports and integrations.
+**Taking over from an older agent.** A host whose v11 agent listened for syslog itself is migrated automatically: the v12 agent sees the old `log-collector-config.json`, downloads the forwarder into the install path above and runs `utmstack_forwarder adopt <agent_dir>`, which enrols the forwarder with the agent's own credentials, copies the integrations file and the integration TLS certificates, and keeps the same ports and listeners.
 
 ```bash
 # Uninstall
