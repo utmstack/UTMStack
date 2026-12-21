@@ -387,6 +387,9 @@ func (s *CollectorService) seedIntegrationState(collectorID uint, report *Integr
 		existing := &models.CollectorIntegrationConfig{}
 		if err := s.DBConnection.GetFirst(existing, "collector_id = ? AND data_type = ?", collectorID, dataType); err == nil {
 			continue
+		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+			catcher.Error("failed to check existing collector integration state", err, map[string]any{"collector_id": collectorID, "data_type": dataType, "process": "agent-manager"})
+			continue
 		}
 
 		configJSON, err := json.Marshal(group.GetConfigurations())

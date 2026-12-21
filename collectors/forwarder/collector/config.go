@@ -559,14 +559,12 @@ func ListeningIntegrations() ([]schema.IntegrationState, error) {
 			states = append(states, schema.IntegrationState{
 				Name: name, Proto: "http", Port: integration.HTTP.Port,
 				Path: integration.HTTP.Path, Bind: integration.HTTP.Bind,
-				Auth: integration.HTTP.Auth, SignatureHeader: integration.HTTP.SignatureHeader,
 			})
 		}
 		if integration.HTTPS != nil && integration.HTTPS.Enabled {
 			states = append(states, schema.IntegrationState{
 				Name: name, Proto: "https", Port: integration.HTTPS.Port,
 				Path: integration.HTTPS.Path, Bind: integration.HTTPS.Bind,
-				Auth: integration.HTTPS.Auth, SignatureHeader: integration.HTTPS.SignatureHeader,
 			})
 		}
 	}
