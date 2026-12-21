@@ -255,7 +255,7 @@ export function ForwarderGuide({
       {(!configuredProtos || configuredProtos.includes(selection.proto)) && (
         <ManualCommandSection sourceType={sourceType} selection={selection} os={os} />
       )}
-      <ForwarderUninstallSection os={os} />
+      <ForwarderUninstallSection os={os} onOsChange={setOs} />
     </div>
   )
 }
@@ -322,7 +322,7 @@ function ForwarderInstallSection({ source, open, onToggle, os, onOsChange }: { s
   )
 }
 
-export function ForwarderUninstallSection({ os = 'linux' }: { os?: ForwarderOs }) {
+export function ForwarderUninstallSection({ os = 'linux', onOsChange }: { os?: ForwarderOs; onOsChange?: (os: ForwarderOs) => void }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
 
@@ -347,6 +347,7 @@ export function ForwarderUninstallSection({ os = 'linux' }: { os?: ForwarderOs }
       {open && (
         <div className="space-y-3 border-t border-border px-4 pb-4 pt-3">
           <p className="text-sm text-foreground/90">{t(`${SHARED}.uninstall.body`)}</p>
+          {onOsChange && <OsSwitch os={os} onChange={onOsChange} />}
           <CodeBlock code={uninstallCmd} lang={win ? 'powershell' : 'bash'} />
         </div>
       )}
