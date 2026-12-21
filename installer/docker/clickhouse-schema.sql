@@ -145,7 +145,10 @@ CREATE TABLE IF NOT EXISTS utmstack.alerts
     `notes`             String DEFAULT '' CODEC(ZSTD(3)),
     `assignee`          String DEFAULT '',
 
-    INDEX idx_id     id       TYPE bloom_filter(0.01) GRANULARITY 4,
+    -- One filter per granule, not per four: id is the last column of the sorting key, so this index is
+    -- the only thing that narrows a lookup by id, and at four granules per entry a table of a few hundred
+    -- thousand alerts left almost no granule to skip.
+    INDEX idx_id     id       TYPE bloom_filter(0.01) GRANULARITY 1,
     INDEX idx_parent parentId TYPE bloom_filter(0.01) GRANULARITY 4,
     INDEX idx_status status   TYPE set(16) GRANULARITY 4
 )

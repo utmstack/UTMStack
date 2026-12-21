@@ -107,7 +107,11 @@ func GetStackConfig() *StackConfig {
 			{Name: "event-processor", Priority: 1, MinMemory: 5120, MaxMemory: 60 * 1024},
 			{Name: "clickhouse", Priority: 1, MinMemory: 5120, MaxMemory: 60 * 1024},
 			{Name: "log-input", Priority: 2, MinMemory: 256, MaxMemory: 1024},
-			{Name: "nats", Priority: 3, MinMemory: 256, MaxMemory: 2 * 1024},
+			// 1 GiB, not 256 MB: after a restart NATS rebuilds the index of every stream from the files on
+			// disk, and a day's backlog of INGEST_LOGS (tens of GB) did not fit in 264 MB. It was killed at
+			// about 268 MB each time, restarted and began the rebuild again, which ended only when the limit
+			// was raised by hand.
+			{Name: "nats", Priority: 3, MinMemory: 1024, MaxMemory: 2 * 1024},
 			{Name: "valkey", Priority: 3, MinMemory: 128, MaxMemory: 1024},
 			{Name: "backend", Priority: 3, MinMemory: 700, MaxMemory: 2 * 1024},
 			{Name: "postgres", Priority: 2, MinMemory: 500, MaxMemory: 2 * 1024},

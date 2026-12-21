@@ -87,7 +87,11 @@ func buildStorageConfig(password string, secondary *osSecondaryInfo) storageYAML
 				DataTypeColumn: "dataType",
 				Tables:         map[string]string{"logs": "logs", "alerts": "alerts", "statistics": "statistics", "user_profile_history": "user_profile_history"},
 				TextColumns:    map[string]string{"logs": "raw"},
-				IDColumns:      map[string]string{"logs": "id"},
+				// alerts too: a read names the ids first, from columns that cost nothing, and only then
+				// materialises the rows picked. Without it every lookup in the alerts table, the group
+				// search of the correlator included, read the JSON columns (events, history, lastEvent)
+				// of every row it filtered.
+				IDColumns: map[string]string{"logs": "id", "alerts": "id"},
 			},
 		},
 	}

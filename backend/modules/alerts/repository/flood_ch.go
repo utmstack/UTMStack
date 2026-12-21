@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/utmstack/go-sdk/v2/store"
@@ -49,7 +50,10 @@ func (r *chFloodRepo) FloodBuckets(ctx context.Context, window time.Duration) ([
 		To:      now,
 	}
 
-	groups, err := r.store.GroupBy(ctx, scope, floodGroupFields, floodFilters(), store.GroupOpts{Limit: floodMaxCombinations})
+	// A copy, because a store may rewrite the names it is given (OpenSearch swaps in the .keyword
+	// form while an instance still reads its v11 alerts), and floodGroupFields outlives the call:
+	// rewritten once, every later run would ask ClickHouse for columns that do not exist.
+	groups, err := r.store.GroupBy(ctx, scope, slices.Clone(floodGroupFields), floodFilters(), store.GroupOpts{Limit: floodMaxCombinations})
 	if err != nil {
 		return nil, err
 	}
