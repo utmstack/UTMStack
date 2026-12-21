@@ -1009,8 +1009,9 @@
                 "noInstall": "На {{source}} ничего не устанавливается — нужно лишь перенаправить его журналы в Collector.",
                 "install": {
                     "title": "Установить UTMStack Collector",
-                    "body": "Collector — это Linux-служба, которая принимает журналы с ваших устройств и отправляет их в UTMStack. Один Collector обрабатывает несколько интеграций одновременно.",
-                    "reuse": "Collector уже запущен? Пропустите этот шаг — укажите {{source}} хост и порт существующего Collector, как показано ниже."
+                    "body": "Collector — это служба Linux или Windows, которая принимает журналы с ваших устройств и отправляет их в UTMStack. Один Collector обслуживает сразу несколько интеграций.",
+                    "reuse": "Collector уже запущен? Пропустите этот шаг — укажите {{source}} хост и порт существующего Collector, как показано ниже.",
+                    "windowsNote": "Запустите в PowerShell с повышенными правами (от имени администратора). Файловые интеграции nginx и postgresql доступны только в Linux."
                 },
                 "tls": {
                     "title": "Дополнительно — Включить шифрование TLS",
@@ -1038,6 +1039,11 @@
                     "intro": "Prefer the terminal? SSH into the Collector host and run the command below — it matches whatever protocol and port you have selected above.",
                     "certStep": "1 · Load your certificate and key (once per Collector)",
                     "enableStep": "2 · Enable the integration"
+                },
+                "os": {
+                    "label": "Операционная система",
+                    "linux": "Linux",
+                    "windows": "Windows"
                 }
             },
             "aix": {

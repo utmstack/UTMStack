@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strconv"
 
 	"github.com/utmstack/UTMStack/collectors/forwarder/config"
 	"github.com/utmstack/UTMStack/collectors/forwarder/utils"
@@ -12,6 +13,17 @@ import (
 )
 
 func RegisterCollector(cnf *config.Config, UTMKey string) error {
+	return register(cnf, "connection-key", UTMKey)
+}
+
+// RegisterCollectorAsAgent enrols the forwarder with the credentials of the
+// UTMStack agent installed on the same host, so a forwarder taking over from
+// that agent's legacy syslog listeners needs no connection key.
+func RegisterCollectorAsAgent(cnf *config.Config, agentID uint, agentKey string) error {
+	return register(cnf, "key", agentKey, "id", strconv.FormatUint(uint64(agentID), 10), "type", "agent")
+}
+
+func register(cnf *config.Config, authKV ...string) error {
 	connection, err := GetAgentManagerConnection(cnf)
 	if err != nil {
 		return fmt.Errorf("error connecting to Agent Manager: %v", err)
@@ -19,7 +31,7 @@ func RegisterCollector(cnf *config.Config, UTMKey string) error {
 
 	client := NewCollectorServiceClient(connection)
 	ctx, cancel := context.WithCancel(context.Background())
-	ctx = metadata.AppendToOutgoingContext(ctx, "connection-key", UTMKey)
+	ctx = metadata.AppendToOutgoingContext(ctx, authKV...)
 	defer cancel()
 
 	ip, err := utils.GetIPAddress()

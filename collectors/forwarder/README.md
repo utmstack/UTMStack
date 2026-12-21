@@ -2,7 +2,7 @@
 
 The UTMStack Forwarder is a standalone log collection service that receives logs from external integrations and forwards them to the UTMStack backend in real time.
 
-It runs as an independent Linux service (`UTMStackForwarder`) alongside the UTMStack Agent. Both connect directly to the backend — there is no communication between them.
+It runs as an independent service (`UTMStackForwarder`, systemd on Linux, the Service Control Manager on Windows) alongside the UTMStack Agent. Both connect directly to the backend — there is no communication between them.
 
 ---
 
@@ -71,6 +71,10 @@ This will:
 2. Register the forwarder with the UTMStack backend
 3. Save the encrypted configuration
 4. Install and start the `UTMStackForwarder` system service
+
+On Windows run it from an elevated prompt (`utmstack_forwarder.exe install ...`). The file integrations (nginx, postgresql) read Linux paths and are meant for Linux hosts.
+
+**Taking over from an older agent.** A host whose v11 agent listened for syslog itself is migrated automatically: the v12 agent sees the old `log-collector-config.json`, downloads the forwarder into `forwarder/` next to it and runs `utmstack_forwarder adopt <agent_dir>`, which enrols the forwarder with the agent's own credentials and keeps the same ports and integrations.
 
 ```bash
 # Uninstall

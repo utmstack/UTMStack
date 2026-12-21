@@ -72,13 +72,19 @@ export function FlowDiagram({ source, port, targetSub }: { source: string; port:
 // proto/port the user currently has selected, TLS/HTTPS included, instead of
 // duplicating a separate static TLS section.
 
-function ManualCommandSection({ sourceType, selection }: { sourceType: string; selection: RemoteEnableSelection }) {
+function ManualCommandSection({ sourceType, selection, os }: { sourceType: string; selection: RemoteEnableSelection; os: ForwarderOs }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
 
   const needsCerts = selection.proto === 'tls' || selection.proto === 'https'
-  const loadCertsCmd = `/opt/utmstack-forwarder/utmstack_forwarder load-tls-certs /path/to/cert.crt /path/to/key.key`
-  const enableCmd = `sudo /opt/utmstack-forwarder/utmstack_forwarder enable-integration ${sourceType} ${selection.port} ${selection.proto}`
+  const win = os === 'windows'
+  const loadCertsCmd = win
+    ? `& "${WINDOWS_EXE}" load-tls-certs C:\\path\\to\\cert.crt C:\\path\\to\\key.key`
+    : `/opt/utmstack-forwarder/utmstack_forwarder load-tls-certs /path/to/cert.crt /path/to/key.key`
+  const enableCmd = win
+    ? `& "${WINDOWS_EXE}" enable-integration ${sourceType} ${selection.port} ${selection.proto}`
+    : `sudo /opt/utmstack-forwarder/utmstack_forwarder enable-integration ${sourceType} ${selection.port} ${selection.proto}`
+  const lang = win ? 'powershell' : 'bash'
 
   return (
     <div className="overflow-hidden rounded-lg border border-border">
@@ -97,7 +103,7 @@ function ManualCommandSection({ sourceType, selection }: { sourceType: string; s
               <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                 {t(`${SHARED}.manualCommand.certStep`)}
               </p>
-              <CodeBlock code={loadCertsCmd} />
+              <CodeBlock code={loadCertsCmd} lang={lang} />
               <p className="rounded-md bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
                 {t(`${SHARED}.tls.step1Note`)}
               </p>
@@ -106,7 +112,7 @@ function ManualCommandSection({ sourceType, selection }: { sourceType: string; s
           <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             {t(`${SHARED}.manualCommand.enableStep`)}
           </p>
-          <CodeBlock code={enableCmd} />
+          <CodeBlock code={enableCmd} lang={lang} />
         </div>
       )}
     </div>
@@ -114,6 +120,22 @@ function ManualCommandSection({ sourceType, selection }: { sourceType: string; s
 }
 
 // ── Forwarder install section ─────────────────────────────────────────────────
+
+export type ForwarderOs = 'linux' | 'windows'
+
+const WINDOWS_DIR = 'C:\\Program Files\\UTMStack\\UTMStack Forwarder'
+const WINDOWS_EXE = `${WINDOWS_DIR}\\utmstack_forwarder.exe`
+
+// The Windows build is published per architecture; ARM64 hosts get their own.
+function buildForwarderInstallCmdWindows(host: string, token: string): string {
+  return `[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; ` +
+    `[Net.ServicePointManager]::ServerCertificateValidationCallback = {$true}; ` +
+    `$arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }; ` +
+    `$url = "https://${host}/private/dependencies/collector/forwarder/utmstack_forwarder_windows_$arch.exe"; ` +
+    `New-Item -ItemType Directory -Force -Path "${WINDOWS_DIR}" | Out-Null; ` +
+    `if (Get-Command curl.exe -ErrorAction SilentlyContinue) { & curl.exe -k -o "${WINDOWS_EXE}" $url } else { (New-Object Net.WebClient).DownloadFile($url, "${WINDOWS_EXE}") }; ` +
+    `Start-Process "${WINDOWS_EXE}" -ArgumentList 'install', '${host}', '<secret>${token}</secret>', 'yes' -NoNewWindow -Wait`
+}
 
 function buildForwarderInstallCmd(host: string, token: string): string {
   return `sudo bash -c "
@@ -195,6 +217,7 @@ export function ForwarderGuide({
   },[selection,onSetSelection])
 
   const [installOpen, setInstallOpen] = useState(false)
+  const [os, setOs] = useState<ForwarderOs>('linux')
   const installRef = useRef<HTMLDivElement>(null)
 
   const handleAddCollector = () => {
@@ -227,22 +250,49 @@ export function ForwarderGuide({
       {children}
 
       <div ref={installRef}>
-        <ForwarderInstallSection source={source} open={installOpen} onToggle={() => setInstallOpen((o) => !o)} />
+        <ForwarderInstallSection source={source} open={installOpen} onToggle={() => setInstallOpen((o) => !o)} os={os} onOsChange={setOs} />
       </div>
       {(!configuredProtos || configuredProtos.includes(selection.proto)) && (
-        <ManualCommandSection sourceType={sourceType} selection={selection} />
+        <ManualCommandSection sourceType={sourceType} selection={selection} os={os} />
       )}
-      <ForwarderUninstallSection />
+      <ForwarderUninstallSection os={os} />
     </div>
   )
 }
 
-function ForwarderInstallSection({ source, open, onToggle }: { source: string; open: boolean; onToggle: () => void }) {
+function OsSwitch({ os, onChange }: { os: ForwarderOs; onChange: (os: ForwarderOs) => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t(`${SHARED}.os.label`)}</span>
+      <div className="inline-flex rounded-md border border-border p-0.5">
+        {(['linux', 'windows'] as const).map((o) => (
+          <button
+            key={o}
+            type="button"
+            onClick={() => onChange(o)}
+            className={cn(
+              'rounded px-3 py-1 text-xs font-medium transition-colors',
+              os === o ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/40',
+            )}
+          >
+            {t(`${SHARED}.os.${o}`)}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function ForwarderInstallSection({ source, open, onToggle, os, onOsChange }: { source: string; open: boolean; onToggle: () => void; os: ForwarderOs; onOsChange: (os: ForwarderOs) => void }) {
   const { t } = useTranslation()
   const { key } = useConectionKey()
 
   const token = key.data?.connectionKey ?? '*'.repeat(7)
-  const installCmd = buildForwarderInstallCmd(forwarderHost(), token)
+  const win = os === 'windows'
+  const installCmd = win
+    ? buildForwarderInstallCmdWindows(forwarderHost(), token)
+    : buildForwarderInstallCmd(forwarderHost(), token)
 
   return (
     <div className="overflow-hidden rounded-lg border border-border">
@@ -256,7 +306,13 @@ function ForwarderInstallSection({ source, open, onToggle }: { source: string; o
       {open && (
         <div className="space-y-3 border-t border-border px-4 pb-4 pt-3">
           <p className="text-sm text-foreground/90">{t(`${SHARED}.install.body`)}</p>
-          <CodeBlock code={installCmd} />
+          <OsSwitch os={os} onChange={onOsChange} />
+          <CodeBlock code={installCmd} lang={win ? 'powershell' : 'bash'} />
+          {win && (
+            <p className="rounded-md bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+              {t(`${SHARED}.install.windowsNote`)}
+            </p>
+          )}
           <p className="rounded-md bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
             {t(`${SHARED}.install.reuse`, { source })}
           </p>
@@ -266,11 +322,15 @@ function ForwarderInstallSection({ source, open, onToggle }: { source: string; o
   )
 }
 
-export function ForwarderUninstallSection() {
+export function ForwarderUninstallSection({ os = 'linux' }: { os?: ForwarderOs }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
 
-  const uninstallCmd = `sudo bash -c "
+  const win = os === 'windows'
+  const uninstallCmd = win
+    ? `Start-Process "${WINDOWS_EXE}" -ArgumentList 'uninstall' -NoNewWindow -Wait; ` +
+      `Remove-Item '${WINDOWS_DIR}' -Recurse -Force`
+    : `sudo bash -c "
   /opt/utmstack-forwarder/utmstack_forwarder uninstall && \\
   rm -rf /opt/utmstack-forwarder
 "`
@@ -287,7 +347,7 @@ export function ForwarderUninstallSection() {
       {open && (
         <div className="space-y-3 border-t border-border px-4 pb-4 pt-3">
           <p className="text-sm text-foreground/90">{t(`${SHARED}.uninstall.body`)}</p>
-          <CodeBlock code={uninstallCmd} />
+          <CodeBlock code={uninstallCmd} lang={win ? 'powershell' : 'bash'} />
         </div>
       )}
     </div>

@@ -219,6 +219,8 @@ jobs:
           echo "Building UTMStack Forwarder..."
           cd ${{ github.workspace }}/collectors/forwarder
           GOOS=linux GOARCH=amd64 go build -o utmstack_forwarder -v -ldflags "-X 'github.com/utmstack/UTMStack/collectors/forwarder/config.REPLACE_KEY=${{ secrets.AGENT_SECRET_PREFIX }}'" .
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o utmstack_forwarder_windows_amd64.exe -v -ldflags "-X 'github.com/utmstack/UTMStack/collectors/forwarder/config.REPLACE_KEY=${{ secrets.AGENT_SECRET_PREFIX }}'" .
+          GOOS=windows GOARCH=arm64 CGO_ENABLED=0 go build -o utmstack_forwarder_windows_arm64.exe -v -ldflags "-X 'github.com/utmstack/UTMStack/collectors/forwarder/config.REPLACE_KEY=${{ secrets.AGENT_SECRET_PREFIX }}'" .
 
       - name: Upload collector binary as artifact
         uses: actions/upload-artifact@v4
@@ -229,16 +231,44 @@ jobs:
             ${{ github.workspace }}/collectors/as400/utmstack_as400_collector_service
             ${{ github.workspace }}/collectors/forwarder/utmstack_forwarder
           retention-days: 1
+
+      - name: Upload Windows forwarder binaries as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: forwarder-bin-windows
+          path: |
+            ${{ github.workspace }}/collectors/forwarder/utmstack_forwarder_windows_amd64.exe
+            ${{ github.workspace }}/collectors/forwarder/utmstack_forwarder_windows_arm64.exe
+          retention-days: 1
+  sign_forwarder_windows:
+    name: Sign Windows Forwarder Binaries
+    needs: [build_utmstack_collector, setup_deployment]
+    if: ${{ needs.setup_deployment.outputs.tag != '' && needs.setup_deployment.outputs.environment == 'production' }}
+    uses: ./.github/workflows/reusable-sign-agent.yml
+    with:
+      os: windows
+      artifact_pattern: forwarder-bin-windows
+      signed_artifact_name: forwarder-windows-signed
+      sign_name: UTMStack Forwarder
+      gcp_project_id: ${{ vars.GCP_PROJECT_PROD }}
+      kms_location: ${{ vars.KMS_KEYRING_LOCATION }}
+      kms_keyring: ${{ vars.KMS_KEYRING_NAME }}
+      kms_key: ${{ vars.KMS_KEY_NAME }}
+      binaries: |
+        utmstack_forwarder_windows_amd64.exe
+        utmstack_forwarder_windows_arm64.exe
+    secrets: inherit
   build_agent_manager:
     name: Build Agent Manager Microservice
-    needs: [build_agent, sign_agent_windows, sign_agent_macos, build_utmstack_collector, setup_deployment]
+    needs: [build_agent, sign_agent_windows, sign_agent_macos, build_utmstack_collector, sign_forwarder_windows, setup_deployment]
     # Signing jobs are skipped (not "success") on dev — only require them when
     # we're actually shipping to customers.
     if: >-
       ${{ always() && needs.build_agent.result == 'success' && needs.build_utmstack_collector.result == 'success' &&
           needs.setup_deployment.outputs.tag != '' &&
           (needs.setup_deployment.outputs.environment != 'production' ||
-           (needs.sign_agent_windows.result == 'success' && needs.sign_agent_macos.result == 'success')) }}
+           (needs.sign_agent_windows.result == 'success' && needs.sign_agent_macos.result == 'success' &&
+            needs.sign_forwarder_windows.result == 'success')) }}
     runs-on: ubuntu-24.04
     steps:
       - name: Check out code into the right branch
@@ -277,6 +307,20 @@ jobs:
         with:
           name: utmstack-collectors
           path: ${{ github.workspace }}/collector-binaries
+
+      - name: Download signed Windows forwarder from artifact
+        if: needs.setup_deployment.outputs.environment == 'production'
+        uses: actions/download-artifact@v4
+        with:
+          name: forwarder-windows-signed
+          path: ${{ github.workspace }}/forwarder-windows
+
+      - name: Download unsigned Windows forwarder from artifact
+        if: needs.setup_deployment.outputs.environment != 'production'
+        uses: actions/download-artifact@v4
+        with:
+          name: forwarder-bin-windows
+          path: ${{ github.workspace }}/forwarder-windows
 
       - name: Download signed macOS agents from artifact
         if: needs.setup_deployment.outputs.environment == 'production'
@@ -320,6 +364,8 @@ jobs:
 
           mkdir -p ./dependencies/collector/forwarder
           cp "${{ github.workspace }}/collector-binaries/forwarder/utmstack_forwarder" ./dependencies/collector/forwarder/
+          cp "${{ github.workspace }}/forwarder-windows/utmstack_forwarder_windows_amd64.exe" ./dependencies/collector/forwarder/
+          cp "${{ github.workspace }}/forwarder-windows/utmstack_forwarder_windows_arm64.exe" ./dependencies/collector/forwarder/
           cp "${{ github.workspace }}/collectors/forwarder/version.json" ./dependencies/collector/forwarder/
 
           mkdir -p ./dependencies/agent/
