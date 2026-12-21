@@ -339,6 +339,9 @@ func (s *CollectorService) CollectorStream(stream CollectorService_CollectorStre
 			catcher.Info("Received Knowledge", map[string]any{"request_id": msg.Result.RequestId, "process": "agent-manager"})
 			s.handleConfigResult(msg.Result)
 
+		case *CollectorMessages_IntegrationState:
+			s.seedIntegrationState(uint(uid), msg.IntegrationState)
+
 		case *CollectorMessages_Config:
 			catcher.Warn("received unexpected Config message on collector stream (ignored)", map[string]any{"process": "agent-manager"})
 		}
@@ -369,6 +372,41 @@ func (s *CollectorService) handleConfigResult(result *ConfigKnowledge) {
 	}
 
 	s.resolveAckByID(requestID, result)
+}
+
+// seedIntegrationState records what a collector is listening for. A row the
+// server already holds is newer than anything on the host, so only the missing
+// ones are created; an existing row is never overwritten from the host.
+func (s *CollectorService) seedIntegrationState(collectorID uint, report *IntegrationStateReport) {
+	for _, group := range report.GetGroups() {
+		dataType := group.GetGroupName()
+		if dataType == "" || dataType == ReservedTLSCertsGroup {
+			continue
+		}
+
+		existing := &models.CollectorIntegrationConfig{}
+		if err := s.DBConnection.GetFirst(existing, "collector_id = ? AND data_type = ?", collectorID, dataType); err == nil {
+			continue
+		}
+
+		configJSON, err := json.Marshal(group.GetConfigurations())
+		if err != nil {
+			catcher.Error("failed to marshal reported integration state", err, map[string]any{"collector_id": collectorID, "data_type": dataType, "process": "agent-manager"})
+			continue
+		}
+
+		row := &models.CollectorIntegrationConfig{
+			CollectorID:      collectorID,
+			DataType:         dataType,
+			DesiredStateJSON: string(configJSON),
+			ConfigStatus:     ConfigAcked.String(),
+		}
+		if err := s.DBConnection.Create(row); err != nil {
+			catcher.Error("failed to seed collector integration state", err, map[string]any{"collector_id": collectorID, "data_type": dataType, "process": "agent-manager"})
+			continue
+		}
+		catcher.Info("seeded collector integration state", map[string]any{"collector_id": collectorID, "data_type": dataType, "process": "agent-manager"})
+	}
 }
 
 func (s *CollectorService) resolveAckByID(requestID string, result *ConfigKnowledge) bool {

@@ -56,6 +56,7 @@ message CollectorMessages {
     CollectorConfig config = 1;
     ConfigKnowledge result = 2;
     Heartbeat heartbeat = 3;
+    IntegrationStateReport integration_state = 4;
   }
 }
 
@@ -106,4 +107,8 @@ message IntegrationStateResponse {
   repeated CollectorGroupConfigurations configurations = 2;
   string config_status = 3;
   string last_error = 4;
+}
+
+message IntegrationStateReport {
+  repeated CollectorConfigGroup groups = 1;
 }

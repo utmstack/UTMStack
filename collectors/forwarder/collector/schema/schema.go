@@ -91,3 +91,15 @@ func ValidatePortChange(newPort string) bool {
 	max := config.PortRangeMax
 	return port >= min && port <= max
 }
+
+// IntegrationState is one protocol an integration listens on, in the shape the
+// console reads it back from the server.
+type IntegrationState struct {
+	Name            string
+	Proto           string
+	Port            string
+	Path            string
+	Bind            string
+	Auth            string
+	SignatureHeader string
+}

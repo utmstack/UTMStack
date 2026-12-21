@@ -526,3 +526,49 @@ func DisableHTTPIntegration(logTyp string, proto string) error {
 
 	return schema.WriteCollectorConfig(&cfg)
 }
+
+// ListeningIntegrations returns the integrations currently enabled, one entry
+// per protocol they listen on, so the console can be told what the forwarder
+// is actually serving.
+func ListeningIntegrations() ([]schema.IntegrationState, error) {
+	schema.LockCollectorConfig()
+	defer schema.UnlockCollectorConfig()
+
+	cnf, err := schema.ReadCollectorConfig()
+	if err != nil {
+		return nil, err
+	}
+
+	var states []schema.IntegrationState
+	for name, integration := range cnf.Integrations {
+		if integration.TCP.IsListen {
+			proto := "tcp"
+			if integration.TCP.TLSEnabled {
+				proto = "tls"
+			}
+			states = append(states, schema.IntegrationState{
+				Name: name, Proto: proto, Port: integration.TCP.Port,
+			})
+		}
+		if integration.UDP.IsListen {
+			states = append(states, schema.IntegrationState{
+				Name: name, Proto: "udp", Port: integration.UDP.Port,
+			})
+		}
+		if integration.HTTP != nil && integration.HTTP.Enabled {
+			states = append(states, schema.IntegrationState{
+				Name: name, Proto: "http", Port: integration.HTTP.Port,
+				Path: integration.HTTP.Path, Bind: integration.HTTP.Bind,
+				Auth: integration.HTTP.Auth, SignatureHeader: integration.HTTP.SignatureHeader,
+			})
+		}
+		if integration.HTTPS != nil && integration.HTTPS.Enabled {
+			states = append(states, schema.IntegrationState{
+				Name: name, Proto: "https", Port: integration.HTTPS.Port,
+				Path: integration.HTTPS.Path, Bind: integration.HTTPS.Bind,
+				Auth: integration.HTTPS.Auth, SignatureHeader: integration.HTTPS.SignatureHeader,
+			})
+		}
+	}
+	return states, nil
+}
