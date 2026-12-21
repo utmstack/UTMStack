@@ -202,6 +202,14 @@ func ChangeIntegrationStatus(logTyp, proto string, isEnabled bool, portSeed stri
 			return "", fmt.Errorf("port %s is out of valid range %d-%d", port, config.PortRangeMin, config.PortRangeMax)
 		}
 
+		// Already listening on this exact port is not a change to apply. A
+		// forwarder that took over an older agent's listeners opens them at boot
+		// from the carried-over file, so this state arrives on its own, and the
+		// port probe below would then reject the port this process is holding.
+		if alreadyListeningOn(integration, proto, port) {
+			return port, nil
+		}
+
 		if conflicting := CheckPortConflict(port, proto, &cnf, logTyp); conflicting != "" {
 			return "", fmt.Errorf("port %s is already in use by integration '%s'", port, conflicting)
 		}
@@ -293,6 +301,18 @@ func ChangePort(logTyp string, proto string, port string) (ChangePortResult, err
 
 	cnf.Integrations[logTyp] = integration
 	return result, schema.WriteCollectorConfig(&cnf)
+}
+
+// alreadyListeningOn reports whether this integration is already enabled on the
+// port being asked for, in which case enabling it changes nothing.
+func alreadyListeningOn(integration schema.Integration, proto, port string) bool {
+	switch proto {
+	case "tcp":
+		return integration.TCP.IsListen && integration.TCP.Port == port
+	case "udp":
+		return integration.UDP.IsListen && integration.UDP.Port == port
+	}
+	return false
 }
 
 func CheckPortConflict(port string, proto string, cnf *schema.CollectorConfig, currentIntegration string) string {
