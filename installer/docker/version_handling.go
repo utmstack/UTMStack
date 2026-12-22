@@ -57,10 +57,10 @@ func runningStackVersion(service string) string {
 }
 
 func imageTag(image string) string {
-	lastSlash := strings.LastIndex(image, "/")
-	lastColon := strings.LastIndex(image, ":")
-	if lastColon > lastSlash {
-		return image[lastColon+1:]
+	lastArr := strings.LastIndex(image,"@")
+	lastColon := strings.Index(image,":")
+	if lastArr > lastColon {
+		return image[lastColon+1:lastArr]
 	}
 	return ""
 }
