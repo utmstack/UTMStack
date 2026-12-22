@@ -130,6 +130,21 @@ func TestOnlyBitdefenderMountsTheCertificate(t *testing.T) {
 	}
 }
 
+func TestBitdefenderPublishesPort8000(t *testing.T) {
+	c := composeFor(t)
+
+	for _, name := range Integrations {
+		ports := c.Services["integration-"+name].Ports
+		if name == "bitdefender" {
+			if len(ports) != 1 || ports[0] != "8000:8000" {
+				t.Fatalf("bitdefender ports = %v, want [8000:8000]", ports)
+			}
+		} else if len(ports) != 0 {
+			t.Errorf("%s published unexpected ports: %v", name, ports)
+		}
+	}
+}
+
 func TestNoPluginServiceOutsideTheEventProcessorRemains(t *testing.T) {
 	c := composeFor(t)
 

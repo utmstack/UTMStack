@@ -36,20 +36,34 @@ func (r *pgUserRepository) FindByID(ctx context.Context, id uuid.UUID) (*domain.
 }
 
 
-func (r *pgUserRepository) RemoveUser(ctx context.Context, userID uuid.UUID) error{
+func (r *pgUserRepository) RemoveUser(ctx context.Context, userID uuid.UUID) error {
 	var u domain.User
-	err := r.db.WithContext(ctx).Transaction(func (tx *gorm.DB) error{
-		result:=tx.Where("id = ?", userID).First(&u)
-		if result.Error!=nil{
+	all := tenancy.WithAllTenants(ctx)
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		result := tx.Where("id = ?", userID).First(&u)
+		if result.Error != nil {
 			return result.Error
 		}
 		if u.Status != domain.UserStatusInactive && u.Status != domain.UserStatusPending {
 			return errors.New("User must be deactivated first")
 		}
-		result = tx.Where("id = ?", userID).Delete(&u)
-		return result.Error
+		if err := tx.Where("id = ?", userID).Delete(&u).Error; err != nil {
+			return err
+		}
+		if u.IdentityID != nil {
+			var remaining int64
+			if err := tx.WithContext(all).Model(&domain.User{}).Where("identity_id = ?", *u.IdentityID).Count(&remaining).Error; err != nil {
+				return err
+			}
+			if remaining == 0 {
+				if err := tx.WithContext(all).Where("id = ?", *u.IdentityID).Delete(&domain.Identity{}).Error; err != nil {
+					return err
+				}
+			}
+		}
+		return nil
 	})
-	return  err
+	return err
 }
 
 func (r *pgUserRepository) FindByEmail(ctx context.Context, email string) (*domain.User, error) {
@@ -147,7 +161,21 @@ func (r *pgUserRepository) Create(ctx context.Context, u *domain.User) error {
 		err := tx.WithContext(all).Where("email = ?", u.Email).First(&identity).Error
 		switch {
 		case err == nil:
-			u.PasswordHash = identity.PasswordHash
+			if identity.PasswordHash != nil && *identity.PasswordHash != "" {
+				u.PasswordHash = identity.PasswordHash
+			} else if u.PasswordHash != nil && *u.PasswordHash != "" {
+				// The existing identity has no password yet (e.g. an unaccepted invite),
+				// so persist the new local password instead of wiping u.PasswordHash to NULL.
+				if err := tx.WithContext(all).Model(&domain.Identity{}).Where("id = ?", identity.ID).
+					Update("password_hash", *u.PasswordHash).Error; err != nil {
+					return err
+				}
+				if err := tx.WithContext(all).Model(&domain.User{}).
+					Where("identity_id = ? AND (password_hash IS NULL OR password_hash = '')", identity.ID).
+					Update("password_hash", *u.PasswordHash).Error; err != nil {
+					return err
+				}
+			}
 		case errors.Is(err, gorm.ErrRecordNotFound):
 			identity = domain.Identity{ID: uuid.New(), Email: u.Email, PasswordHash: u.PasswordHash}
 			if err := tx.WithContext(all).Create(&identity).Error; err != nil {

@@ -47,6 +47,7 @@ func initDatabase(cfg *config) *gorm.DB {
 		AgentmanagerDSN: agentmanagerDSN,
 		IntegrationsDir: cfg.integrationsDir,
 		RulesDir:        cfg.rulesDir,
+		SystemRulesDir:  cfg.systemRulesDir,
 		EngineDir:       cfg.engineDir,
 		FiltersDir:      cfg.filtersDir,
 		VersionOldFile:  cfg.versionOldFile,

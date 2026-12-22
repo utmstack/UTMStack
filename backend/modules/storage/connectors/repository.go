@@ -30,6 +30,11 @@ type StoreRepository interface {
 	// ReloadConfig makes the server read its configuration again, which is what
 	// turns a written file into a disk it can use.
 	ReloadConfig(ctx context.Context) error
+
+	// EnsureAlertIDIndex ensures existing ClickHouse alerts tables have idx_id
+	// at GRANULARITY 1 (bloom_filter(0.01)) so lookups by alert id do not fall
+	// back to scanning wide granule blocks on upgraded instances.
+	EnsureAlertIDIndex(ctx context.Context) error
 }
 
 // ConfigRepository owns the file that declares cold storage to the event store.

@@ -80,4 +80,45 @@ func TestAccountsShareOneIdentityAcrossTenants(t *testing.T) {
 			t.Fatalf("account in tenant %s kept the old password", acc.TenantID)
 		}
 	}
+
+	// Case 1 (#3331): Invite (NULL password) -> RemoveUser deletes orphaned identity ->
+	// recreating the same email as a local user preserves its password.
+	pending := &domain.User{Email: "local1@example.com", PasswordHash: nil, Status: domain.UserStatusPending}
+	if err := repo.Create(inA, pending); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.RemoveUser(inA, pending.ID); err != nil {
+		t.Fatal(err)
+	}
+	localHash := bcryptLike("l")
+	recreated := &domain.User{Email: "local1@example.com", PasswordHash: localHash, Status: domain.UserStatusActive}
+	if err := repo.Create(inA, recreated); err != nil {
+		t.Fatal(err)
+	}
+	if recreated.PasswordHash == nil || *recreated.PasswordHash != *localHash {
+		t.Fatalf("recreated local user lost password hash: %v", recreated.PasswordHash)
+	}
+	_, id1, err := repo.FindAccountsByEmail(context.Background(), "local1@example.com")
+	if err != nil || id1 == nil || id1.PasswordHash == nil || *id1.PasswordHash != *localHash {
+		t.Fatalf("identity password not persisted after recreate: id=%+v err=%v", id1, err)
+	}
+
+	// Case 2 (#3331): Existing identity with NULL password (e.g. unaccepted invite in tenant A)
+	// gets its password set when tenant B creates a local user with a password.
+	pendingA := &domain.User{Email: "local2@example.com", PasswordHash: nil, Status: domain.UserStatusPending}
+	if err := repo.Create(inA, pendingA); err != nil {
+		t.Fatal(err)
+	}
+	localHash2 := bcryptLike("z")
+	localB := &domain.User{Email: "local2@example.com", PasswordHash: localHash2, Status: domain.UserStatusActive}
+	if err := repo.Create(inB, localB); err != nil {
+		t.Fatal(err)
+	}
+	if localB.PasswordHash == nil || *localB.PasswordHash != *localHash2 {
+		t.Fatalf("local user over NULL identity lost password hash: %v", localB.PasswordHash)
+	}
+	_, id2, err := repo.FindAccountsByEmail(context.Background(), "local2@example.com")
+	if err != nil || id2 == nil || id2.PasswordHash == nil || *id2.PasswordHash != *localHash2 {
+		t.Fatalf("identity password not updated from NULL: id=%+v err=%v", id2, err)
+	}
 }

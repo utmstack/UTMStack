@@ -151,6 +151,10 @@ func (s *service) EnsureLocalCold(ctx context.Context) error {
 	return nil
 }
 
+func (s *service) EnsureAlertIDIndex(ctx context.Context) error {
+	return s.store.EnsureAlertIDIndex(ctx)
+}
+
 func (s *service) waitForColdStorage(ctx context.Context) (bool, error) {
 	var lastErr error
 	for i := 0; i < 5; i++ {
