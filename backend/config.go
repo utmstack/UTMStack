@@ -28,6 +28,7 @@ type config struct {
 	// v11 -> v12 upgrade
 	integrationsDir string
 	rulesDir        string
+	systemRulesDir  string
 	engineDir       string
 	filtersDir      string
 	versionOldFile  string
@@ -93,6 +94,7 @@ func loadConfig() *config {
 
 		integrationsDir: env.String("INTEGRATIONS_CONFIG_DIR", "/workdir/pipeline", false),
 		rulesDir:        env.String("EVENT_PROCESSING_RULES_DIR", "/workdir/rules", false),
+		systemRulesDir:  env.String("EVENT_PROCESSING_RULES_SRC_DIR", "/utmstack/rules", false),
 		engineDir:       env.String("EVENT_PROCESSING_PIPELINE_DIR", "/workdir/pipeline", false),
 		filtersDir:      env.String("EVENT_PROCESSING_PIPELINES_DIR", "/workdir/pipeline/filters", false),
 		versionOldFile:  env.String("VERSION_OLD_FILE", "/updates/version-old.json", false),

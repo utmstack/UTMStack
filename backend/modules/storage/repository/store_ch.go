@@ -219,6 +219,36 @@ func (r *chStoreRepository) ReloadConfig(ctx context.Context) error {
 	return d.Exec(ctx, "SYSTEM RELOAD CONFIG")
 }
 
+func (r *chStoreRepository) EnsureAlertIDIndex(ctx context.Context) error {
+	d, ok := r.chDriver()
+	if !ok {
+		return nil
+	}
+	rows, err := r.store.Query(ctx,
+		"SELECT granularity FROM system.data_skipping_indices WHERE database = currentDatabase() AND table = 'alerts' AND name = 'idx_id' LIMIT 1")
+	if err != nil {
+		return err
+	}
+	if len(rows) > 0 {
+		var row struct {
+			Granularity uint64 `json:"granularity"`
+		}
+		if err := json.Unmarshal(rows[0], &row); err == nil && row.Granularity == 1 {
+			return nil
+		}
+	}
+	for _, stmt := range []string{
+		"ALTER TABLE alerts DROP INDEX IF EXISTS idx_id",
+		"ALTER TABLE alerts ADD INDEX idx_id id TYPE bloom_filter(0.01) GRANULARITY 1",
+		"ALTER TABLE alerts MATERIALIZE INDEX idx_id",
+	} {
+		if err := d.Exec(ctx, stmt); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (r *chStoreRepository) chDriver() (*clickhouse.Driver, bool) {
 	d, ok := r.store.CHDriver()
 	if !ok {

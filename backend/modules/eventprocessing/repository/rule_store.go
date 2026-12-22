@@ -2,6 +2,8 @@ package repository
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -263,9 +265,9 @@ func (s *RuleStore) Create(rule domain.Rule, tenantId string) (*domain.StoredRul
 
 	var relPath string
 	if tenantId == "" {
-		relPath = slug(rule.Name) + RuleFileExt
+		relPath = boundedRuleStem(rule.Name, "") + RuleFileExt
 	} else {
-		relPath = filepath.ToSlash(filepath.Join(tenantId, slug(rule.Name)+"-"+tenantId+RuleFileExt))
+		relPath = filepath.ToSlash(filepath.Join(tenantId, boundedRuleStem(rule.Name, "-"+tenantId)+RuleFileExt))
 	}
 
 	s.mu.Lock()
@@ -460,6 +462,8 @@ func (s *RuleStore) absPath(sr *domain.StoredRule) string {
 
 var slugNonAlnum = regexp.MustCompile(`[^a-z0-9]+`)
 
+const maxRuleFilenameBytes = 255
+
 // slug turns a rule name into a filesystem-safe identifier.
 func slug(name string) string {
 	s := strings.ToLower(strings.TrimSpace(name))
@@ -469,6 +473,28 @@ func slug(name string) string {
 		s = "rule"
 	}
 	return s
+}
+
+// boundedRuleStem returns "<slug><suffix>" bounded so "<stem>.yaml" never
+// exceeds Linux NAME_MAX (255 bytes). Truncated stems get a deterministic
+// 8-hex-char hash suffix so distinct long names do not collide.
+func boundedRuleStem(name, suffix string) string {
+	s := slug(name)
+	maxSlug := maxRuleFilenameBytes - len(RuleFileExt) - len(suffix)
+	if len(s) > maxSlug {
+		sum := sha256.Sum256([]byte(strings.TrimSpace(name)))
+		hash := hex.EncodeToString(sum[:4])
+		prefixLen := maxSlug - 1 - len(hash)
+		if prefixLen < 1 {
+			prefixLen = 1
+		}
+		prefix := strings.TrimRight(s[:prefixLen], "-")
+		if prefix == "" {
+			prefix = "rule"
+		}
+		s = prefix + "-" + hash
+	}
+	return s + suffix
 }
 
 func fileModTime(path string) time.Time {

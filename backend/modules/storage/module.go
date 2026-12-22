@@ -38,6 +38,9 @@ func (m *Module) Start(ctx context.Context) {
 	}
 	go func() {
 		m.EnsureLocalCold(ctx)
+		if err := m.uc.EnsureAlertIDIndex(ctx); err != nil {
+			catcher.Warn("storage: ensuring alerts idx_id granularity failed", map[string]any{"error": err.Error()})
+		}
 	}()
 }
 

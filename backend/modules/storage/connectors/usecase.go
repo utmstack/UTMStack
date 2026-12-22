@@ -22,4 +22,8 @@ type Usecase interface {
 	// configured yet. A configured cold storage of any kind, or an unusable
 	// mount, leaves the configuration untouched and reports why.
 	EnsureLocalCold(ctx context.Context) error
+
+	// EnsureAlertIDIndex upgrades alerts.idx_id to GRANULARITY 1 on existing
+	// ClickHouse instances where 01-schema.sql only ran on initial bootstrap.
+	EnsureAlertIDIndex(ctx context.Context) error
 }

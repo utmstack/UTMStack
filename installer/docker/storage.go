@@ -103,7 +103,7 @@ func buildStorageConfig(password string, secondary *osSecondaryInfo) storageYAML
 				Engine: "opensearch",
 				OpenSearch: &storageOS{
 					URLs:              []string{"https://" + secondary.URL},
-					KeywordFields:     []string{"dataType", "id", "name", "dataSource","adversary.host","adversary.ip","technique"},
+					KeywordFields:     []string{"dataType", "name", "dataSource", "adversary.host", "adversary.ip", "technique"},
 					Username:          secondary.Username,
 					Password:          secondary.Password,
 					TenantField:       "tenantId",
@@ -150,12 +150,38 @@ func EnsureStorageConfig(conf *config.Config, withOpenSearchSecondary bool) erro
 		   info.URL = info.ServiceName + ":9200"
 		}
 	}
-	body, err := yaml.Marshal(buildStorageConfig(conf.Password, secondary))
+	cfg := buildStorageConfig(conf.Password, secondary)
+	dir := utils.MakeDir(0777, conf.DataDir, "storage")
+	path := filepath.Join(dir, "storage.yaml")
+	preserveSecondaryWindow(&cfg, path)
+	body, err := yaml.Marshal(cfg)
 	if err != nil {
 		return err
 	}
-	dir := utils.MakeDir(0777, conf.DataDir, "storage")
-	return os.WriteFile(filepath.Join(dir, "storage.yaml"), body, 0644)
+	return os.WriteFile(path, body, 0644)
+}
+
+// preserveSecondaryWindow keeps an existing secondary Cutover/Expires window
+// across subsequent installer updates so regenerating storage.yaml does not
+// shift the cutover boundary forward.
+func preserveSecondaryWindow(cfg *storageYAML, path string) {
+	if cfg == nil || cfg.Secondary == nil {
+		return
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return
+	}
+	var prev storageYAML
+	if err := yaml.Unmarshal(data, &prev); err != nil || prev.Secondary == nil {
+		return
+	}
+	if prev.Secondary.Cutover != "" {
+		cfg.Secondary.Cutover = prev.Secondary.Cutover
+	}
+	if prev.Secondary.Expires != "" {
+		cfg.Secondary.Expires = prev.Secondary.Expires
+	}
 }
 
 var dockerRun = func(arg ...string) ([]string, error) {
