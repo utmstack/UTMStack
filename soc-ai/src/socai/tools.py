@@ -38,12 +38,10 @@ RELATED_FIELDS = ["id", "name", "severity", "status", "@timestamp", "adversary.i
 _SINCE = re.compile(r"^(\d+)([mhdw])$")
 _UNITS = {"m": "minutes", "h": "hours", "d": "days", "w": "weeks"}
 
-# An alert's status is stored as text, but the tool that changes it takes a number.
+# The status the model knows, mapped to the alert's stored status text.
 STATUS_TEXT = {"open": "Open", "in_review": "In review", "closed": "Completed"}
-STATUS_CODE = {"open": 0, "in_review": 1, "closed": 2}
 
-
-_UNITS = {"m": 60, "h": 3600, "d": 86400, "w": 604800}
+_SECONDS = {"m": 60, "h": 3600, "d": 86400, "w": 604800}
 _COMPOUND = re.compile(r"^(?:\d+[mhdw])+$")
 _PART = re.compile(r"(\d+)([mhdw])")
 
@@ -74,7 +72,7 @@ def since_filter(since: str | None) -> list[dict[str, Any]]:
     if text == "today":
         start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     elif _COMPOUND.match(text):
-        start = now - timedelta(seconds=sum(int(n) * _UNITS[u] for n, u in _PART.findall(text)))
+        start = now - timedelta(seconds=sum(int(n) * _SECONDS[u] for n, u in _PART.findall(text)))
     else:
         start = None
 
@@ -292,11 +290,11 @@ class Toolbox:
     async def set_alert_status(self, alert_ids: list[str], status: str, observation: str = "") -> Any:
         self._require("alert_actions")
 
-        if status not in STATUS_CODE:
-            raise ToolError(f"status must be one of {sorted(STATUS_CODE)}")
+        if status not in STATUS_TEXT:
+            raise ToolError(f"status must be one of {sorted(STATUS_TEXT)}")
 
         return await self._call("alerts.update_status",
-                                {"alert_ids": alert_ids, "status": STATUS_CODE[status], "status_observation": observation})
+                                {"alert_ids": alert_ids, "status": STATUS_TEXT[status], "status_observation": observation})
 
     async def tag_alerts(self, alert_ids: list[str], tags: list[str]) -> Any:
         self._require("alert_actions")
@@ -307,7 +305,7 @@ class Toolbox:
         self._require("incident_actions")
 
         return await self._call("alerts.convert_to_incident",
-                                {"alert_ids": alert_ids, "incident_name": name, "incident_id": 0,
+                                {"alert_ids": alert_ids, "incident_name": name, "incident_id": "",
                                  "incident_source": "soc-ai"})
 
 
@@ -354,7 +352,7 @@ class _IncidentId(BaseModel):
 
 
 class _ListIncidents(BaseModel):
-    status: str | None = Field(None, description="Open, In review or Closed")
+    status: str | None = Field(None, description="Open, In review, Completed or Merged")
     limit: int = 10
 
 
@@ -409,7 +407,9 @@ def read_tools(tb: Toolbox) -> dict[str, StructuredTool]:
             "name there were in 30 days. Call this first; it usually makes other lookups unnecessary.",
             _AlertId, lambda alert_id: tb.alert_dossier(alert_id), h),
         "find_alerts": _tool(
-            "find_alerts", "Find alerts by simple criteria. Returns the total (over the window it names) and up to 25 short rows.",
+            "find_alerts", "Find alerts by simple criteria. Returns the total (over the window it names) and up to 25 short rows. "
+            "Each row has an 'id' field — that is the alert_id to pass to set_alert_status, tag_alerts, add_alert_note or "
+            "create_incident. Do not call get_alert_dossier on alerts you are only going to change.",
             _FindAlerts, tb.find_alerts, h),
         "top_values": _tool(
             "top_values", "The most common values of one field, with counts. Use it to see what stands out.",
