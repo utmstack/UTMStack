@@ -2,10 +2,6 @@ package docker
 
 import (
 	"fmt"
-	"strconv"
-	"strings"
-	"time"
-
 	"github.com/utmstack/UTMStack/installer/config"
 	"github.com/utmstack/UTMStack/installer/utils"
 )
@@ -33,32 +29,13 @@ func ReexposeAgentManagerPort() {
 	fmt.Println(" [OK]")
 }
 
-func stackMajorFrom(path string) int {
-	if !utils.CheckIfPathExist(path) {
-		return 0
-	}
-	var vf struct {
-		Version string `json:"version"`
-	}
-	if err := utils.ReadJson(path, &vf); err != nil {
-		return 0
-	}
-	return stackMajor(vf.Version)
-}
-
-func stackMajor(version string) int {
-	version = strings.TrimSpace(version)
-	version = strings.TrimPrefix(version, "v")
-	parts := strings.Split(version, ".")
-	major, err := strconv.Atoi(strings.SplitN(parts[0], "-", 2)[0])
-	if err != nil {
-		return 0
-	}
-	return major
-}
-
+// CloseEventProcessorPort8000 unpublishes 8000 from the event processor
+// manager before an update is applied. The v11 compose published 8000:8000
+// there; v12 gives that port to bitdefender, so the manager still holding it
+// would keep the new service from binding. A no-op unless the running stack
+// is on the v11 line.
 func CloseEventProcessorPort8000() {
-	if !shouldCloseEventProcessorPort8000(stackMajorFrom(config.OldVersionFilePath)) {
+	if !shouldCloseEventProcessorPort8000(oldStackMajor()) {
 		return
 	}
 
@@ -70,15 +47,3 @@ func CloseEventProcessorPort8000() {
 	fmt.Println(" [OK]")
 }
 
-func unpublishServicePort(port, service string) error {
-	for attempt := range 5 {
-		if attempt > 0 {
-			time.Sleep(time.Second)
-		}
-		if err := utils.RunCmd("docker", "service", "update",
-			"--force", "--publish-rm", port, service); err == nil {
-			return nil
-		}
-	}
-	return fmt.Errorf("could not unpublish %s on %s after 5 attempts", port, service)
-}

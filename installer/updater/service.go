@@ -49,6 +49,11 @@ func (p *program) run() {
 	// update gate can read them without the backend being up at apply time.
 	go StartWindowPoller()
 
+	// Populate the old version file from the running container's image tag if
+	// it is missing, so the port-close and agent-manager re-expose steps can
+	// tell what line the stack came from.
+	docker.PopulateOldVersionFile()
+
 	// Check for pending update and apply it
 	pendingUpdate, err := GetPendingUpdate()
 	if err != nil {
