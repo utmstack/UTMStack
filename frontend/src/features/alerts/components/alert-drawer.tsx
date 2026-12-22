@@ -1,3 +1,4 @@
+import { useDateFormat } from '@/shared/lib/datetime'
 import { useEffect, useMemo, useState } from 'react'
 import { Flame, X, Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -62,6 +63,7 @@ export function AlertDrawer({
   notesSaving?: boolean
   pending?: boolean
 }) {
+  useDateFormat()
   const { t } = useTranslation()
   const backdrop = useBackdropDismiss(onClose)
   useSocAiFocus(useMemo(() => alertFocus(a), [a]))
