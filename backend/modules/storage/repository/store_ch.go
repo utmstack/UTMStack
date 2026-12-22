@@ -92,11 +92,6 @@ func (r *chStoreRepository) Usage(ctx context.Context) ([]domain.Usage, error) {
 	if err != nil {
 		return nil, err
 	}
-	hRows, err := r.store.Usage(ctx)
-	if err != nil {
-		return nil, err
-	}
-	rows = append(rows, hRows...)
 
 	byDataset := make(map[domain.Dataset]*domain.Usage, len(rows))
 	for _, u := range rows {

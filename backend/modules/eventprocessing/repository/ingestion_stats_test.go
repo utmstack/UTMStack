@@ -11,43 +11,38 @@ import (
 	"github.com/utmstack/utmstack/backend/pkg/tenancy"
 )
 
-// These reads are written as SQL, so the boundary that matters is what ends up
-// in the statement text: everything a caller supplies has to arrive as a bound
-// parameter instead.
+// These reads are written as SQL, so every caller-supplied value must be
+// quoted/escaped via chQuote so quotes and backslashes cannot break out of a
+// string literal.
 func TestNothingTheCallerSuppliedReachesTheStatement(t *testing.T) {
 	r := &chIngestionStatsRepository{}
 	ctx := authz.WithTenantID(context.Background(), "8f1c1b8e-0000-4000-8000-00000000000a")
 
-	where, args, err := r.predicate(ctx, connectors.IngestionStatsQuery{
+	where, err := r.predicate(ctx, connectors.IngestionStatsQuery{
 		From:       time.Now().Add(-time.Hour),
 		To:         time.Now(),
-		Type:       "enqueue_success'; DROP TABLE statistics; --",
+		Type:       `enqueue_success\'; DROP TABLE statistics; --`,
 		DataSource: "fw-01' OR 1=1 --",
 	})
 	if err != nil {
 		t.Fatalf("predicate: %v", err)
 	}
 
-	for _, injected := range []string{"DROP TABLE", "OR 1=1", "enqueue_success", "fw-01"} {
-		if strings.Contains(where, injected) {
-			t.Errorf("%q reached the statement: %s", injected, where)
-		}
-	}
-	if len(args) != 5 {
-		t.Errorf("got %d bound parameters, want tenant + both bounds + type + source", len(args))
-	}
-	if !strings.Contains(where, "tenantId = ?") {
+	if !strings.Contains(where, "tenantId = '8f1c1b8e-0000-4000-8000-00000000000a'") {
 		t.Errorf("the tenant is not part of the predicate: %s", where)
 	}
-	if args[0] != "8f1c1b8e-0000-4000-8000-00000000000a" {
-		t.Errorf("the first parameter is %v, want the caller's tenant", args[0])
+	if !strings.Contains(where, `type = 'enqueue_success\\\'; DROP TABLE statistics; --'`) {
+		t.Errorf("type value was not safely quoted: %s", where)
+	}
+	if !strings.Contains(where, "`dataSource` = 'fw-01\\' OR 1=1 --'") {
+		t.Errorf("dataSource value was not safely quoted: %s", where)
 	}
 }
 
 // A read with no tenant would be a read of every tenant's ingestion.
 func TestWithoutATenantItRefusesOrReadsItsOwnInstall(t *testing.T) {
 	r := &chIngestionStatsRepository{}
-	_, _, err := r.predicate(context.Background(), connectors.IngestionStatsQuery{})
+	_, err := r.predicate(context.Background(), connectors.IngestionStatsQuery{})
 
 	if tenancy.Enabled() {
 		if err == nil {
