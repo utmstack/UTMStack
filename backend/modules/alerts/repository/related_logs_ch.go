@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/tidwall/gjson"
 	"github.com/utmstack/go-sdk/v2/store"
 
 	"github.com/utmstack/utmstack/backend/modules/alerts/domain"
@@ -84,16 +85,22 @@ func (r *chAlertRepo) runStep(ctx context.Context, step *domain.CorrelationStep,
 	}
 
 	if uint64(total) >= step.Count {
-		buckets, err := r.store.TopValues(ctx, scope, "id", filters, maxSize)
+		rows, _, err := r.store.FetchPage(ctx, scope, filters, store.Page{Offset: 0, Limit: maxSize})
 		if err != nil {
 			return nil, 0, false, err
 		}
-		refs := make([]domain.LogRef, 0, len(buckets))
-		for _, b := range buckets {
-			if b.Key == "" {
+		seenIDs := make(map[string]struct{}, len(rows))
+		refs := make([]domain.LogRef, 0, len(rows))
+		for _, raw := range rows {
+			id := gjson.GetBytes(raw, "id").String()
+			if id == "" {
 				continue
 			}
-			refs = append(refs, domain.LogRef{ID: b.Key})
+			if _, dup := seenIDs[id]; dup {
+				continue
+			}
+			seenIDs[id] = struct{}{}
+			refs = append(refs, domain.LogRef{ID: id})
 		}
 		return refs, total, true, nil
 	}

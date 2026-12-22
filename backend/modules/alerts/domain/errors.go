@@ -16,4 +16,8 @@ var (
 	// than one request may rewrite is rejected whole rather than applied to
 	// part of the selection and reported as done.
 	ErrTooManyAlerts = errors.New("this action covers more alerts than one request may change")
+
+	// ErrAlertsNotUpdated is returned when an explicit alert mutation (such as a
+	// status change) could not locate or persist every requested alert ID.
+	ErrAlertsNotUpdated = errors.New("one or more alerts could not be updated")
 )

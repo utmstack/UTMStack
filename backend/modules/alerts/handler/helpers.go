@@ -76,6 +76,8 @@ func writeAlertError(c *gin.Context, err error) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "missing alert id"})
 	case errors.Is(err, domain.ErrTooManyAlerts):
 		c.JSON(http.StatusBadRequest, gin.H{"error": "too many alerts in one action; narrow the selection"})
+	case errors.Is(err, domain.ErrAlertsNotUpdated):
+		c.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
 	default:
 		_ = catcher.Error("alert op failed", err, nil)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "operation failed"})
