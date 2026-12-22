@@ -70,7 +70,9 @@ def build_subagents(backend: Backend, settings: Settings, specs: list[dict[str, 
                  "looks real, and which other alerts relate to it.",
                  COMMON + "\n\nYou are the alerts specialist. Start from get_alert_dossier when you have an alert id; it "
                  "already holds the score, the related alerts and the recurrence. Reach for find_alerts, top_values or "
-                 "search_logs only to resolve a specific doubt.", alerts_tools),
+                 "search_logs only to resolve a specific doubt. To change the status, tags or notes of alerts that match "
+                 "a description, call find_alerts first and use the 'id' values it returns directly — do not dossier "
+                 "each one before changing it.", alerts_tools),
         SubAgent("incidents", "Look at incidents, what is in them and their notes, or open one from alerts.",
                  COMMON + "\n\nYou are the incidents specialist.", incident_tools),
         SubAgent("logs", "Search and aggregate raw log events: who did what from where, counts and top values.",
