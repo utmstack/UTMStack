@@ -169,6 +169,11 @@ func Apply(version string, updating bool) (string, error) {
 		return "", fmt.Errorf("error generating storage config: %v", err)
 	}
 
+	// Unpublish 8000 from the event processor manager before the deploy: a
+	// v11 stack still publishes it there, and v12 gives that port to
+	// bitdefender.
+	docker.CloseEventProcessorPort8000()
+
 	err = docker.StackUP(version)
 	if err != nil {
 		return "", err

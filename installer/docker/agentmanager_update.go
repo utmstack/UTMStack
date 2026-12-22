@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/utmstack/UTMStack/installer/config"
 	"github.com/utmstack/UTMStack/installer/utils"
@@ -11,6 +12,10 @@ import (
 
 func shouldReexposeAgentManager9001(oldMajor, currentMajor int) bool {
 	return oldMajor > 0 && oldMajor < currentMajor
+}
+
+func shouldCloseEventProcessorPort8000(oldMajor int) bool {
+	return oldMajor == 11
 }
 
 func ReexposeAgentManagerPort() {
@@ -50,4 +55,30 @@ func stackMajor(version string) int {
 		return 0
 	}
 	return major
+}
+
+func CloseEventProcessorPort8000() {
+	if !shouldCloseEventProcessorPort8000(stackMajorFrom(config.OldVersionFilePath)) {
+		return
+	}
+
+	fmt.Print("Closing event processor port 8000 before update")
+	if err := unpublishServicePort("8000", "utmstack_event-processor-manager"); err != nil {
+		fmt.Printf(" [WARNING]\nwarning: could not unpublish 8000 on utmstack_event-processor-manager: %v\n", err)
+		return
+	}
+	fmt.Println(" [OK]")
+}
+
+func unpublishServicePort(port, service string) error {
+	for attempt := range 5 {
+		if attempt > 0 {
+			time.Sleep(time.Second)
+		}
+		if err := utils.RunCmd("docker", "service", "update",
+			"--force", "--publish-rm", port, service); err == nil {
+			return nil
+		}
+	}
+	return fmt.Errorf("could not unpublish %s on %s after 5 attempts", port, service)
 }
