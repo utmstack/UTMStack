@@ -19,7 +19,7 @@ import (
 func GetDependencies() []Dependency {
 	basePath := fs.GetExecutablePath()
 
-	return []Dependency{
+	deps := []Dependency{
 		{
 			Name:       "updater",
 			Version:    getUpdaterVersion(),
@@ -43,6 +43,8 @@ func GetDependencies() []Dependency {
 			Update:     configureWindowsAuditPolicy,
 		},
 	}
+
+	return append(deps, forwarderDependencies()...)
 }
 
 func configureUpdater() error {

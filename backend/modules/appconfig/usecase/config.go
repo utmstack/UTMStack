@@ -221,17 +221,13 @@ func (s *service) GetDateFormat(ctx context.Context) dto.DateFormatResponse {
 }
 
 func toEmailConfig(c domain.MailConfig) mail_domain.EmailConfig {
-	smtpAuth := ""
-	if at := strings.ToLower(strings.TrimSpace(c.AuthType)); at != "" && at != "none" && at != "false" {
-		smtpAuth = "true"
-	}
 	return mail_domain.EmailConfig{
 		Host:     c.Host,
 		Port:     strconv.Itoa(c.Port),
 		Username: c.Username,
 		Password: c.Password,
 		From:     c.From,
-		SmtpAuth: smtpAuth,
+		SmtpAuth: strings.TrimSpace(c.AuthType),
 	}
 }
 

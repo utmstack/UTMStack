@@ -117,7 +117,7 @@ func (h *ChatHandler) Chat(c *gin.Context) {
 	audit.Record(c, audit_connectors.Event{
 		Action:       "socai.chat",
 		ResourceType: "socai_task",
-	}, audit_domain.SOCAI_CHAT_ATTEMPT, audit_domain.SOCAI_CHAT_SUCCESS, err)
+	}, audit_domain.SOC_CHAT_ATTEMPT, audit_domain.SOC_CHAT_SUCCESS, err)
 	if err != nil {
 		_ = catcher.Error("SocAIChat: stream request failed", err, nil)
 		status, msg := classifyClientErr(err)

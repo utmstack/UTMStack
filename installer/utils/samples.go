@@ -133,7 +133,7 @@ func sampleAlert(d sampleData, seq int) UtmAlert {
 func logRow(d sampleData) string {
 	parsed, _ := json.Marshal(d.parsed)
 	return fmt.Sprintf(
-		`('%s', '%s', 'sample-data', 'sample-host', '%s', 'Default', '%s', parseJSON('%s'), parseJSON('%s'), parseJSON('%s'), '%s')`,
+		`('%s', '%s', 'sample-data', 'sample-host', '%s', 'Default', '%s', '%s', '%s', '%s', '%s')`,
 		q(defaultTenantID), q(d.timestamp), q(d.id), q(d.severity),
 		q(d.origin), q(d.target), q(string(parsed)), q(d.raw),
 	)
@@ -151,7 +151,7 @@ func alertRow(a UtmAlert) string {
 	}
 
 	return fmt.Sprintf(
-		`('%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', %d, parseJSON('%s'), parseJSON('%s'), parseJSON('%s'), parseJSON('%s'), [parseJSON('%s')], [%s], %v, parseJSON('%s'))`,
+		`('%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', %d, '%s', '%s', '%s', '%s', ['%s'], [%s], %v, '%s')`,
 		q(a.TenantID), q(a.Timestamp), q(a.ID), q(a.ParentID), q(a.Name), q(a.LastUpdate),
 		q(a.TenantName), q(a.DataType), q(a.DataSource), q(a.Category),
 		q(a.Technique), q(a.Description), q(string(a.Severity)),

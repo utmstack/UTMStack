@@ -94,8 +94,14 @@ func authHeaders(md metadata.MD, fullMethod string) (string, error) {
 		typ := strings.ToLower(connectorType[0])
 		switch typ {
 		case "agent":
-			if !AgentServ.ValidateAgentKey(key, uint(id)) {
+			tenantID, valid := AgentServ.TenantForAgentKey(key, uint(id))
+			if !valid {
 				return "", status.Error(codes.PermissionDenied, "invalid key")
+			}
+			// An installed agent may enrol the forwarder that replaces its
+			// legacy syslog listeners, always inside its own tenant.
+			if fullMethod == registerCollectorRoute {
+				return tenantID, nil
 			}
 		case "collector":
 			if !CollectorServ.ValidateCollectorKey(key, uint(id)) {
@@ -117,6 +123,8 @@ func authHeaders(md metadata.MD, fullMethod string) (string, error) {
 	}
 	return "", nil
 }
+
+const registerCollectorRoute = "/agent.CollectorService/RegisterCollector"
 
 func isInternalKeyValid(token string) bool {
 	return subtle.ConstantTimeCompare([]byte(token), []byte(config.InternalKey)) == 1

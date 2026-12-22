@@ -36,8 +36,11 @@ func (h *IncidentAlertHandler) Create(c *gin.Context) {
 		return
 	}
 	row, err := h.usecase.Create(c.Request.Context(), req)
-	audit.Record(c, audit_connectors.Event{Action: "incident.alert.create", ResourceType: "incident_alert"},
-		audit_domain.INCIDENT_ALERT_ADD_ATTEMPT, audit_domain.INCIDENT_ALERT_ADD_SUCCESS, err)
+	ev := audit_connectors.Event{Action: "incident.alert.create", ResourceType: "incident_alert"}
+	if row != nil {
+		ev.ResourceID = row.ID.String()
+	}
+	audit.Record(c, ev, audit_domain.INCIDENT_ALERT_ADD_ATTEMPT, audit_domain.INCIDENT_ALERT_ADD_SUCCESS, err)
 	if err != nil {
 		writeIncidentError(c, err)
 		return
@@ -63,7 +66,7 @@ func (h *IncidentAlertHandler) UpdateStatus(c *gin.Context) {
 	}
 	err := h.usecase.UpdateStatus(c.Request.Context(), c.GetString("user_email"), req)
 	audit.Record(c, audit_connectors.Event{Action: "incident.alert.update_status", ResourceType: "incident_alert"},
-		audit_domain.INCIDENT_UPDATE_ATTEMPT, audit_domain.INCIDENT_UPDATE_SUCCESS, err)
+		audit_domain.INCIDENT_ALERT_UPDATE_ATTEMPT, audit_domain.INCIDENT_ALERT_UPDATE_SUCCESS, err)
 	if err != nil {
 		writeIncidentError(c, err)
 		return
@@ -88,8 +91,8 @@ func (h *IncidentAlertHandler) Update(c *gin.Context) {
 		return
 	}
 	row, err := h.usecase.Update(c.Request.Context(), req)
-	audit.Record(c, audit_connectors.Event{Action: "incident.alert.update", ResourceType: "incident_alert"},
-		audit_domain.INCIDENT_UPDATE_ATTEMPT, audit_domain.INCIDENT_UPDATE_SUCCESS, err)
+	audit.Record(c, audit_connectors.Event{Action: "incident.alert.update", ResourceType: "incident_alert", ResourceID: req.ID.String()},
+		audit_domain.INCIDENT_ALERT_UPDATE_ATTEMPT, audit_domain.INCIDENT_ALERT_UPDATE_SUCCESS, err)
 	if err != nil {
 		writeIncidentError(c, err)
 		return
@@ -145,7 +148,7 @@ func (h *IncidentAlertHandler) Delete(c *gin.Context) {
 	}
 	err := h.usecase.Delete(c.Request.Context(), id)
 	audit.Record(c, audit_connectors.Event{Action: "incident.alert.delete", ResourceType: "incident_alert", ResourceID: id.String()},
-		audit_domain.INCIDENT_UPDATE_ATTEMPT, audit_domain.INCIDENT_UPDATE_SUCCESS, err)
+		audit_domain.INCIDENT_ALERT_DELETE_ATTEMPT, audit_domain.INCIDENT_ALERT_DELETE_SUCCESS, err)
 	if err != nil {
 		writeIncidentError(c, err)
 		return

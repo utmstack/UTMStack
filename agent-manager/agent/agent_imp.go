@@ -59,6 +59,14 @@ func (s *AgentService) ValidateAgentKey(key string, id uint) bool {
 	return valid
 }
 
+// TenantForAgentKey validates the agent key pair and returns the agent's tenant.
+func (s *AgentService) TenantForAgentKey(key string, id uint) (string, bool) {
+	s.CacheAgentKeyMutex.RLock()
+	defer s.CacheAgentKeyMutex.RUnlock()
+	entry, valid := utils.IsKeyPairValid(key, id, s.CacheAgentKey)
+	return entry.TenantID, valid
+}
+
 func InitAgentService() error {
 	var err error
 	agentServOnce.Do(func() {

@@ -279,7 +279,8 @@ func (c *Compose) Populate(conf *config.Config, stack *StackConfig) error {
 		},
 	}
 
-	epMem := stack.ServiceResources["event-processor"].AssignedMemory
+	workerMem := stack.ServiceResources["event-processor-worker"].AssignedMemory
+	managerMem := stack.ServiceResources["event-processor-manager"].AssignedMemory
 	if stack.OpenSearchEnabled {
 		osMem := system.GetOddValue(stack.ServiceResources["opensearch"].AssignedMemory)
 		osName := stack.OpenSearchServiceName
@@ -357,7 +358,7 @@ func (c *Compose) Populate(conf *config.Config, stack *StackConfig) error {
 			Mode: utils.PointerOf[string]("global"),
 			Resources: &Resources{
 				Limits: &Res{
-					Memory: utils.PointerOf[string](fmt.Sprintf("%vM", epMem)),
+					Memory: utils.PointerOf[string](fmt.Sprintf("%vM", workerMem)),
 				},
 			},
 		},
@@ -402,7 +403,7 @@ func (c *Compose) Populate(conf *config.Config, stack *StackConfig) error {
 			},
 			Resources: &Resources{
 				Limits: &Res{
-					Memory: utils.PointerOf[string](fmt.Sprintf("%vM", epMem)),
+					Memory: utils.PointerOf[string](fmt.Sprintf("%vM", managerMem)),
 				},
 			},
 		},
@@ -556,12 +557,14 @@ func (c *Compose) Populate(conf *config.Config, stack *StackConfig) error {
 		}
 
 		var volumes []string
+		var ports []string
 
 		if name == "bitdefender" {
-			// GravityZone pushes over HTTPS on 8000 with this certificate. The port is not
-			// published here: nothing else is open but 443.
+			// GravityZone pushes over HTTPS on 8000 with this certificate
+			// (matching integrations/bitdefender/config/template.go).
 			volumes = append(volumes, stack.Cert+":/cert")
 			env = append(env, "CERTS_FOLDER=/cert")
+			ports = []string{"8000:8000"}
 		}
 
 		c.Services[svc] = Service{
@@ -570,6 +573,7 @@ func (c *Compose) Populate(conf *config.Config, stack *StackConfig) error {
 				"nats",
 				"backend",
 			},
+			Ports:       ports,
 			Volumes:     volumes,
 			Environment: env,
 			Logging:     &dLogging,

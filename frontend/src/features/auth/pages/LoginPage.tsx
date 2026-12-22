@@ -475,6 +475,8 @@ export function LoginPage() {
                 </div>
               </div>
 
+              <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">{t('auth.forgot.hint')}</p>
+
               {error && <p className="mt-4 text-xs text-destructive">{error}</p>}
 
               <Button

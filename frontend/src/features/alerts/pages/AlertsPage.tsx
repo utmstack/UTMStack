@@ -1,3 +1,4 @@
+import { useDateFormat } from '@/shared/lib/datetime'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -104,6 +105,7 @@ function readSeed(location: ReturnType<typeof useLocation>): {
 }
 
 export function AlertsPage() {
+  useDateFormat()
   const { t } = useTranslation()
 
   // Read the router state synchronously (before any useState initializer) so the
@@ -263,7 +265,7 @@ export function AlertsPage() {
   }, [page, refreshList, refreshStats])
 
   const socAiConfigured = useSocAiConfigured()
-  const { applyStatus, applyTags, updateNotes, updateAssignee, exportCsv, generateAiSummary, aiGenerating } = useAlertMutations({
+  const { applyStatus, applyTags, updateNotes, updateAssignee, exportCsv, generateAiSummary, aiGenerating, pending: mutationPending, notesSaving } = useAlertMutations({
     refresh,
     clearSelection: () => setSelected(new Set()),
     openAlert,
@@ -420,13 +422,13 @@ export function AlertsPage() {
               count={selected.size}
               tagCatalog={tagCatalog}
               onClear={() => setSelected(new Set())}
-              onStatus={(s) => void applyStatus([...selected], s)}
+              onStatus={(s, obs) => void applyStatus([...selected], s, obs)}
               onTag={(tag) => void applyTags([...selected], [tag])}
               onIncident={() => setIncidentTargets(selectedAlerts)}
             />
           )}
 
-          <div className={`mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card ${loading && '[&_*]:cursor-wait'}`}
+          <div className={`mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card ${(loading || mutationPending) && '[&_*]:cursor-wait'}`}
           onClickCapture={(ev)=>{
             if(loading){
               ev.stopPropagation();
@@ -494,6 +496,8 @@ export function AlertsPage() {
           onAssign={(assignee) => void updateAssignee(openAlert.id, assignee)}
           onGenerateAi={socAiConfigured ? () => void generateAiSummary(openAlert) : undefined}
           aiGenerating={aiGenerating.has(openAlert.id)}
+          notesSaving={notesSaving}
+          pending={mutationPending}
         />
       )}
 

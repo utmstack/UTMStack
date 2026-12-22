@@ -12,6 +12,7 @@ func KeyAuthRoutes() []string {
 		"/agent.AgentService/UpdateAgent",
 		"/agent.AgentService/DeleteAgent",
 
+		"/agent.CollectorService/RegisterCollector",
 		"/agent.CollectorService/CollectorStream",
 		"/agent.CollectorService/DeleteCollector",
 		"/agent.CollectorService/GetCollectorConfig",

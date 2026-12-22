@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	collectorpkg "github.com/utmstack/UTMStack/collectors/forwarder/collector"
 	"github.com/utmstack/UTMStack/collectors/forwarder/config"
 	"github.com/utmstack/UTMStack/collectors/forwarder/utils"
 )
@@ -52,6 +53,11 @@ func StartCollectorConfigStream(cnf *config.Config, ctx context.Context) {
 			}
 			continue
 		}
+
+		// Tell the server what this forwarder is actually listening for, so a host
+		// that took over an older agent's listeners has its state on the server
+		// even though nothing there ever recorded it.
+		reportIntegrationState(stream, cnf)
 
 		utils.Logger.LogF(100, "Collector Config Stream started")
 		connErrLogged = false
@@ -216,4 +222,54 @@ func joinErrors(errs []string) string {
 		joined += "; " + e
 	}
 	return joined
+}
+
+// reportIntegrationState sends the integrations this forwarder is listening for
+// so the server can seed its state for a host that never reported it.
+func reportIntegrationState(stream CollectorService_CollectorStreamClient, cnf *config.Config) {
+	states, err := collectorpkg.ListeningIntegrations()
+	if err != nil {
+		utils.Logger.ErrorF("could not read integrations to report: %v", err)
+		return
+	}
+	if len(states) == 0 {
+		return
+	}
+
+	groups := make([]*CollectorConfigGroup, 0, len(states))
+	for _, state := range states {
+		confs := []*CollectorGroupConfigurations{
+			{ConfKey: "enabled", ConfValue: "true"},
+			{ConfKey: "proto", ConfValue: state.Proto},
+			{ConfKey: "port", ConfValue: state.Port},
+		}
+		if state.Proto == "tls" {
+			confs = append(confs, &CollectorGroupConfigurations{ConfKey: "tls", ConfValue: "true"})
+		}
+		if state.Path != "" {
+			confs = append(confs, &CollectorGroupConfigurations{ConfKey: "path", ConfValue: state.Path})
+		}
+		if state.Bind != "" {
+			confs = append(confs, &CollectorGroupConfigurations{ConfKey: "bind", ConfValue: state.Bind})
+		}
+		if state.Auth != "" {
+			confs = append(confs, &CollectorGroupConfigurations{ConfKey: "auth", ConfValue: state.Auth})
+		}
+		if state.SignatureHeader != "" {
+			confs = append(confs, &CollectorGroupConfigurations{ConfKey: "signature_header", ConfValue: state.SignatureHeader})
+		}
+		groups = append(groups, &CollectorConfigGroup{
+			GroupName:      state.Name,
+			CollectorId:    int32(cnf.CollectorID),
+			Configurations: confs,
+		})
+	}
+
+	if err := stream.Send(&CollectorMessages{
+		StreamMessage: &CollectorMessages_IntegrationState{
+			IntegrationState: &IntegrationStateReport{Groups: groups},
+		},
+	}); err != nil {
+		utils.Logger.ErrorF("could not report integrations: %v", err)
+	}
 }

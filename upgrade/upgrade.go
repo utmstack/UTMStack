@@ -11,6 +11,7 @@ type Config struct {
 	AgentmanagerDSN string
 	IntegrationsDir string
 	RulesDir        string
+	SystemRulesDir  string
 	EngineDir       string
 	FiltersDir      string
 	VersionOldFile  string
@@ -48,6 +49,9 @@ func Run(db *gorm.DB, cnf Config) error {
 	if err := convertAppConfig(db); err != nil {
 		return err
 	}
+	if err := convertUpdateWindows(db); err != nil {
+		return err
+	}
 	tagIDs, err := convertAlertTags(db)
 	if err != nil {
 		return err
@@ -67,7 +71,7 @@ func Run(db *gorm.DB, cnf Config) error {
 	if err := convertPlugins(db, cnf.IntegrationsDir, cnf.EncryptionKey); err != nil {
 		return err
 	}
-	if err := convertCorrelationRules(db, cnf.RulesDir, cnf.EngineDir); err != nil {
+	if err := convertCorrelationRules(db, cnf.RulesDir, cnf.SystemRulesDir, cnf.EngineDir); err != nil {
 		return err
 	}
 	if err := convertLogstashFilters(db, cnf.FiltersDir, cnf.EngineDir); err != nil {

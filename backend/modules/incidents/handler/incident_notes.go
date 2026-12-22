@@ -36,8 +36,11 @@ func (h *IncidentNoteHandler) Create(c *gin.Context) {
 		return
 	}
 	note, err := h.usecase.Create(c.Request.Context(), c.GetString("user_email"), req)
-	audit.Record(c, audit_connectors.Event{Action: "incident.note.create", ResourceType: "incident_note"},
-		audit_domain.INCIDENT_UPDATE_ATTEMPT, audit_domain.INCIDENT_UPDATE_SUCCESS, err)
+	ev := audit_connectors.Event{Action: "incident.note.create", ResourceType: "incident_note"}
+	if note != nil {
+		ev.ResourceID = note.ID.String()
+	}
+	audit.Record(c, ev, audit_domain.INCIDENT_NOTE_CREATE_ATTEMPT, audit_domain.INCIDENT_NOTE_CREATE_SUCCESS, err)
 	if err != nil {
 		writeIncidentError(c, err)
 		return

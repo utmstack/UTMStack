@@ -117,23 +117,44 @@ func (s *IncidentSource) IncidentAlerts(ctx context.Context, incidentID string) 
 	return all, nil
 }
 
-// AlertFetcher is the part of the event store that reads one document.
+// AlertFetcher is the part of the event store that reads alerts.
 type AlertFetcher interface {
-	FetchByID(ctx context.Context, scope store.Scope, id string) (json.RawMessage, error)
+	FetchN(ctx context.Context, scope store.Scope, filters []store.Filter, n int) ([]json.RawMessage, error)
 }
 
-// AlertSource reads alerts from the event store. An incident carries no tenant of its own, so the
-// lookup is across tenants; the identifier is a UUID, so it stays unambiguous.
+// AlertSource reads alerts from the event store. The alerts table is keyed by tenant and rule name, so
+// a read that names both walks a few granules while one by id alone reads the whole table. The link an
+// incident keeps to its alert carries the name, and the incidents listed are the platform tenant's, so
+// that tenant is tried first; only an alert that is not there is looked for across tenants.
 type AlertSource struct {
 	store AlertFetcher
 }
 
 func NewAlertSource(s AlertFetcher) *AlertSource { return &AlertSource{store: s} }
 
-func (s *AlertSource) AlertByID(ctx context.Context, alertID string) (*models.Alert, error) {
-	raw, err := s.store.FetchByID(ctx, store.Scope{Tenant: store.AllTenants, Dataset: eventstore.DatasetAlerts}, alertID)
-	if err != nil {
-		return nil, fmt.Errorf("alert %s: %w", alertID, err)
+func (s *AlertSource) AlertByID(ctx context.Context, alertID, alertName string) (*models.Alert, error) {
+	filters := []store.Filter{{Field: "id", Op: store.OpEq, Value: alertID}}
+	if alertName != "" {
+		filters = append(filters, store.Filter{Field: "name", Op: store.OpEq, Value: alertName})
+	}
+
+	var raw json.RawMessage
+
+	for _, tenant := range []string{authz.DefaultTenantID, store.AllTenants} {
+		rows, err := s.store.FetchN(ctx, store.Scope{Tenant: tenant, Dataset: eventstore.DatasetAlerts}, filters, 1)
+		if err != nil {
+			return nil, fmt.Errorf("alert %s: %w", alertID, err)
+		}
+
+		if len(rows) > 0 {
+			raw = rows[0]
+
+			break
+		}
+	}
+
+	if raw == nil {
+		return nil, fmt.Errorf("alert %s: %w", alertID, store.ErrNotFound)
 	}
 
 	var alert models.Alert

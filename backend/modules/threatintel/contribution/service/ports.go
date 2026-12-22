@@ -16,9 +16,9 @@ type IncidentSource interface {
 	IncidentAlerts(ctx context.Context, incidentID string) ([]*models.IncidentAlert, error)
 }
 
-// AlertSource reads an alert, with its events, by id.
+// AlertSource reads an alert, with its events, by id. The name narrows the read to the rule's rows.
 type AlertSource interface {
-	AlertByID(ctx context.Context, alertID string) (*models.Alert, error)
+	AlertByID(ctx context.Context, alertID, alertName string) (*models.Alert, error)
 }
 
 // Ingestor sends entities to the intelligence platform.

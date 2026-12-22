@@ -1,7 +1,6 @@
 package agent
 
 import (
-	"fmt"
 	"io"
 	"strconv"
 	"sync"
@@ -203,8 +202,11 @@ func (s *LastSeenService) GetLastSeenStatus(id uint, typ string) (Status, string
 		return Status_OFFLINE, "", status.Error(codes.InvalidArgument, "invalid type")
 	}
 
+	// No entry means it never pinged since it was registered (agents that predate the last_seens table,
+	// or ones that never connected): offline, with nothing to show. It is not an error, and treating it as
+	// one logged a line per such connector on every listing.
 	if !ok {
-		return Status_OFFLINE, "", fmt.Errorf("failed to get last seen for %s %d", typ, id)
+		return Status_OFFLINE, "", nil
 	}
 
 	lastPing := lastSeen.LastPing.Format("2006-01-02 15:04:05")

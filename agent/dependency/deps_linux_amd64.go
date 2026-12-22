@@ -18,7 +18,7 @@ import (
 func GetDependencies() []Dependency {
 	basePath := fs.GetExecutablePath()
 
-	return []Dependency{
+	deps := []Dependency{
 		{
 			Name:        "updater",
 			Version:     getUpdaterVersion(),
@@ -45,6 +45,8 @@ func GetDependencies() []Dependency {
 			Uninstall:  cleanupAuditd,
 		},
 	}
+
+	return append(deps, forwarderDependencies()...)
 }
 
 func configureUpdater() error {

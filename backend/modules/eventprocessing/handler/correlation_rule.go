@@ -51,10 +51,10 @@ func (h *CorrelationRuleHandler) Create(c *gin.Context) {
 	err := h.usecase.Create(c.Request.Context(), req)
 	if err != nil {
 		audit.Record(c, audit_connectors.Event{
-			Action: "correlation_rule.create",
-			Status: "domain.StatusFailure",
-			ResourceType:"correlation_rule",
-			ResourceID:req.RuleName,
+			Action:       "correlation_rule.create",
+			Status:       "domain.StatusFailure",
+			ResourceType: "correlation_rule",
+			ResourceID:   req.RuleName,
 		}, audit_domain.CORRELATION_RULE_CREATE_ATTEMPT, audit_domain.CORRELATION_RULE_CREATE_FAILURE, err)
 
 		writeCorrelationError(c, err)
@@ -62,10 +62,10 @@ func (h *CorrelationRuleHandler) Create(c *gin.Context) {
 	}
 
 	audit.Record(c, audit_connectors.Event{
-		Action: "correlation_rule.create",
-		Status: "domain.StatusSuccess",
-		ResourceType:"correlation_rule",
-		ResourceID:req.RuleName,
+		Action:       "correlation_rule.create",
+		Status:       "domain.StatusSuccess",
+		ResourceType: "correlation_rule",
+		ResourceID:   req.RuleName,
 	}, audit_domain.CORRELATION_RULE_CREATE_ATTEMPT, audit_domain.CORRELATION_RULE_CREATE_SUCCESS, nil)
 	c.Status(http.StatusNoContent)
 }
@@ -101,12 +101,12 @@ func (h *CorrelationRuleHandler) Import(c *gin.Context) {
 	approved := 0
 	for i, r := range results {
 		if r.Approved {
-			events[i].Status="domain.StatusSuccess"
-			audit.Record(c, events[i], audit_domain.CORRELATION_RULE_CREATE_ATTEMPT, audit_domain.CORRELATION_RULE_CREATE_SUCCESS, nil)
+			events[i].Status = "domain.StatusSuccess"
+			audit.Record(c, events[i], audit_domain.CORRELATION_RULE_IMPORT_ATTEMPT, audit_domain.CORRELATION_RULE_IMPORT_SUCCESS, nil)
 			approved++
-		}else{
-			events[i].Status="domain.StatusFailure"
-			audit.Record(c, events[i], audit_domain.CORRELATION_RULE_CREATE_ATTEMPT, audit_domain.CORRELATION_RULE_CREATE_FAILURE, errors.New(r.Error))
+		} else {
+			events[i].Status = "domain.StatusFailure"
+			audit.Record(c, events[i], audit_domain.CORRELATION_RULE_IMPORT_ATTEMPT, audit_domain.CORRELATION_RULE_IMPORT_SUCCESS, errors.New(r.Error))
 		}
 	}
 	c.JSON(http.StatusOK, dto.ImportCorrelationRulesResponse{
@@ -180,22 +180,22 @@ func (h *CorrelationRuleHandler) Export(c *gin.Context) {
 // @Router      /correlation-rule [put]
 func (h *CorrelationRuleHandler) Update(c *gin.Context) {
 	var req dto.UpdateCorrelationRuleRequest
-	event :=audit_connectors.Event{
-			Action: "correlation_rule.update",
-			ResourceType:"correlation_rule",
-			ResourceID:req.RuleName,
+	event := audit_connectors.Event{
+		Action:       "correlation_rule.update",
+		ResourceType: "correlation_rule",
+		ResourceID:   req.RuleName,
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		event.Status="domain.StatusFailure"
-		audit.Record(c, event, audit_domain.CORRELATION_RULE_UPDATE_ATTEMPT, audit_domain.CORRELATION_RULE_UPDATE_SUCCESS, err)
+		event.Status = "domain.StatusFailure"
+		audit.Record(c, event, audit_domain.CORRELATION_RULE_UPDATE_ATTEMPT, audit_domain.CORRELATION_RULE_UPDATE_FAILURE, err)
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
 	err := h.usecase.Update(c.Request.Context(), req)
 	if err != nil {
-		event.Status="domain.StatusFailure"
-		audit.Record(c, event, audit_domain.CORRELATION_RULE_UPDATE_ATTEMPT, audit_domain.CORRELATION_RULE_UPDATE_SUCCESS, err)
+		event.Status = "domain.StatusFailure"
+		audit.Record(c, event, audit_domain.CORRELATION_RULE_UPDATE_ATTEMPT, audit_domain.CORRELATION_RULE_UPDATE_FAILURE, err)
 		if isNotFound(err) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "correlation rule not found"})
 			return
@@ -203,7 +203,7 @@ func (h *CorrelationRuleHandler) Update(c *gin.Context) {
 		writeCorrelationError(c, err)
 		return
 	}
-	event.Status="domain.StatusSuccess"
+	event.Status = "domain.StatusSuccess"
 	audit.Record(c, event, audit_domain.CORRELATION_RULE_UPDATE_ATTEMPT, audit_domain.CORRELATION_RULE_UPDATE_SUCCESS, err)
 	c.Status(http.StatusNoContent)
 }
@@ -236,18 +236,18 @@ func (h *CorrelationRuleHandler) ActivateDeactivate(c *gin.Context) {
 	if !active {
 		action = "correlation_rule.deactivate"
 	}
-	event:=audit_connectors.Event{
-		Action: action,
-		ResourceType:"correlation_rule",
-		ResourceID:relPath,
+	event := audit_connectors.Event{
+		Action:       action,
+		ResourceType: "correlation_rule",
+		ResourceID:   relPath,
 	}
 	if err != nil {
-		event.Status="domain.StatusFailure"
+		event.Status = "domain.StatusFailure"
 		audit.Record(c, event, audit_domain.CORRELATION_RULE_UPDATE_ATTEMPT, audit_domain.CORRELATION_RULE_UPDATE_FAILURE, err)
 		writeCorrelationError(c, err)
 		return
 	}
-	event.Status="domain.StatusSuccess"
+	event.Status = "domain.StatusSuccess"
 	audit.Record(c, event, audit_domain.CORRELATION_RULE_UPDATE_ATTEMPT, audit_domain.CORRELATION_RULE_UPDATE_SUCCESS, nil)
 	c.JSON(http.StatusOK, gin.H{"changed": changed})
 }
@@ -359,10 +359,10 @@ func (h *CorrelationRuleHandler) GetByID(c *gin.Context) {
 func (h *CorrelationRuleHandler) Delete(c *gin.Context) {
 	relPath := c.Query("relPath")
 
-	event:=audit_connectors.Event{
-		Action: "correlation_rule.delete",
-		ResourceType:"correlation_rule",
-		ResourceID:relPath,
+	event := audit_connectors.Event{
+		Action:       "correlation_rule.delete",
+		ResourceType: "correlation_rule",
+		ResourceID:   relPath,
 	}
 
 	if relPath == "" {
@@ -372,13 +372,13 @@ func (h *CorrelationRuleHandler) Delete(c *gin.Context) {
 
 	err := h.usecase.Delete(c.Request.Context(), relPath)
 	if err != nil {
-		event.Status="domain.StatusFailure"
-	audit.Record(c, event, audit_domain.CORRELATION_RULE_DELETE_ATTEMPT, audit_domain.CORRELATION_RULE_DELETE_FAILURE, err)
+		event.Status = "domain.StatusFailure"
+		audit.Record(c, event, audit_domain.CORRELATION_RULE_DELETE_ATTEMPT, audit_domain.CORRELATION_RULE_DELETE_FAILURE, err)
 		writeCorrelationError(c, err)
 		return
 	}
 
-	event.Status="domain.StatusSuccess"
+	event.Status = "domain.StatusSuccess"
 	audit.Record(c, event, audit_domain.CORRELATION_RULE_DELETE_ATTEMPT, audit_domain.CORRELATION_RULE_DELETE_SUCCESS, nil)
 	c.Status(http.StatusNoContent)
 }

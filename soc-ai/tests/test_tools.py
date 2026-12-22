@@ -100,7 +100,7 @@ async def test_changes_need_to_be_allowed():
 
     await Toolbox(b, groups=frozenset({"alert_actions"})).set_alert_status(["a1"], "closed", "fp")
 
-    assert b.calls[-1] == ("alerts.update_status", {"alert_ids": ["a1"], "status": 2, "status_observation": "fp"})
+    assert b.calls[-1] == ("alerts.update_status", {"alert_ids": ["a1"], "status": "Completed", "status_observation": "fp"})
 
 
 async def test_an_assessment_goes_as_it_is_because_the_backend_keeps_the_analysts_text():

@@ -23,11 +23,11 @@ export function AlertActions({ alert, scene, onInspect }: { alert: Alert; scene:
   const sameAddress = ip && addressKey(ip) === addressKey(scene.target?.ip)
   return (
     <div className="lo-actions lo-panel" role="group" aria-label={t('liveOps.alertActions')}>
+      {ip && isPublicAlertIp(ip) && <EntityLookup key={ip} type="ip" value={ip} onInspect={onInspect} actionBar />}
       <Link className="lo-action" to="/threat-intelligence">
         <Radar size={15} />
         <span>{t('liveOps.intelligence')}</span>
       </Link>
-      {ip && isPublicAlertIp(ip) && <EntityLookup key={ip} type="ip" value={ip} onInspect={onInspect} actionBar />}
       {ip && !sameAddress && canBlockAlertIp(ip) && (
         <AlertResponseButton alert={alert} extended field="adversary.ip" onOpen={onInspect} />
       )}

@@ -65,7 +65,7 @@ func (h *BrandingHandler) Update(c *gin.Context) {
 	}
 	resp, err := h.usecase.Update(c.Request.Context(), c.GetString("user_email"), req)
 	audit.Record(c, audit_connectors.Event{Action: "branding.updated", ResourceType: "branding", ResourceID: "branding"},
-		audit_domain.CONFIG_CHANGED, audit_domain.CONFIG_CHANGED, err)
+		audit_domain.BRANDING_UPDATE_ATTEMPT, audit_domain.BRANDING_UPDATE_SUCCESS, err)
 	if errors.Is(err, usecase.ErrWhiteLabelNotEntitled) {
 		c.JSON(http.StatusPaymentRequired, gin.H{"error": err.Error()})
 		return

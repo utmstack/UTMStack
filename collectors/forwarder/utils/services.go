@@ -3,66 +3,145 @@ package utils
 import (
 	"fmt"
 	"os"
+	"runtime"
+	"strings"
 
 	"github.com/utmstack/UTMStack/shared/exec"
 	"github.com/utmstack/UTMStack/shared/fs"
 )
 
 func CheckIfServiceIsActive(serv string) (bool, error) {
+	var errB bool
+	var output string
 	path := fs.GetExecutablePath()
-	output, errB := ExecuteWithResult("systemctl", path, "is-active", serv)
+
+	switch runtime.GOOS {
+	case "windows":
+		output, errB = ExecuteWithResult("sc", path, "query", serv)
+	case "linux":
+		output, errB = ExecuteWithResult("systemctl", path, "is-active", serv)
+	case "darwin":
+		output, errB = ExecuteWithResult("launchctl", path, "list", serv)
+	default:
+		return false, fmt.Errorf("unknown operating system")
+	}
+
 	if errB {
 		return false, nil
 	}
-	return output == "active", nil
+
+	serviceStatus := strings.ToLower(strings.TrimSpace(output))
+
+	switch runtime.GOOS {
+	case "windows":
+		return strings.Contains(serviceStatus, "running"), nil
+	case "linux":
+		return serviceStatus == "active", nil
+	case "darwin":
+		return true, nil
+	default:
+		return false, fmt.Errorf("unsupported operating system")
+	}
 }
 
 func StartService(name string) error {
 	path := fs.GetExecutablePath()
-	if err := exec.Run("systemctl", path, "start", name); err != nil {
-		return fmt.Errorf("error starting service: %v", err)
+	switch runtime.GOOS {
+	case "windows":
+		err := exec.Run("sc", path, "start", name)
+		if err != nil {
+			return fmt.Errorf("error starting service: %v", err)
+		}
+	case "linux":
+		err := exec.Run("systemctl", path, "start", name)
+		if err != nil {
+			return fmt.Errorf("error starting service: %v", err)
+		}
+	case "darwin":
+		plistPath := fmt.Sprintf("/Library/LaunchDaemons/%s.plist", name)
+		err := exec.Run("launchctl", path, "load", plistPath)
+		if err != nil {
+			return fmt.Errorf("error starting macOS service: %v", err)
+		}
 	}
 	return nil
 }
 
 func StopService(name string) error {
 	path := fs.GetExecutablePath()
-	if err := exec.Run("systemctl", path, "stop", name); err != nil {
-		return fmt.Errorf("error stopping service: %v", err)
+	switch runtime.GOOS {
+	case "windows":
+		err := exec.Run("sc", path, "stop", name)
+		if err != nil {
+			return fmt.Errorf("error stoping service: %v", err)
+		}
+	case "linux":
+		err := exec.Run("systemctl", path, "stop", name)
+		if err != nil {
+			return fmt.Errorf("error stoping service: %v", err)
+		}
+	case "darwin":
+		err := exec.Run("launchctl", path, "remove", name)
+		if err != nil {
+			return fmt.Errorf("error stopping macOS service: %v", err)
+		}
 	}
 	return nil
 }
 
 func UninstallService(name string) error {
 	path := fs.GetExecutablePath()
-	if err := exec.Run("systemctl", path, "disable", name); err != nil {
-		return fmt.Errorf("error disabling service: %v", err)
-	}
-	if err := exec.Run("rm", path, "/etc/systemd/system/"+name+".service"); err != nil {
-		return fmt.Errorf("error removing service file: %v", err)
+	switch runtime.GOOS {
+	case "windows":
+		err := exec.Run("sc", path, "delete", name)
+		if err != nil {
+			return fmt.Errorf("error uninstalling service: %v", err)
+		}
+	case "linux":
+		err := exec.Run("systemctl", path, "disable", name)
+		if err != nil {
+			return fmt.Errorf("error uninstalling service: %v", err)
+		}
+		err = exec.Run("rm", "/etc/systemd/system/", "/etc/systemd/system/"+name+".service")
+		if err != nil {
+			return fmt.Errorf("error uninstalling service: %v", err)
+		}
+	case "darwin":
+		exec.Run("launchctl", path, "remove", name)
+		exec.Run("rm", "/Library/LaunchDaemons/"+name+".plist")
+		exec.Run("rm", "/Users/"+os.Getenv("USER")+"/Library/LaunchAgents/"+name+".plist")
+
 	}
 	return nil
 }
 
 func CheckIfServiceIsInstalled(serv string) (bool, error) {
 	path := fs.GetExecutablePath()
-	err := exec.Run("systemctl", path, "status", serv)
+	var err error
+	switch runtime.GOOS {
+	case "windows":
+		err = exec.Run("sc", path, "query", serv)
+	case "linux":
+		err = exec.Run("systemctl", path, "status", serv)
+	case "darwin":
+		err = exec.Run("launchctl", path, "list", serv)
+	default:
+		return false, fmt.Errorf("operative system unknown")
+	}
+
 	return err == nil, nil
 }
 
 func CreateLinuxService(serviceName string, execStart string) error {
 	servicePath := "/etc/systemd/system/" + serviceName + ".service"
-	if fs.Exists(servicePath) {
-		return fmt.Errorf("service %s already exists", serviceName)
-	}
+	if !fs.Exists(servicePath) {
+		file, err := os.Create(servicePath)
+		if err != nil {
+			return fmt.Errorf("error creating %s file: %v", servicePath, err)
+		}
+		defer func() { _ = file.Close() }()
 
-	file, err := os.Create(servicePath)
-	if err != nil {
-		return fmt.Errorf("error creating %s: %v", servicePath, err)
-	}
-	defer file.Close()
-
-	content := fmt.Sprintf(`[Unit]
+		serviceContent := fmt.Sprintf(`[Unit]
 Description=%s
 After=network.target
 
@@ -74,8 +153,18 @@ Restart=always
 WantedBy=multi-user.target
 `, serviceName, execStart)
 
-	if _, err := file.WriteString(content); err != nil {
-		return err
+		_, err = file.WriteString(serviceContent)
+		if err != nil {
+			return err
+		}
+
+		err = file.Sync()
+		if err != nil {
+			return err
+		}
+	} else {
+		return fmt.Errorf("service %s already exists", serviceName)
 	}
-	return file.Sync()
+
+	return nil
 }

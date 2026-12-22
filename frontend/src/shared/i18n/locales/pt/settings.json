@@ -15,5 +15,34 @@
     "auditLogs": "Logs de auditoria",
     "about": "Sobre",
     "socAi": "SOC-AI",
-    "threatwinds": "Integração ThreatWinds"
+    "threatwinds": "Integração ThreatWinds",
+    "updateWindow": "Frequência de atualização",
+    "updateWindowPage": {
+        "title": "Frequência de atualização",
+        "subtitle": "Quando as atualizações podem ser executadas. Fora dessas horas nada é atualizado.",
+        "loading": "Carregando janelas de atualização…",
+        "failed": "Não foi possível carregar as janelas de atualização.",
+        "retry": "Tentar novamente",
+        "applyToAll": "Aplicar a todos",
+        "delete": "Excluir janela",
+        "save": "Salvar",
+        "saving": "Salvando…",
+        "hint": "As horas estão no seu fuso horário. Deixe um dia da semana desmarcado para excluí-lo da janela.",
+        "sameHour": "A hora de início e de fim de {{day}} devem ser diferentes",
+        "weekdays": {
+            "mon": "Segunda-feira",
+            "tue": "Terça-feira",
+            "wed": "Quarta-feira",
+            "thu": "Quinta-feira",
+            "fri": "Sexta-feira",
+            "sat": "Sábado",
+            "sun": "Domingo"
+        },
+        "toast": {
+            "saved": "Janelas de atualização salvas",
+            "saveFailed": "Não foi possível salvar as janelas de atualização",
+            "deleted": "Janela de atualização excluída",
+            "deleteFailed": "Não foi possível excluir a janela de atualização"
+        }
+    }
 }

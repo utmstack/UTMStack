@@ -40,6 +40,7 @@ import (
 	"github.com/utmstack/utmstack/backend/modules/incidents"
 	"github.com/utmstack/utmstack/backend/modules/integrations"
 	"github.com/utmstack/utmstack/backend/modules/loganalyzer"
+	"github.com/utmstack/utmstack/backend/modules/maintenancewindow"
 	mcpmod "github.com/utmstack/utmstack/backend/modules/mcp"
 	"github.com/utmstack/utmstack/backend/modules/notifications"
 	servefile "github.com/utmstack/utmstack/backend/modules/servefile"
@@ -72,29 +73,30 @@ const (
 )
 
 type modules struct {
-	iam             *iam.Module
-	audit           *audit.Module
-	appconfig       *appconfig.Module
-	billing         *billing.Module
-	mail            *mail.Module
-	compliance      *compliance.Module
-	dashboards      *dashboards.Module
-	servefile       *servefile.Module
-	loganalyzer     *loganalyzer.Module
-	tenant          *tenant.Module
-	alerts          *alerts.Module
-	soar            *soar.Module
-	datasources     *datasources.Module
-	eventProcessing *eventprocessing.Module
-	integrations    *integrations.Module
-	incidents       *incidents.Module
-	notifications   *notifications.Module
-	socAI           *socai.Module
-	adaudit         *adaudit.Module
-	threatIntel     *threatintel.Module
-	storage         *storage.Module
-	mcp             *mcpmod.Module
-	signer          *jwtpkg.Signer
+	iam               *iam.Module
+	audit             *audit.Module
+	appconfig         *appconfig.Module
+	billing           *billing.Module
+	mail              *mail.Module
+	compliance        *compliance.Module
+	dashboards        *dashboards.Module
+	servefile         *servefile.Module
+	loganalyzer       *loganalyzer.Module
+	tenant            *tenant.Module
+	alerts            *alerts.Module
+	soar              *soar.Module
+	datasources       *datasources.Module
+	eventProcessing   *eventprocessing.Module
+	integrations      *integrations.Module
+	incidents         *incidents.Module
+	notifications     *notifications.Module
+	socAI             *socai.Module
+	adaudit           *adaudit.Module
+	threatIntel       *threatintel.Module
+	storage           *storage.Module
+	mcp               *mcpmod.Module
+	maintenanceWindow *maintenancewindow.Module
+	signer            *jwtpkg.Signer
 }
 
 func initModules(db *gorm.DB, events *eventstore.Store, cfg *config) *modules {
@@ -324,6 +326,7 @@ func initModules(db *gorm.DB, events *eventstore.Store, cfg *config) *modules {
 
 	alertScoringMod := alertscoring.NewModule(events, agentClient, datasourcesMod.GetDatasourceUsecase())
 	enableAITriage(alertsMod, socAIMod, aiQuota, alertScoringMod, events)
+	maintenanceWindowMod := maintenancewindow.NewModule(db)
 
 	var mcpModule *mcpmod.Module
 	if cfg.mcpEnabled {
@@ -346,35 +349,37 @@ func initModules(db *gorm.DB, events *eventstore.Store, cfg *config) *modules {
 			SOCAI:           socAIMod,
 			Billing:         billingMod,
 			AppConfig:       configMod,
+			Maintenance:     maintenanceWindowMod,
 			ServerName:      cfg.serverName,
 			ServerVersion:   cfg.mcpVersion,
 		})
 	}
 
 	return &modules{
-		iam:             iamMod,
-		audit:           auditMod,
-		appconfig:       configMod,
-		billing:         billingMod,
-		mail:            mailMod,
-		compliance:      complianceMod,
-		dashboards:      dashboardsMod,
-		servefile:       servefileMod,
-		loganalyzer:     loganalyzerMod,
-		tenant:          tenantMod,
-		alerts:          alertsMod,
-		soar:            soarMod,
-		datasources:     datasourcesMod,
-		eventProcessing: eventProcessingMod,
-		integrations:    integrationsMod,
-		socAI:           socAIMod,
-		incidents:       incidentsMod,
-		notifications:   notificationsMod,
-		adaudit:         adauditMod,
-		threatIntel:     threatintelMod,
-		storage:         storageMod,
-		mcp:             mcpModule,
-		signer:          signer,
+		iam:               iamMod,
+		audit:             auditMod,
+		appconfig:         configMod,
+		billing:           billingMod,
+		mail:              mailMod,
+		compliance:        complianceMod,
+		dashboards:        dashboardsMod,
+		servefile:         servefileMod,
+		loganalyzer:       loganalyzerMod,
+		tenant:            tenantMod,
+		alerts:            alertsMod,
+		soar:              soarMod,
+		datasources:       datasourcesMod,
+		eventProcessing:   eventProcessingMod,
+		integrations:      integrationsMod,
+		socAI:             socAIMod,
+		incidents:         incidentsMod,
+		notifications:     notificationsMod,
+		adaudit:           adauditMod,
+		threatIntel:       threatintelMod,
+		storage:           storageMod,
+		mcp:               mcpModule,
+		maintenanceWindow: maintenanceWindowMod,
+		signer:            signer,
 	}
 }
 

@@ -46,13 +46,6 @@
 }
 .lo-caption { animation: lo-fade-in 0.35s ease-out both; }
 
-/* A new alert's scene settles in, rather than replacing the last one in a single frame. */
-@keyframes lo-scene-in {
-  from { opacity: 0; transform: scale(0.985); }
-  to { opacity: 1; transform: none; }
-}
-.lo-scene { animation: lo-scene-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
-
 /* Labels in the scene grow in from their own centre when they appear. */
 @keyframes lo-pop {
   from { opacity: 0; transform: scale(0.82); }
@@ -65,7 +58,7 @@
 .lo-scrub { accent-color: rgb(56 189 248); }
 
 @media (prefers-reduced-motion: reduce) {
-  .lo-live-dot, .lo-new-dot, .lo-arrive, .lo-caption, .lo-scene, .lo-pop { animation: none; }
+  .lo-live-dot, .lo-new-dot, .lo-arrive, .lo-caption, .lo-pop { animation: none; }
 }
 
 .lo-actions {

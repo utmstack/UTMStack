@@ -7,6 +7,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/threatwinds/go-sdk/catcher"
+	"github.com/utmstack/utmstack/backend/modules/audit"
+	audit_connectors "github.com/utmstack/utmstack/backend/modules/audit/connectors"
+	audit_domain "github.com/utmstack/utmstack/backend/modules/audit/domain"
 	"github.com/utmstack/utmstack/backend/modules/integrations/connectors"
 	"github.com/utmstack/utmstack/backend/modules/integrations/domain"
 	"github.com/utmstack/utmstack/backend/modules/integrations/dto"
@@ -78,6 +81,8 @@ func (h *CollectorHandler) SetDataType(c *gin.Context) {
 	}
 
 	resp, err := h.usecase.SetDataTypeConfig(c.Request.Context(), uint32(id), dataType, req)
+	audit.Record(c, audit_connectors.Event{Action: "integration.collector.set_data_type", ResourceType: "collector", ResourceID: strconv.FormatUint(uint64(id), 10), Metadata: map[string]any{"collector_id": id, "data_type": dataType}},
+		audit_domain.COLLECTOR_DATA_TYPE_SET_ATTEMPT, audit_domain.COLLECTOR_DATA_TYPE_SET_SUCCESS, err)
 	if err != nil {
 		writeCollectorError(c, "collector.setDataType", err)
 		return
@@ -153,6 +158,8 @@ func (h *CollectorHandler) SetCertificates(c *gin.Context) {
 	}
 
 	resp, err := h.usecase.SetForwarderCertificates(c.Request.Context(), uint32(id), req)
+	audit.Record(c, audit_connectors.Event{Action: "integration.collector.set_certificates", ResourceType: "collector", ResourceID: strconv.FormatUint(uint64(id), 10), Metadata: map[string]any{"collector_id": id}},
+		audit_domain.COLLECTOR_CERTS_SET_ATTEMPT, audit_domain.COLLECTOR_CERTS_SET_SUCCESS, err)
 	if err != nil {
 		writeCollectorError(c, "collector.setCertificates", err)
 		return

@@ -63,6 +63,8 @@ func (f *fakeStore) ReloadConfig(context.Context) error {
 	return nil
 }
 
+func (f *fakeStore) EnsureAlertIDIndex(context.Context) error { return nil }
+
 type fakeConfig struct {
 	tiering domain.Tiering
 	written []domain.ColdTarget

@@ -111,8 +111,9 @@
                 "noInstall": "Nada é instalado em {{source}} — você apenas redireciona seus registros para o Collector.",
                 "install": {
                     "title": "Instalar o UTMStack Collector",
-                    "body": "O Collector é um serviço Linux que recebe registros dos seus dispositivos e os envia ao UTMStack. Um único Collector gerencia múltiplas integrações ao mesmo tempo.",
-                    "reuse": "Já tem um Collector em execução? Pule esta etapa — aponte {{source}} para o existente usando o host e a porta abaixo."
+                    "body": "O Collector é um serviço Linux ou Windows que recebe registros dos seus dispositivos e os envia ao UTMStack. Um único Collector atende várias integrações ao mesmo tempo.",
+                    "reuse": "Já tem um Collector em execução? Pule esta etapa — aponte {{source}} para o existente usando o host e a porta abaixo.",
+                    "windowsNote": "Execute em um PowerShell elevado (Executar como administrador). As integrações de arquivos nginx e postgresql estão disponíveis apenas no Linux."
                 },
                 "tls": {
                     "title": "Opcional — Habilitar criptografia TLS",
@@ -140,6 +141,11 @@
                     "intro": "Prefer the terminal? SSH into the Collector host and run the command below — it matches whatever protocol and port you have selected above.",
                     "certStep": "1 · Load your certificate and key (once per Collector)",
                     "enableStep": "2 · Enable the integration"
+                },
+                "os": {
+                    "label": "Sistema operacional",
+                    "linux": "Linux",
+                    "windows": "Windows"
                 }
             },
             "cisco": {
