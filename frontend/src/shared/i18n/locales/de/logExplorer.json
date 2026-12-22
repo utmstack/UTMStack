@@ -62,7 +62,10 @@
         "removeColumn": "Spalte aus Tabelle entfernen",
         "filterFor": "Nach Wert filtern",
         "filterOut": "Wert ausschließen",
-        "empty": "(leer)"
+        "empty": "(leer)",
+        "resetColumns": "Standardspalten wiederherstellen",
+        "columnsReset": "Spalten zurückgesetzt",
+        "undoReset": "Rückgängig"
     },
     "results": {
         "dataTypesFailed": "Datentypen konnten nicht geladen werden.",
@@ -77,7 +80,8 @@
         "source": "Quelle",
         "time": "Zeit",
         "scope": "Durchsucht: {{dataset}} · {{dataType}}.",
-        "searchAllDataTypes": "Alle Datentypen durchsuchen"
+        "searchAllDataTypes": "Alle Datentypen durchsuchen",
+        "reorderColumn": "{{field}} ziehen; Alt + Links/Rechts zum Verschieben"
     },
     "detail": {
         "fieldsCount_one": "{{count}} Feld",

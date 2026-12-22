@@ -62,7 +62,10 @@
         "removeColumn": "Remove column from table",
         "filterFor": "Filter for value",
         "filterOut": "Filter out value",
-        "empty": "(empty)"
+        "empty": "(empty)",
+        "resetColumns": "Restore default columns",
+        "columnsReset": "Columns reset",
+        "undoReset": "Undo"
     },
     "results": {
         "dataTypesFailed": "Could not load data types.",
@@ -77,7 +80,8 @@
         "source": "Source",
         "time": "Time",
         "scope": "Searched {{dataset}} · {{dataType}}.",
-        "searchAllDataTypes": "Search every data type"
+        "searchAllDataTypes": "Search every data type",
+        "reorderColumn": "Drag to reorder {{field}}; Alt + Left/Right to move"
     },
     "detail": {
         "fieldsCount_one": "{{count}} field",

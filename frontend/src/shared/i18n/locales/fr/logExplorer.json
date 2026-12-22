@@ -62,7 +62,10 @@
         "removeColumn": "Retirer la colonne du tableau",
         "filterFor": "Filtrer sur la valeur",
         "filterOut": "Exclure la valeur",
-        "empty": "(vide)"
+        "empty": "(vide)",
+        "resetColumns": "Rétablir les colonnes par défaut",
+        "columnsReset": "Colonnes réinitialisées",
+        "undoReset": "Annuler"
     },
     "results": {
         "dataTypesFailed": "Impossible de charger les types de données.",
@@ -77,7 +80,8 @@
         "source": "Source",
         "time": "Heure",
         "scope": "Recherché dans {{dataset}} · {{dataType}}.",
-        "searchAllDataTypes": "Chercher dans tous les types"
+        "searchAllDataTypes": "Chercher dans tous les types",
+        "reorderColumn": "Glisser {{field}} ; Alt + Gauche/Droite pour déplacer"
     },
     "detail": {
         "fieldsCount_one": "{{count}} champ",

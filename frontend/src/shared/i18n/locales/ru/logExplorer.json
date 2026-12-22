@@ -64,7 +64,10 @@
         "removeColumn": "Убрать столбец из таблицы",
         "filterFor": "Фильтровать по значению",
         "filterOut": "Исключить значение",
-        "empty": "(пусто)"
+        "empty": "(пусто)",
+        "resetColumns": "Восстановить столбцы по умолчанию",
+        "columnsReset": "Столбцы сброшены",
+        "undoReset": "Отменить"
     },
     "results": {
         "dataTypesFailed": "Не удалось загрузить типы данных.",
@@ -79,7 +82,8 @@
         "source": "Источник",
         "time": "Время",
         "scope": "Поиск выполнен в {{dataset}} · {{dataType}}.",
-        "searchAllDataTypes": "Искать по всем типам"
+        "searchAllDataTypes": "Искать по всем типам",
+        "reorderColumn": "Перетащите {{field}}; Alt + Влево/Вправо для перемещения"
     },
     "detail": {
         "fieldsCount_one": "{{count}} поле",
