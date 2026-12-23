@@ -8,6 +8,9 @@ import {
 export interface ChartClickEvent {
   dataIndex?: number
   seriesName?: string
+  dataType?: string
+  name?: string
+  data?: Record<string, unknown>
 }
 
 export function EChartsRenderer({

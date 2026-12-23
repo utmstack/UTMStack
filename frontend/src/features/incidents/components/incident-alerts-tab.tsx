@@ -8,7 +8,15 @@ import { useIncidentAlertsTab } from '../hooks/use-incident-alerts-tab'
 import { TabEmpty, TabError, TabLoader } from './ui-primitives'
 import { IncidentAlertPreview } from './incident-alert-preview'
 
-export function IncidentAlertsTab({ incidentId, onChanged }: { incidentId: string; onChanged: () => void }) {
+export function IncidentAlertsTab({
+  incidentId,
+  incidentName,
+  onChanged,
+}: {
+  incidentId: string
+  incidentName?: string
+  onChanged: () => void
+}) {
   const { t } = useTranslation()
   const { rows, error, reload, remove, pendingDelete, deleting, cancelDelete, confirmDelete } = useIncidentAlertsTab(incidentId, onChanged)
   // One open at a time. The row used to be a link to the alerts page, which
@@ -58,7 +66,7 @@ export function IncidentAlertsTab({ incidentId, onChanged }: { incidentId: strin
                 <Trash2 size={13} />
               </button>
             </div>
-            {openId === a.alertId && <IncidentAlertPreview alertId={a.alertId} />}
+            {openId === a.alertId && <IncidentAlertPreview alertId={a.alertId} incidentName={incidentName} />}
           </div>
         ))}
       </div>

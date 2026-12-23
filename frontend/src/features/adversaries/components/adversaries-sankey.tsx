@@ -2,10 +2,11 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/shared/lib/utils'
 import { useThemeContext } from '@/app/providers/ThemeProvider'
-import { EChartsRenderer } from '@/features/dashboard/components/EChartsRenderer'
+import { EChartsRenderer, type ChartClickEvent } from '@/features/dashboard/components/EChartsRenderer'
 import { flagEmoji } from '@/features/alerts/lib/alert-meta'
 import { buildSankey, type SankeyNode } from '../lib/sankey-data'
-import type { AdversaryResponse, Side } from '../types/adversary.types'
+import type { AdversaryResponse, AlertRaw, Side } from '../types/adversary.types'
+import type { AdversaryDetail } from './adversary-drawer'
 
 const COLUMN_COLOR = {
   adversary: '#ef4444',
@@ -58,11 +59,65 @@ function renderSideRows(side: Side, labels: Record<string, string>): string {
     .join('')
 }
 
-export function AdversariesSankey({ data }: { data: AdversaryResponse[] }) {
+function sideKey(s?: Side | null): string {
+  return s?.ip || s?.host || s?.user || s?.domain || ''
+}
+
+export function AdversariesSankey({
+  data,
+  onSelectAdversary,
+}: {
+  data: AdversaryResponse[]
+  onSelectAdversary?: (detail: AdversaryDetail) => void
+}) {
   const { t } = useTranslation()
   const { theme } = useThemeContext()
   const labelColor = theme === 'dark' ? '#f8fafc' : '#0f172a'
   const graph = useMemo(() => buildSankey(data), [data])
+
+  const adversaryDetails = useMemo(() => {
+    const map = new Map<string, { label: string; side: Side; alerts: AlertRaw[]; targets: Set<string> }>()
+    for (const r of data) {
+      if (!r.adversary || !r.alerts?.length) continue
+      const label = sideKey(r.adversary)
+      if (!label) continue
+      const key = `A:${label}`
+      let entry = map.get(key)
+      if (!entry) {
+        entry = { label, side: { ...r.adversary }, alerts: [], targets: new Set<string>() }
+        map.set(key, entry)
+      } else {
+        entry.side = {
+          ip: entry.side.ip ?? r.adversary.ip,
+          host: entry.side.host ?? r.adversary.host,
+          user: entry.side.user ?? r.adversary.user,
+          port: entry.side.port ?? r.adversary.port,
+          domain: entry.side.domain ?? r.adversary.domain,
+          mac: entry.side.mac ?? r.adversary.mac,
+          geolocation: entry.side.geolocation ?? r.adversary.geolocation,
+        }
+      }
+      for (const wrap of r.alerts) {
+        const chain = [wrap.alert, ...(wrap.children ?? [])]
+        for (const a of chain) {
+          entry.alerts.push(a)
+          const targetLabel = sideKey(a.target)
+          if (targetLabel) entry.targets.add(targetLabel)
+        }
+      }
+    }
+    const out = new Map<string, AdversaryDetail>()
+    for (const [k, v] of map) {
+      out.set(k, { label: v.label, side: v.side, alerts: v.alerts, targets: [...v.targets] })
+    }
+    return out
+  }, [data])
+
+  const handleMarkClick = (event: ChartClickEvent) => {
+    if (!onSelectAdversary || event.dataType !== 'node' || !event.name) return
+    const detail = adversaryDetails.get(event.name)
+    if (detail) onSelectAdversary(detail)
+  }
 
   graph.nodes=graph.nodes.map(n=>{
     if(n.label.startsWith("adversaries.")){
@@ -201,7 +256,7 @@ export function AdversariesSankey({ data }: { data: AdversaryResponse[] }) {
         ))}
       </div>
       <div className="min-h-0 flex-1">
-        <EChartsRenderer option={option} />
+        <EChartsRenderer option={option} onMarkClick={onSelectAdversary ? handleMarkClick : undefined} />
       </div>
     </div>
   )

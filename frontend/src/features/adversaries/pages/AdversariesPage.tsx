@@ -9,11 +9,13 @@ import { FILTER_OPS, TS } from '@/features/alerts/lib/alert-meta'
 import type { CustomFilter, FilterType } from '@/features/alerts/types/alert.types'
 import { useAdversaries } from '../hooks/use-adversaries'
 import { AdversariesSankey } from '../components/adversaries-sankey'
+import { AdversaryDrawer, type AdversaryDetail } from '../components/adversary-drawer'
 
 export function AdversariesPage() {
   const { t } = useTranslation()
   const [customFilters, setCustomFilters] = useState<CustomFilter[]>([])
   const [range, setRange] = useState<TimeRange>(() => presetRange('7d'))
+  const [selectedAdversary, setSelectedAdversary] = useState<AdversaryDetail | null>(null)
 
   const filters = useMemo<FilterType[]>(() => {
     const f: FilterType[] = []
@@ -76,9 +78,12 @@ export function AdversariesPage() {
             <Loader2 className="h-4 w-4 animate-spin" />
           </div>
         ) : (
-          <AdversariesSankey data={data} />
+          <AdversariesSankey data={data} onSelectAdversary={setSelectedAdversary} />
         )}
       </div>
+      {selectedAdversary && (
+        <AdversaryDrawer entry={selectedAdversary} onClose={() => setSelectedAdversary(null)} />
+      )}
     </div>
   )
 }

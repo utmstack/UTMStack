@@ -6,6 +6,8 @@ import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/components/ui/button'
 import { useBackdropDismiss } from '@/shared/hooks/useBackdropDismiss'
 import { SocAiAskAbout, useSocAiFocus } from '@/features/soc-ai'
+import { ReportToThreatWindsButton } from '@/features/threat-intel/components/ReportToThreatWindsButton'
+import type { ReportPrefillContext } from '@/features/threat-intel/lib/report-prefill'
 import { SEV_BADGE, ST_META, TS, absTime, riskOf, sevKey, statusKey } from '../lib/alert-meta'
 import { combineUserNote, isAiNote, parseAiNote, userNotePart } from '../lib/ai-note'
 import { type Alert, type AlertTag } from '../types/alert.types'
@@ -84,6 +86,12 @@ export function AlertDrawer({
   const tags = a.tags ?? []
 
   const thread = useAlertThreadEvents(a, true)
+  const reportContext: ReportPrefillContext = {
+    alertName: a.name,
+    incidentName: a.incidentDetail?.incidentName,
+    technique: a.technique,
+    category: a.category,
+  }
 
 
   return (
@@ -147,6 +155,7 @@ export function AlertDrawer({
                 <Flame size={13} className="mr-1.5 text-red-500" /> {t('alerts.drawer.addToIncident')}
               </Button>
             )}
+            <ReportToThreatWindsButton side={a.adversary} context={reportContext} />
             <AssigneeMenu current={a.assignee} onAssign={onAssign} />
           </div>
 
@@ -302,8 +311,8 @@ export function AlertDrawer({
           )}
           {tab === 'parties' && (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <PartyCard title={t('alerts.party.source')} ep={a.target} />
-              <PartyCard title={t('alerts.party.adversary')} ep={a.adversary} accent />
+              <PartyCard title={t('alerts.party.source')} ep={a.target} reportContext={reportContext} />
+              <PartyCard title={t('alerts.party.adversary')} ep={a.adversary} accent reportContext={reportContext} />
             </div>
           )}
           {tab === 'events' && (

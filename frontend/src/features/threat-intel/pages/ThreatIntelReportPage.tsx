@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/shared/components/ui/button'
@@ -19,6 +20,7 @@ import {
   type ReportIocInput,
   type ReportIocResult,
 } from '../lib/report'
+import { readReportPrefill } from '../lib/report-prefill'
 
 const EMPTY: ReportIocInput = { value: '' }
 
@@ -37,10 +39,12 @@ const EXAMPLE: ReportIocInput = {
 
 export function ThreatIntelReportPage() {
   const { t } = useTranslation()
+  const location = useLocation()
   const { isConfigured } = useTiConfigStatus()
-  const [input, setInput] = useState<ReportIocInput>(EMPTY)
+  const [input, setInput] = useState<ReportIocInput>(() => readReportPrefill(location.state) ?? EMPTY)
   const [result, setResult] = useState<ReportIocResult | null>(null)
   const [openIoc, setOpenIoc] = useState<string | null>(null)
+  const appliedLocationKey = useRef<string>(location.key)
 
   const submit = useMutation({
     mutationFn: reportIoc,
@@ -49,6 +53,17 @@ export function ThreatIntelReportPage() {
       if (!(e instanceof TypeInferenceError)) toast.error(e instanceof Error ? e.message : String(e))
     },
   })
+
+  useEffect(() => {
+    if (appliedLocationKey.current === location.key) return
+    appliedLocationKey.current = location.key
+    const prefill = readReportPrefill(location.state)
+    if (prefill) {
+      setInput(prefill)
+      setResult(null)
+      submit.reset()
+    }
+  }, [location.key, location.state, submit])
 
   const definitions = useQuery({
     queryKey: ['ti-report-definitions'],
