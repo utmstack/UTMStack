@@ -265,12 +265,10 @@ func (r *chAnalyzerRepository) Search(ctx context.Context, req dto.SearchRequest
 	if docs == nil {
 		docs = []json.RawMessage{}
 	}
-	if req.Dataset == "alerts" {
-		if page == 0 {
-			docs, total, err = r.includeParentAlertsFromEchoes(ctx, scope, f, docs, total, size-len(docs), sortBy, order)
-			if err != nil {
-				return nil, err
-			}
+	if req.Dataset == "alerts" && page == 0 {
+		docs, total, err = r.includeParentAlertsFromEchoes(ctx, scope, f, docs, total, size-len(docs), sortBy, order)
+		if err != nil {
+			return nil, err
 		}
 		docs = r.enrichEchoCounts(ctx, scope, docs)
 	}
