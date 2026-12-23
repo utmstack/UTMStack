@@ -57,10 +57,14 @@ func runningStackVersion(service string) string {
 }
 
 func imageTag(image string) string {
-	lastArr := strings.LastIndex(image,"@")
-	lastColon := strings.Index(image,":")
-	if lastArr > lastColon {
-		return image[lastColon+1:lastArr]
+	image = strings.TrimSpace(image)
+	if at := strings.Index(image, "@"); at >= 0 {
+		image = image[:at]
+	}
+	lastSlash := strings.LastIndex(image, "/")
+	lastColon := strings.LastIndex(image, ":")
+	if lastColon > lastSlash {
+		return image[lastColon+1:]
 	}
 	return ""
 }
@@ -75,7 +79,10 @@ func PopulateOldVersionFile() {
 		return
 	}
 
-	writeOldVersionFile(version)
+	if err := writeOldVersionFile(version); err != nil {
+		fmt.Printf(" [WARNING]\nwarning: could not populate old version file: %v\n", err)
+		return
+	}
 
 	fmt.Printf(" [OK] populated old version file with %s\n", version)
 }

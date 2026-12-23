@@ -195,7 +195,7 @@ const settingsItems: {
   },
   { to: '/settings/soc-ai', label: 'settings.socAi', icon: Bot },
   { to: '/settings/date-format', label: 'settings.dateFormat', icon: CalendarClock },
-  { to: '/settings/update-window', label: 'settings.updateWindow', icon: CalendarClock },
+  { to: '/settings/update-window', label: 'settings.updateWindow', icon: CalendarClock, platformOnly: true },
   { to: '/settings/language', label: 'settings.language', icon: Languages },
   { to: '/settings/audit-logs', label: 'settings.auditLogs', icon: History },
   { to: '/settings/about', label: 'settings.about', icon: Info, platformOnly: true },
@@ -532,7 +532,8 @@ function SettingsSidebar({
         supportTenant === null &&
         (license?.edition === 'enterprise' || license?.mssp === true)
       )
-    if (item.to === '/settings/update-window') return license?.edition === 'enterprise'
+    if (item.to === '/settings/update-window')
+      return isPlatformAdmin && supportTenant === null && license?.edition === 'enterprise'
     if (item.platformOnly) return isPlatformAdmin && supportTenant === null
     if (item.tenantOnly) return isAdmin && !isPlatformAdmin && license?.mssp === true
     if (item.to === '/settings/data-retention') return storageEnabled

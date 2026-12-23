@@ -37,8 +37,7 @@ export function UpdateWindowPage() {
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [rows, setRows] = useState<Row[]>(WEEKDAY_KEYS.map(() => ({ ...EMPTY_ROW })))
-  const [ids, setIds] = useState<(string | null)[]>(WEEKDAY_KEYS.map(() => null))
-  const [applyAll, setApplyAll] = useState(false)
+  const [savedRows, setSavedRows] = useState<Row[]>(WEEKDAY_KEYS.map(() => ({ ...EMPTY_ROW })))
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
@@ -47,7 +46,6 @@ export function UpdateWindowPage() {
     try {
       const windows = await updateWindowHttpService.list()
       const nextRows: Row[] = WEEKDAY_KEYS.map(() => ({ ...EMPTY_ROW }))
-      const nextIds: (string | null)[] = WEEKDAY_KEYS.map(() => null)
       for (const w of windows) {
         if (w.weekday < 0 || w.weekday > 6) continue
         nextRows[w.weekday] = {
@@ -55,10 +53,9 @@ export function UpdateWindowPage() {
           start: `${String(w.startTime).padStart(2, '0')}:00`,
           end: `${String(w.endTime).padStart(2, '0')}:00`,
         }
-        nextIds[w.weekday] = w.id
       }
       setRows(nextRows)
-      setIds(nextIds)
+      setSavedRows(nextRows.map((r) => ({ ...r })))
     } catch {
       setFailed(true)
     } finally {
@@ -77,7 +74,6 @@ export function UpdateWindowPage() {
   const applyToAll = (weekday: number) => {
     const src = rows[weekday]
     setRows(WEEKDAY_KEYS.map(() => ({ ...src })))
-    setApplyAll(true)
   }
 
   const save = async () => {
@@ -95,7 +91,6 @@ export function UpdateWindowPage() {
       })
       await updateWindowHttpService.upsert(wanted, tenantId)
       toast.success(t('settings.updateWindowPage.toast.saved'))
-      setApplyAll(false)
       void load()
     } catch (e) {
       toast.error(
@@ -106,12 +101,12 @@ export function UpdateWindowPage() {
     }
   }
 
-  const dirty =
-    applyAll ||
-    rows.some((row, weekday) => {
-      if (row.enabled) return ids[weekday] == null
-      return ids[weekday] != null
-    })
+  const dirty = rows.some((row, weekday) => {
+    const saved = savedRows[weekday]
+    if (row.enabled !== saved.enabled) return true
+    if (!row.enabled) return false
+    return toHour(row.start) !== toHour(saved.start) || toHour(row.end) !== toHour(saved.end)
+  })
 
   const statusPanel = () => {
     if (loading) {
@@ -178,6 +173,7 @@ export function UpdateWindowPage() {
                     onChange={(e) => patchRow(weekday, { end: e.target.value })}
                     className="w-28"
                   />
+                  <span className="text-xs text-muted-foreground">UTC</span>
                 </div>
                 <div className="ml-auto flex items-center gap-2">
                   <Button

@@ -27,7 +27,7 @@
         "delete": "Eliminar ventana",
         "save": "Guardar",
         "saving": "Guardando…",
-        "hint": "Las horas están en su hora local. Deje un día de la semana sin marcar para dejarlo fuera de la ventana.",
+        "hint": "Las horas están en UTC. Deje un día de la semana sin marcar para dejarlo fuera de la ventana.",
         "sameHour": "La hora de inicio y de fin de {{day}} deben ser distintas",
         "weekdays": {
             "mon": "Lunes",
