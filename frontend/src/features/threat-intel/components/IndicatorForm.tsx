@@ -378,6 +378,17 @@ export function IndicatorForm({
   }
 
   useEffect(() => {
+    const incoming = value.tags ?? []
+    const current = parseTags(tagsInput)
+    const same =
+      incoming.length === current.length &&
+      incoming.every((tag, idx) => tag === current[idx])
+    if (!same) {
+      setTagsInput(joinTags(incoming))
+    }
+  }, [value.tags, tagsInput])
+
+  useEffect(() => {
     if (visibleBySeeded) return
     if (value.visibleBy === undefined) {
       setVisibleBySeeded(true)

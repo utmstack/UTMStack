@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '@/shared/lib/utils'
 import { useBackdropDismiss } from '@/shared/hooks/useBackdropDismiss'
 import { SocAiAskAbout, useSocAiFocus } from '@/features/soc-ai'
+import { ReportToThreatWindsButton } from '@/features/threat-intel/components/ReportToThreatWindsButton'
 import { useDateFormat } from '@/shared/lib/datetime'
 import { incidentFocus } from '../lib/incident-focus'
 import { ST_META, STATUSES, statusKey } from '../lib/incident-meta'
@@ -84,6 +85,10 @@ export function IncidentDrawer({
             ))}
             <span className="mx-1 h-4 w-px bg-border" />
             <IncidentAssigneePicker incident={incident} onChanged={() => onChanged(incident.id)} />
+            <ReportToThreatWindsButton
+              allowContextOnly
+              context={{ incidentName: incident.incidentName }}
+            />
           </div>
         </header>
 
@@ -107,7 +112,13 @@ export function IncidentDrawer({
           {tab === 'overview' && (
             <IncidentOverviewTab incident={incident} solution={solution} onSolutionChange={setSolution} />
           )}
-          {tab === 'alerts' && <IncidentAlertsTab incidentId={incident.id} onChanged={() => onChanged(incident.id)} />}
+          {tab === 'alerts' && (
+            <IncidentAlertsTab
+              incidentId={incident.id}
+              incidentName={incident.incidentName}
+              onChanged={() => onChanged(incident.id)}
+            />
+          )}
           {tab === 'notes' && <IncidentNotesTab incidentId={incident.id} />}
           {tab === 'history' && <IncidentHistoryTab incidentId={incident.id} />}
         </div>

@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { LogResults } from '@/features/log-explorer/components/log-results'
 import { alertsHttpService } from '@/features/alerts/services/alerts-http.service'
 import type { Alert } from '@/features/alerts/types/alert.types'
+import { ReportToThreatWindsButton } from '@/features/threat-intel/components/ReportToThreatWindsButton'
 
 /**
  * The linked alert, opened where it is listed. Working an incident is reading
@@ -15,7 +16,13 @@ import type { Alert } from '@/features/alerts/types/alert.types'
  * in the alerts drawer, and the link below leads there. Duplicating them here
  * would mean two places that change an alert and can disagree about it.
  */
-export function IncidentAlertPreview({ alertId }: { alertId: string }) {
+export function IncidentAlertPreview({
+  alertId,
+  incidentName,
+}: {
+  alertId: string
+  incidentName?: string
+}) {
   const { t } = useTranslation()
   const [alert, setAlert] = useState<Alert | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading')
@@ -55,7 +62,17 @@ export function IncidentAlertPreview({ alertId }: { alertId: string }) {
   return (
     <div className="border-t border-border/60 bg-muted/20">
       <LogResults docs={[alert as unknown as Record<string, unknown>]} />
-      <div className="flex justify-end px-4 py-2">
+      <div className="flex flex-wrap items-center justify-end gap-4 px-4 py-2">
+        <ReportToThreatWindsButton
+          variant="link"
+          side={alert.adversary}
+          context={{
+            alertName: alert.name,
+            incidentName,
+            technique: alert.technique,
+            category: alert.category,
+          }}
+        />
         <Link
           to="/threat-management/alerts"
           state={{
