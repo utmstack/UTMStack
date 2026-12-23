@@ -332,7 +332,7 @@ func (r *chAnalyzerRepository) includeRootsWithRecentEchoes(ctx context.Context,
 	unbounded.From, unbounded.To = time.Time{}, time.Time{}
 	rootFilters := append([]store.Filter{{Field: "id", Op: store.OpIn, Value: missing}}, f...)
 	extra, _, err := r.store.FetchPage(ctx, unbounded, rootFilters,
-		store.Page{Limit: len(missing), SortBy: sortBy, Order: order})
+		store.Page{Limit: len(missing), SortBy: sortBy, Order: order, SkipCount: true})
 	if err != nil {
 		return nil, 0, err
 	}

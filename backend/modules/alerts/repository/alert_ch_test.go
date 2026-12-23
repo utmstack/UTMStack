@@ -32,6 +32,7 @@ type fakeAlertStore struct {
 	store.Store
 	docs           map[string]json.RawMessage
 	topValuesCalls int
+	pages          []store.Page
 	closeErr       error
 	written        map[string]json.RawMessage
 }
@@ -54,6 +55,7 @@ func (s *fakeAlertStore) TopValues(context.Context, store.Scope, string, []store
 }
 
 func (s *fakeAlertStore) FetchPage(_ context.Context, _ store.Scope, filters []store.Filter, page store.Page) ([]json.RawMessage, int64, error) {
+	s.pages = append(s.pages, page)
 	var matched []json.RawMessage
 	for _, raw := range s.docs {
 		ok := true
@@ -111,6 +113,18 @@ func TestUpdateStatusAvoidsTopValuesAndUpdatesAlertsAndEchoes(t *testing.T) {
 	}
 	if fs.topValuesCalls != 0 {
 		t.Fatalf("TopValues was called %d times, want 0", fs.topValuesCalls)
+	}
+	var sawSkipCount, sawIDProjection bool
+	for _, p := range fs.pages {
+		if p.SkipCount {
+			sawSkipCount = true
+		}
+		if len(p.Fields) == 1 && p.Fields[0] == "id" {
+			sawIDProjection = true
+		}
+	}
+	if !sawSkipCount || !sawIDProjection {
+		t.Fatalf("expected rewrite SkipCount and patch id projection, got pages=%+v", fs.pages)
 	}
 	for _, id := range []string{"a1", "a2", "e1"} {
 		raw, ok := fs.written[id]

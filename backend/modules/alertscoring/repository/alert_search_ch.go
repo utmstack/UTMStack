@@ -85,7 +85,7 @@ func (r *chAlertSearch) Recent(ctx context.Context, filters []common_models.Filt
 		return nil, err
 	}
 
-	page := store.Page{Limit: n, SortBy: "@timestamp", Order: store.Desc}
+	page := store.Page{Limit: n, SortBy: "@timestamp", Order: store.Desc, SkipCount: true}
 	if oldestFirst {
 		page.Order = store.Asc
 	}

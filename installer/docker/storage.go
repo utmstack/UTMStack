@@ -35,6 +35,7 @@ type storageCH struct {
 	Tables         map[string]string `yaml:"tables"`
 	TextColumns    map[string]string `yaml:"textColumns"`
 	IDColumns      map[string]string `yaml:"idColumns"`
+	VersionColumns map[string]string `yaml:"versionColumns,omitempty"`
 }
 
 type storageOS struct {
@@ -92,6 +93,12 @@ func buildStorageConfig(password string, secondary *osSecondaryInfo) storageYAML
 				// search of the correlator included, read the JSON columns (events, history, lastEvent)
 				// of every row it filtered.
 				IDColumns: map[string]string{"logs": "id", "alerts": "id"},
+				// alerts is ReplacingMergeTree(lastUpdate) under global final=1:
+				// pairing versionColumns with idColumns lets the ClickHouse
+				// driver deduplicate selected IDs with SETTINGS final = 0 and
+				// LIMIT 1 BY instead of triggering PrimaryKeyExpand across the
+				// whole table.
+				VersionColumns: map[string]string{"alerts": "lastUpdate"},
 			},
 		},
 	}

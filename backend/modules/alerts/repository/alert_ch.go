@@ -127,7 +127,7 @@ func (r *chAlertRepo) patch(ctx context.Context, filters []store.Filter, mutate 
 	seen := make(map[string]struct{})
 	ids := make([]string, 0)
 	for offset := 0; ; offset += patchChunk {
-		rows, total, err := r.store.FetchPage(ctx, scope, filters, store.Page{Offset: offset, Limit: patchChunk})
+		rows, total, err := r.store.FetchPage(ctx, scope, filters, store.Page{Offset: offset, Limit: patchChunk, Fields: []string{"id"}})
 		if err != nil {
 			return err
 		}
@@ -169,7 +169,7 @@ func (r *chAlertRepo) rewrite(ctx context.Context, scope store.Scope, ids []stri
 	}
 	defer release()
 
-	rows, _, err := r.store.FetchPage(ctx, scope, []store.Filter{idIn(ids)}, store.Page{Offset: 0, Limit: len(ids)})
+	rows, _, err := r.store.FetchPage(ctx, scope, []store.Filter{idIn(ids)}, store.Page{Offset: 0, Limit: len(ids), SkipCount: true})
 	if err != nil {
 		return nil, err
 	}
@@ -412,7 +412,7 @@ func (r *chAlertRepo) SearchByIDs(ctx context.Context, alertIDs []string) ([]dom
 	if err != nil {
 		return nil, err
 	}
-	rows, _, err := r.store.FetchPage(ctx, scope, []store.Filter{idIn(alertIDs)}, store.Page{Offset: 0, Limit: patchLimit})
+	rows, _, err := r.store.FetchPage(ctx, scope, []store.Filter{idIn(alertIDs)}, store.Page{Offset: 0, Limit: patchLimit, SkipCount: true})
 	if err != nil {
 		return nil, err
 	}
@@ -428,7 +428,7 @@ func (r *chAlertRepo) SearchRecentByIDs(ctx context.Context, alertIDs []string, 
 	now := time.Now()
 	scope.From, scope.To = now.Add(-within), now.Add(time.Minute)
 
-	rows, _, err := r.store.FetchPage(ctx, scope, []store.Filter{idIn(alertIDs)}, store.Page{Offset: 0, Limit: patchLimit})
+	rows, _, err := r.store.FetchPage(ctx, scope, []store.Filter{idIn(alertIDs)}, store.Page{Offset: 0, Limit: patchLimit, SkipCount: true})
 	if err != nil {
 		return nil, err
 	}
@@ -464,7 +464,7 @@ func (r *chAlertRepo) GetRawByID(ctx context.Context, alertID string) (json.RawM
 	if err != nil {
 		return nil, err
 	}
-	rows, _, err := r.store.FetchPage(ctx, scope, []store.Filter{idIn([]string{alertID})}, store.Page{Offset: 0, Limit: 1})
+	rows, _, err := r.store.FetchPage(ctx, scope, []store.Filter{idIn([]string{alertID})}, store.Page{Offset: 0, Limit: 1, SkipCount: true})
 	if err != nil {
 		return nil, err
 	}

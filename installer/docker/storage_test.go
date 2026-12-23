@@ -17,6 +17,9 @@ func TestStorageConfigReadsAlertsAndLogsByIdFirst(t *testing.T) {
 			t.Errorf("%s has no id column: %v", dataset, ch.IDColumns)
 		}
 	}
+	if ch.VersionColumns["alerts"] != "lastUpdate" {
+		t.Errorf("alerts version column = %q, want lastUpdate", ch.VersionColumns["alerts"])
+	}
 }
 
 func TestStorageConfigDoesNotAppendKeywordToOpenSearchID(t *testing.T) {

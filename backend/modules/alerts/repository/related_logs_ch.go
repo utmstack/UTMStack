@@ -85,7 +85,7 @@ func (r *chAlertRepo) runStep(ctx context.Context, step *domain.CorrelationStep,
 	}
 
 	if uint64(total) >= step.Count {
-		rows, _, err := r.store.FetchPage(ctx, scope, filters, store.Page{Offset: 0, Limit: maxSize})
+		rows, _, err := r.store.FetchPage(ctx, scope, filters, store.Page{Offset: 0, Limit: maxSize, Fields: []string{"id"}, SkipCount: true})
 		if err != nil {
 			return nil, 0, false, err
 		}
