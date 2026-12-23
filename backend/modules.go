@@ -15,7 +15,6 @@ import (
 	"github.com/utmstack/utmstack/backend/pkg/eventstore"
 
 	"github.com/threatwinds/go-sdk/catcher"
-	"github.com/utmstack/go-sdk/v2/store/cache"
 	"github.com/utmstack/utmstack/backend/internal/mail"
 	"github.com/utmstack/utmstack/backend/modules/adaudit"
 	"github.com/utmstack/utmstack/backend/modules/alerts"
@@ -300,19 +299,8 @@ func initModules(db *gorm.DB, events *eventstore.Store, cfg *config) *modules {
 		cipher,
 		db,
 	)
-	// Valkey is optional: with no address the client is nil and every call on it is a miss, so the
-	// contribution to ThreatWinds sends everything on every cycle, as it did before.
-	valkey := cache.New(cache.Config{
-		Addr:     env.String("VALKEY_ADDR", "", false),
-		Password: env.String("VALKEY_PASSWORD", "", false),
-	})
-	threatintelMod.EnableContribution(
-		incidentsMod.GetIncidentUsecase(),
-		incidentsMod.GetIncidentAlertUsecase(),
-		events,
-		joblease.New(db),
-		valkey,
-	)
+	// Automated background contribution to ThreatWinds is intentionally disabled;
+	// contributions must be explicit analyst-initiated actions.
 
 	integrationsMod := integrations.NewModule(db, cipher,
 		integrationsConfigStore(cipher),

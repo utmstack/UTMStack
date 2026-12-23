@@ -76,18 +76,14 @@ func (m *Module) EnableContribution(
 	m.contribution = contribution.NewJob(source, processor, m.contributionEnabled, leases)
 }
 
-// contributionEnabled is the instance's own switch, read from the feeds configuration on every cycle.
+// contributionEnabled is permanently disabled: automated incident contribution to ThreatWinds is
+// off because contributions must be explicit analyst-initiated actions.
 func (m *Module) contributionEnabled() bool {
-	cfg, err := m.configStore.Load()
-
-	return err == nil && cfg.FeedsContributionEnabled.Enabled
+	return false
 }
 
-func (m *Module) Start(ctx context.Context) {
-	if m.contribution != nil {
-		go m.contribution.Start(ctx)
-	}
-}
+// Start is a no-op while automated incident contribution is disabled.
+func (m *Module) Start(_ context.Context) {}
 
 // FeedsHandler is nil when the instance has no encryption key, in which case
 // credentials could not be stored safely and the routes are not registered.
