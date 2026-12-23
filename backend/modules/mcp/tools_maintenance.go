@@ -53,7 +53,7 @@ func registerMaintenanceWindow(m *Module) {
 		Name: "maintenance_window.list", Title: "List maintenance windows",
 		Description: "Recurring maintenance windows for the current tenant: weekday (0=Monday), start_time and end_time as hours 0-23 in UTC. Paged: page starts at 0.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
-	}, Gate{Permission: "maintenancewindow.read", Enterprise: true},
+	}, Gate{Permission: "maintenancewindow.read", Enterprise: true, Platform: true},
 		func(ctx context.Context, _ *authz.Actor, in mwListInput) (any, error) {
 			f := mwdto.WindowFilter{Weekday: in.Weekday}
 			f.Page = in.Page
@@ -68,7 +68,7 @@ func registerMaintenanceWindow(m *Module) {
 	Add(m, &mcp.Tool{
 		Name: "maintenance_window.upsert", Title: "Replace maintenance windows",
 		Description: "ACTION. Replaces the current tenant's whole set of maintenance windows in one go: every window not listed in `windows` is deleted, so read them with maintenance_window.list first and send the ones to keep. An empty list clears them all. Only when the user asks.",
-	}, Gate{Permission: "maintenancewindow.write", Enterprise: true},
+	}, Gate{Permission: "maintenancewindow.write", Enterprise: true, Platform: true},
 		func(ctx context.Context, actor *authz.Actor, in mwUpsertInput) (any, error) {
 			req := mwdto.UpdateWindowUpsertDto{}
 			for _, w := range in.Windows {
@@ -82,7 +82,7 @@ func registerMaintenanceWindow(m *Module) {
 	Add(m, &mcp.Tool{
 		Name: "maintenance_window.delete", Title: "Delete one maintenance window",
 		Description: "ACTION. Deletes a single maintenance window by id (from maintenance_window.list). maintenance_window.upsert with the windows to keep is the other way to shrink the set.",
-	}, Gate{Permission: "maintenancewindow.write", Enterprise: true},
+	}, Gate{Permission: "maintenancewindow.write", Enterprise: true, Platform: true},
 		func(ctx context.Context, _ *authz.Actor, in mwIDInput) (any, error) {
 			id, err := parseID(in.ID)
 			if err != nil {

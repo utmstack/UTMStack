@@ -44,6 +44,66 @@ func v11WeekdayToV12(day int) (int, error) {
 	return (day + 6) % 7, nil
 }
 
+func decodeV11UpdateWindows(raw string, now time.Time) ([]maintenanceWindow, error) {
+	var src v11UpdateWindow
+	if err := json.Unmarshal([]byte(raw), &src); err != nil {
+		return nil, fmt.Errorf("decode v11 update window: %w", err)
+	}
+	start, err := parseWindowHour(src.StartTime)
+	if err != nil {
+		return nil, err
+	}
+	end, err := parseWindowHour(src.EndTime)
+	if err != nil {
+		return nil, err
+	}
+	if start < 0 || start > 23 || end < 0 || end > 23 {
+		return nil, fmt.Errorf("window hours must be 0-23")
+	}
+
+	seen := make(map[int]bool)
+	weekdays := make([]int, 0, len(src.Days))
+	for _, v11Day := range src.Days {
+		weekday, err := v11WeekdayToV12(v11Day)
+		if err != nil {
+			return nil, err
+		}
+		if seen[weekday] {
+			continue
+		}
+		seen[weekday] = true
+		weekdays = append(weekdays, weekday)
+	}
+
+	// v11 ships with all 7 days 00:00-23:59 as its unrestricted default. In v12,
+	// an empty window set allows updates at any time without leaving a 23:00-23:59 gap.
+	if len(weekdays) == 7 && strings.TrimSpace(src.StartTime) == "00:00" && strings.TrimSpace(src.EndTime) == "23:59" {
+		return nil, nil
+	}
+
+	// Same start and end hour is rejected by v12; avoid deadlocking or failing upgrade.
+	if start == end {
+		catcher.Info("v11 upgrade: skipping zero-length update window", map[string]any{
+			"startTime": src.StartTime,
+			"endTime":   src.EndTime,
+		})
+		return nil, nil
+	}
+
+	windows := make([]maintenanceWindow, 0, len(weekdays))
+	for _, weekday := range weekdays {
+		windows = append(windows, maintenanceWindow{
+			TenantID:     defaultTenantID,
+			Weekday:      weekday,
+			StartTime:    start,
+			EndTime:      end,
+			CreatedDate:  now,
+			ModifiedDate: now,
+		})
+	}
+	return windows, nil
+}
+
 func convertUpdateWindows(db *gorm.DB) error {
 	if !tableExists(db, "utm_configuration_parameter") {
 		logSkipTable("utm_configuration_parameter")
@@ -62,42 +122,9 @@ func convertUpdateWindows(db *gorm.DB) error {
 		return nil
 	}
 
-	var src v11UpdateWindow
-	if err := json.Unmarshal([]byte(*value), &src); err != nil {
-		return fmt.Errorf("decode v11 update window: %w", err)
-	}
-	start, err := parseWindowHour(src.StartTime)
+	windows, err := decodeV11UpdateWindows(*value, time.Now().UTC())
 	if err != nil {
 		return err
-	}
-	end, err := parseWindowHour(src.EndTime)
-	if err != nil {
-		return err
-	}
-	if start < 0 || start > 23 || end < 0 || end > 23 {
-		return fmt.Errorf("window hours must be 0-23")
-	}
-
-	seen := make(map[int]bool)
-	windows := make([]maintenanceWindow, 0, len(src.Days))
-	now := time.Now().UTC()
-	for _, v11Day := range src.Days {
-		weekday, err := v11WeekdayToV12(v11Day)
-		if err != nil {
-			return err
-		}
-		if seen[weekday] {
-			continue
-		}
-		seen[weekday] = true
-		windows = append(windows, maintenanceWindow{
-			TenantID:     defaultTenantID,
-			Weekday:      weekday,
-			StartTime:    start,
-			EndTime:      end,
-			CreatedDate:  now,
-			ModifiedDate: now,
-		})
 	}
 
 	if err := db.Transaction(func(tx *gorm.DB) error {

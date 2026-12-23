@@ -62,9 +62,15 @@ func getMaintenanceWindows() ([]maintenanceWindow, error) {
 	return windows, nil
 }
 
-// withinMaintenanceWindow reports whether now falls inside any configured
-// maintenance window. Empty or unreadable windows are treated as "no window",
-// which means the update may be applied at any time.
+// withinMaintenanceWindow reports whether now (evaluated in UTC) falls inside
+// any configured maintenance window. Empty or unreadable windows are treated as
+// "no window", which means the update may be applied at any time.
+//
+// Each window covers the half-open interval [StartTime, EndTime) in UTC hours:
+//   - Same-day (StartTime < EndTime): w.Weekday at StartTime <= hour < EndTime.
+//   - Overnight (StartTime > EndTime): w.Weekday at hour >= StartTime, or the
+//     following weekday (w.Weekday+1)%7 at hour < EndTime (so EndTime=0 ends at
+//     midnight without spilling into the next day).
 func withinMaintenanceWindow(now time.Time) (bool, error) {
 	windows, err := getMaintenanceWindows()
 	if err != nil {
@@ -74,14 +80,23 @@ func withinMaintenanceWindow(now time.Time) (bool, error) {
 		return true, nil
 	}
 
-	weekday := mondayWeekday(now)
-	hour := now.Hour()
+	nowUTC := now.UTC()
+	weekday := mondayWeekday(nowUTC)
+	hour := nowUTC.Hour()
 	for _, w := range windows {
-		if w.Weekday != weekday {
+		if w.StartTime < w.EndTime {
+			if w.Weekday == weekday && hour >= w.StartTime && hour < w.EndTime {
+				return true, nil
+			}
 			continue
 		}
-		if hour >= w.StartTime && hour <= w.EndTime {
-			return true, nil
+		if w.StartTime > w.EndTime {
+			if w.Weekday == weekday && hour >= w.StartTime {
+				return true, nil
+			}
+			if (w.Weekday+1)%7 == weekday && hour < w.EndTime {
+				return true, nil
+			}
 		}
 	}
 	return false, nil

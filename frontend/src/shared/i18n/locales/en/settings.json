@@ -27,7 +27,7 @@
         "delete": "Delete window",
         "save": "Save",
         "saving": "Saving…",
-        "hint": "Hours are in your local time. Leave a weekday unchecked to keep it out of the window.",
+        "hint": "Hours are in UTC. Leave a weekday unchecked to keep it out of the window.",
         "sameHour": "{{day}} start and end hour must differ",
         "weekdays": {
             "mon": "Monday",
