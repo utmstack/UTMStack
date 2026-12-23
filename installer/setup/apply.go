@@ -160,7 +160,7 @@ func Apply(version string, updating bool) (string, error) {
 	if updating {
 		fmt.Print("Detecting legacy OpenSearch for secondary storage\n")
 		var err error
-		osPresent, err = docker.DetectOpenSearch()
+		osPresent, err = docker.ShouldEnableSecondaryOpenSearch(cnf)
 		if err != nil {
 			fmt.Printf("warning: opensearch detection failed: %v\n", err)
 		}

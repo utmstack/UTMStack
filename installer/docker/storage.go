@@ -139,15 +139,33 @@ func EnsureStorageConfig(conf *config.Config, withOpenSearchSecondary bool) erro
 	var secondary *osSecondaryInfo
 	if withOpenSearchSecondary {
 		found, info, err := findOpenSearch()
-		if err != nil {
+		if err == nil && found && info != nil {
+			secondary = info
+			if secondary.Password == "" && conf.OpenSearchPassword != "" {
+				secondary.Password = conf.OpenSearchPassword
+			}
+			if secondary.ServiceName == "" && conf.OpenSearchServiceName != "" {
+				secondary.ServiceName = normalizeOpenSearchServiceName(conf.OpenSearchServiceName)
+			}
+		} else if conf.OpenSearchPassword != "" || conf.OpenSearchServiceName != "" {
+			svc := normalizeOpenSearchServiceName(conf.OpenSearchServiceName)
+			if svc == "" {
+				svc = "node1"
+			}
+			secondary = &osSecondaryInfo{
+				ServiceName: svc,
+				URL:         svc + ":9200",
+				Username:    "admin",
+				Password:    conf.OpenSearchPassword,
+			}
+		} else if err != nil {
 			return fmt.Errorf("detect opensearch: %w", err)
 		}
-		if found {
-			secondary = info
-		   if info.ServiceName == "" {
-			   info.ServiceName = "node1"
-		   }
-		   info.URL = info.ServiceName + ":9200"
+		if secondary != nil {
+			if secondary.ServiceName == "" {
+				secondary.ServiceName = "node1"
+			}
+			secondary.URL = secondary.ServiceName + ":9200"
 		}
 	}
 	cfg := buildStorageConfig(conf.Password, secondary)
@@ -188,14 +206,29 @@ var dockerRun = func(arg ...string) ([]string, error) {
 	return utils.RunCmdWithOutput("docker", arg...)
 }
 
-// DetectOpenSearch reports whether a running container with an opensearch
-// image exists
+// DetectOpenSearch reports whether a legacy OpenSearch container or Swarm
+// service exists.
 func DetectOpenSearch() (bool, error) {
 	found, _, err := findOpenSearch()
 	return found, err
 }
 
-// DetectOpenSearchInfo returns the detected container's service name and admin
+// ShouldEnableSecondaryOpenSearch reports whether an update should keep
+// OpenSearch configured as secondary storage in storage.yaml. It matches
+// stack.go's detection so compose.yml and storage.yaml cannot drift if Swarm is
+// still starting the OpenSearch container after a host reboot.
+func ShouldEnableSecondaryOpenSearch(conf *config.Config) (bool, error) {
+	found, err := DetectOpenSearch()
+	if found {
+		return true, nil
+	}
+	if conf != nil && (conf.OpenSearchPassword != "" || conf.OpenSearchServiceName != "") {
+		return true, err
+	}
+	return false, err
+}
+
+// DetectOpenSearchInfo returns the detected OpenSearch service name and admin
 // password (env OPENSEARCH_INITIAL_ADMIN_PASSWORD, user always "admin"), so the
 // stack can keep running opensearch on update instead of pruning it.
 func DetectOpenSearchInfo() (*osSecondaryInfo, error) {
@@ -214,10 +247,66 @@ type psEntry struct {
 	Image       string `json:"Image"`
 	State       string `json:"State"`
 	Name        string `json:"Name"`
+	Names       string `json:"Names"`
+	Labels      string `json:"Labels"`
 	ServiceName string `json:"ServiceName"`
 }
 
+type swarmServiceEntry struct {
+	ID    string `json:"ID"`
+	Image string `json:"Image"`
+	Name  string `json:"Name"`
+}
+
+func normalizeOpenSearchServiceName(raw string) string {
+	s := strings.TrimSpace(strings.TrimPrefix(raw, "/"))
+	if s == "" {
+		return ""
+	}
+	if idx := strings.IndexByte(s, '.'); idx > 0 {
+		s = s[:idx]
+	}
+	s = strings.TrimPrefix(s, "utmstack_")
+	return strings.TrimSpace(s)
+}
+
+func serviceNameFromPSEntry(e psEntry) string {
+	for _, part := range strings.Split(e.Labels, ",") {
+		if v, ok := strings.CutPrefix(strings.TrimSpace(part), "com.docker.swarm.service.name="); ok && v != "" {
+			if svc := normalizeOpenSearchServiceName(v); svc != "" {
+				return svc
+			}
+		}
+	}
+	for _, candidate := range []string{e.ServiceName, e.Names, e.Name} {
+		if svc := normalizeOpenSearchServiceName(candidate); svc != "" {
+			return svc
+		}
+	}
+	return ""
+}
+
+func extractOpenSearchPassword(env []string) string {
+	for _, kv := range env {
+		if v, ok := strings.CutPrefix(kv, "OPENSEARCH_INITIAL_ADMIN_PASSWORD="); ok && v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
 func findOpenSearch() (bool, *osSecondaryInfo, error) {
+	found, info, err := findOpenSearchFromPS()
+	if err != nil {
+		return false, nil, err
+	}
+	if found {
+		return true, info, nil
+	}
+	return findOpenSearchFromServices()
+}
+
+func findOpenSearchFromPS() (bool, *osSecondaryInfo, error) {
 	lines, err := dockerRun("ps", "--format", "json")
 	if err != nil {
 		return false, nil, err
@@ -232,19 +321,54 @@ func findOpenSearch() (bool, *osSecondaryInfo, error) {
 		}
 		info, err := inspectOpenSearch(e.Id)
 		if err == nil {
-			if e.ServiceName != "" {
-				info.ServiceName = e.ServiceName
-			} else if e.Name != "" {
-				info.ServiceName = strings.TrimPrefix(e.Name, "/")
-			}
-			// Reference by service name (as with clickhouse) so a re-deployed
-			// stack resolves it via the swarm overlay network; fall back to the
-			// inspected host if no name is known.
-			if info.ServiceName != "" {
+			if svc := serviceNameFromPSEntry(e); svc != "" {
+				info.ServiceName = svc
+				// Reference by service name (as with clickhouse) so a re-deployed
+				// stack resolves it via the swarm overlay network; fall back to the
+				// inspected host if no name is known.
 				info.URL = info.ServiceName + ":9200"
 			}
 		}
 		return err == nil, info, err
+	}
+	return false, nil, nil
+}
+
+// findOpenSearchFromServices detects an OpenSearch Swarm service even when its
+// container is not yet in State=running (e.g., right after a host reboot).
+func findOpenSearchFromServices() (bool, *osSecondaryInfo, error) {
+	lines, err := dockerRun("service", "ls", "--format", "json")
+	if err != nil {
+		// Non-Swarm hosts or transient errors here should not mask an empty PS result.
+		return false, nil, nil
+	}
+	for _, l := range lines {
+		var e swarmServiceEntry
+		if json.Unmarshal([]byte(l), &e) != nil {
+			continue
+		}
+		if !strings.Contains(strings.ToLower(e.Image), "opensearch") {
+			continue
+		}
+		svcName := normalizeOpenSearchServiceName(e.Name)
+		if svcName == "" {
+			svcName = "node1"
+		}
+		password := ""
+		if e.ID != "" {
+			if envLines, ierr := dockerRun("service", "inspect", "--format", "{{json .Spec.TaskTemplate.ContainerSpec.Env}}", e.ID); ierr == nil && len(envLines) > 0 {
+				var env []string
+				if json.Unmarshal([]byte(envLines[0]), &env) == nil {
+					password = extractOpenSearchPassword(env)
+				}
+			}
+		}
+		return true, &osSecondaryInfo{
+			URL:         svcName + ":9200",
+			ServiceName: svcName,
+			Username:    "admin",
+			Password:    password,
+		}, nil
 	}
 	return false, nil, nil
 }
@@ -276,14 +400,7 @@ func inspectOpenSearch(id string) (*osSecondaryInfo, error) {
 		return nil, err
 	}
 
-	username, password := "admin", ""
-	for _, kv := range env {
-		if v, ok := strings.CutPrefix(kv, "OPENSEARCH_INITIAL_ADMIN_PASSWORD="); ok {
-			if v != "" {
-				password = v
-			}
-		}
-	}
+	username, password := "admin", extractOpenSearchPassword(env)
 
 	host := ""
 	if m, ok := ports["9200/tcp"]; ok && len(m) > 0 && m[0].HostIp != "" && m[0].HostPort != "" {
