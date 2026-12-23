@@ -253,9 +253,28 @@ type psEntry struct {
 }
 
 type swarmServiceEntry struct {
-	ID    string `json:"ID"`
-	Image string `json:"Image"`
-	Name  string `json:"Name"`
+	ID       string `json:"ID"`
+	Image    string `json:"Image"`
+	Name     string `json:"Name"`
+	Replicas string `json:"Replicas"`
+}
+
+func isValidServiceHost(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_') {
+			return false
+		}
+	}
+	return true
+}
+
+func isOpenSearchImage(image string) bool {
+	img := strings.ToLower(strings.TrimSpace(image))
+	return strings.Contains(img, "opensearch") && !strings.Contains(img, "dashboards")
 }
 
 func normalizeOpenSearchServiceName(raw string) string {
@@ -267,7 +286,11 @@ func normalizeOpenSearchServiceName(raw string) string {
 		s = s[:idx]
 	}
 	s = strings.TrimPrefix(s, "utmstack_")
-	return strings.TrimSpace(s)
+	s = strings.TrimSpace(s)
+	if !isValidServiceHost(s) {
+		return ""
+	}
+	return s
 }
 
 func serviceNameFromPSEntry(e psEntry) string {
@@ -316,7 +339,7 @@ func findOpenSearchFromPS() (bool, *osSecondaryInfo, error) {
 		if json.Unmarshal([]byte(l), &e) != nil {
 			continue
 		}
-		if e.State != "running" || !strings.Contains(strings.ToLower(e.Image), "opensearch") {
+		if e.State != "running" || !isOpenSearchImage(e.Image) {
 			continue
 		}
 		info, err := inspectOpenSearch(e.Id)
@@ -347,7 +370,10 @@ func findOpenSearchFromServices() (bool, *osSecondaryInfo, error) {
 		if json.Unmarshal([]byte(l), &e) != nil {
 			continue
 		}
-		if !strings.Contains(strings.ToLower(e.Image), "opensearch") {
+		if !strings.HasPrefix(e.Name, "utmstack_") || !isOpenSearchImage(e.Image) {
+			continue
+		}
+		if strings.HasSuffix(strings.TrimSpace(e.Replicas), "/0") {
 			continue
 		}
 		svcName := normalizeOpenSearchServiceName(e.Name)

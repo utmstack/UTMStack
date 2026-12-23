@@ -202,18 +202,14 @@ func (u *collectorUsecase) SetForwarderCertificates(ctx context.Context, collect
 	}, nil
 }
 
-// tlsStatusWire matches the snake_case JSON marshaled by the forwarder
-// (collectors/forwarder/utils/int_tls.go) while also accepting camelCase keys.
+// tlsStatusWire embeds dto.TLSStatusResponse (preserving camelCase and any
+// future DTO fields) while also accepting the snake_case keys marshaled by
+// collectors/forwarder/utils/int_tls.go.
 type tlsStatusWire struct {
-	Available       bool   `json:"available"`
-	CertExistsSnake bool   `json:"cert_exists"`
-	KeyExistsSnake  bool   `json:"key_exists"`
-	CAExistsSnake   bool   `json:"ca_exists"`
-	CertExistsCamel bool   `json:"certExists"`
-	KeyExistsCamel  bool   `json:"keyExists"`
-	CAExistsCamel   bool   `json:"caExists"`
-	Valid           bool   `json:"valid"`
-	Error           string `json:"error,omitempty"`
+	dto.TLSStatusResponse
+	CertExistsSnake bool `json:"cert_exists"`
+	KeyExistsSnake  bool `json:"key_exists"`
+	CAExistsSnake   bool `json:"ca_exists"`
 }
 
 func (u *collectorUsecase) GetTLSStatus(ctx context.Context, collectorID uint32) (*dto.TLSStatusResponse, error) {
@@ -233,12 +229,9 @@ func (u *collectorUsecase) GetTLSStatus(ctx context.Context, collectorID uint32)
 	if err := json.Unmarshal([]byte(resp.GetStatusPayload()), &wire); err != nil {
 		return nil, fmt.Errorf("failed to parse tls status payload: %w", err)
 	}
-	return &dto.TLSStatusResponse{
-		Available:  wire.Available,
-		CertExists: wire.CertExistsSnake || wire.CertExistsCamel,
-		KeyExists:  wire.KeyExistsSnake || wire.KeyExistsCamel,
-		CAExists:   wire.CAExistsSnake || wire.CAExistsCamel,
-		Valid:      wire.Valid,
-		Error:      wire.Error,
-	}, nil
+	out := wire.TLSStatusResponse
+	out.CertExists = out.CertExists || wire.CertExistsSnake
+	out.KeyExists = out.KeyExists || wire.KeyExistsSnake
+	out.CAExists = out.CAExists || wire.CAExistsSnake
+	return &out, nil
 }

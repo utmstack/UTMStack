@@ -236,3 +236,44 @@ func TestShouldEnableSecondaryOpenSearch(t *testing.T) {
 		}
 	})
 }
+
+func TestFindOpenSearchFromServicesIgnoresUnrelatedDashboardsAndScaledToZero(t *testing.T) {
+	orig := dockerRun
+	t.Cleanup(func() { dockerRun = orig })
+
+	dockerRun = func(arg ...string) ([]string, error) {
+		cmd := strings.Join(arg, " ")
+		switch {
+		case strings.HasPrefix(cmd, "ps "):
+			return nil, nil
+		case strings.HasPrefix(cmd, "service ls"):
+			return []string{
+				`{"ID":"svc1","Image":"opensearchproject/opensearch:2.19.0","Name":"otherstack_opensearch","Replicas":"1/1"}`,
+				`{"ID":"svc2","Image":"opensearchproject/opensearch-dashboards:2.19.0","Name":"utmstack_dashboards","Replicas":"1/1"}`,
+				`{"ID":"svc3","Image":"ghcr.io/utmstack/utmstack/opensearch:latest","Name":"utmstack_node1","Replicas":"0/0"}`,
+			}, nil
+		default:
+			t.Fatalf("unexpected docker command: %v", arg)
+			return nil, nil
+		}
+	}
+
+	found, info, err := findOpenSearch()
+	if err != nil {
+		t.Fatalf("findOpenSearch() error: %v", err)
+	}
+	if found || info != nil {
+		t.Fatalf("expected unrelated/dashboards/scaled-to-zero services to be ignored, got found=%v info=%+v", found, info)
+	}
+}
+
+func TestNormalizeOpenSearchServiceNameRejectsInvalidHostChars(t *testing.T) {
+	if got := normalizeOpenSearchServiceName("utmstack_node1.1.abc123"); got != "node1" {
+		t.Errorf("got %q, want node1", got)
+	}
+	for _, bad := range []string{"x@attacker.example", "node1/path", "node1:9200"} {
+		if got := normalizeOpenSearchServiceName(bad); got != "" {
+			t.Errorf("normalizeOpenSearchServiceName(%q) = %q, want empty", bad, got)
+		}
+	}
+}
