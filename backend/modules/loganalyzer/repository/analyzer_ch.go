@@ -265,82 +265,79 @@ func (r *chAnalyzerRepository) Search(ctx context.Context, req dto.SearchRequest
 	if docs == nil {
 		docs = []json.RawMessage{}
 	}
-	if req.Dataset == "alerts" {
-		if page == 0 {
-			docs, total, err = r.includeRootsWithRecentEchoes(ctx, scope, f, docs, total, size-len(docs), sortBy, order)
-			if err != nil {
-				return nil, err
-			}
+	if req.Dataset == "alerts" && page == 0 {
+		docs, total, err = r.includeParentAlertsFromEchoes(ctx, scope, f, docs, total, size-len(docs), sortBy, order)
+		if err != nil {
+			return nil, err
 		}
 		docs = r.enrichEchoCounts(ctx, scope, docs)
 	}
 	return &dto.SearchResponse{Data: docs, Total: total}, nil
 }
 
-// includeRootsWithRecentEchoes closes ALR-F18: the root alert's own
-// `@timestamp` is frozen at first occurrence, so a root that is still
-// actively firing — but is itself older than the requested window — never
-// passes the time filter above, and neither do its echoes (they only ever
-// surface through GET /{id}/echoes, keyed by the root's id). A root that has
-// a fresh echo inside [scope.From, scope.To] belongs in this result the same
-// as one whose own timestamp falls in range.
-//
-// Scope: only applied to page 0 (room is clamped to what's left of the page
-// size) — getting this fully correct across every page would mean sorting a
-// result assembled from two separate queries by an arbitrary caller-chosen
-// field, which the store's Filter model (AND-only, no OR/nesting, per
-// store.Filter's doc comment) can't express as one query. Page 0 is what an
-// analyst actually looks at after narrowing the time range, which is the
-// scenario the finding describes; deeper pages keep the old behavior.
-func (r *chAnalyzerRepository) includeRootsWithRecentEchoes(ctx context.Context, scope store.Scope, f []store.Filter, docs []json.RawMessage, total int64, room int, sortBy string, order store.SortOrder) ([]json.RawMessage, int64, error) {
+func (r *chAnalyzerRepository) includeParentAlertsFromEchoes(ctx context.Context, scope store.Scope, f []store.Filter, docs []json.RawMessage, total int64, room int, sortBy string, order store.SortOrder) ([]json.RawMessage, int64, error) {
 	if room <= 0 || (scope.From.IsZero() && scope.To.IsZero()) {
-		// No time window requested: every root's own timestamp already
-		// passes it, so a child-only match couldn't add anything.
 		return docs, total, nil
 	}
 
+	ids := make([]string, 0, len(docs))
 	present := make(map[string]bool, len(docs))
 	for _, raw := range docs {
 		var m struct {
 			ID string `json:"id"`
 		}
 		if json.Unmarshal(raw, &m) == nil && m.ID != "" {
-			present[m.ID] = true
+			if !present[m.ID] {
+				present[m.ID] = true
+				ids = append(ids, m.ID)
+			}
 		}
 	}
 
-	buckets, err := r.store.TopValues(ctx, scope, "parentId",
-		[]store.Filter{{Field: "parentId", Op: store.OpNotEq, Value: ""}}, maxActiveRootLookup)
+	echoFilters := []store.Filter{{Field: "parentId", Op: store.OpNotEq, Value: ""}}
+	if len(ids) > 0 {
+		echoFilters = append(echoFilters, store.Filter{Field: "parentId", Op: store.OpNotIn, Value: ids})
+	}
+
+	echoRows, _, err := r.store.FetchPage(ctx, scope, echoFilters, store.Page{
+		Limit: room,
+	})
 	if err != nil {
 		return nil, 0, err
 	}
 
-	missing := make([]string, 0, len(buckets))
-	for _, b := range buckets {
-		if b.Key != "" && b.Count > 0 && !present[b.Key] {
-			missing = append(missing, b.Key)
+	missing := make([]string, 0, len(echoRows))
+	seenMissing := make(map[string]bool, len(echoRows))
+	for _, raw := range echoRows {
+		var m struct {
+			ParentID string `json:"parentId"`
+		}
+		if json.Unmarshal(raw, &m) == nil && m.ParentID != "" && !present[m.ParentID] && !seenMissing[m.ParentID] {
+			seenMissing[m.ParentID] = true
+			missing = append(missing, m.ParentID)
+			if len(missing) >= room {
+				break
+			}
 		}
 	}
 	if len(missing) == 0 {
 		return docs, total, nil
 	}
-	if len(missing) > room {
-		missing = missing[:room]
-	}
 
 	unbounded := scope
 	unbounded.From, unbounded.To = time.Time{}, time.Time{}
 	rootFilters := append([]store.Filter{{Field: "id", Op: store.OpIn, Value: missing}}, f...)
-	extra, _, err := r.store.FetchPage(ctx, unbounded, rootFilters,
-		store.Page{Limit: len(missing), SortBy: sortBy, Order: order, SkipCount: true})
+	extra, _, err := r.store.FetchPage(ctx, unbounded, rootFilters, store.Page{
+		Limit:  len(missing),
+		SortBy: sortBy,
+		Order:  order,
+	})
 	if err != nil {
 		return nil, 0, err
 	}
 
 	return append(docs, extra...), total + int64(len(extra)), nil
 }
-
-const maxActiveRootLookup = 10000
 
 func (r *chAnalyzerRepository) enrichEchoCounts(ctx context.Context, scope store.Scope, docs []json.RawMessage) []json.RawMessage {
 	if len(docs) == 0 {
