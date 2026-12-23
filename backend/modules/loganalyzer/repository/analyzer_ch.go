@@ -265,10 +265,12 @@ func (r *chAnalyzerRepository) Search(ctx context.Context, req dto.SearchRequest
 	if docs == nil {
 		docs = []json.RawMessage{}
 	}
-	if req.Dataset == "alerts" && page == 0 {
-		docs, total, err = r.includeParentAlertsFromEchoes(ctx, scope, f, docs, total, size-len(docs), sortBy, order)
-		if err != nil {
-			return nil, err
+	if req.Dataset == "alerts" {
+		if page == 0 {
+			docs, total, err = r.includeParentAlertsFromEchoes(ctx, scope, f, docs, total, size-len(docs), sortBy, order)
+			if err != nil {
+				return nil, err
+			}
 		}
 		docs = r.enrichEchoCounts(ctx, scope, docs)
 	}
@@ -278,6 +280,11 @@ func (r *chAnalyzerRepository) Search(ctx context.Context, req dto.SearchRequest
 func (r *chAnalyzerRepository) includeParentAlertsFromEchoes(ctx context.Context, scope store.Scope, f []store.Filter, docs []json.RawMessage, total int64, room int, sortBy string, order store.SortOrder) ([]json.RawMessage, int64, error) {
 	if room <= 0 || (scope.From.IsZero() && scope.To.IsZero()) {
 		return docs, total, nil
+	}
+	for _, flt := range f {
+		if flt.Field == "status" {
+			return docs, total, nil
+		}
 	}
 
 	ids := make([]string, 0, len(docs))
