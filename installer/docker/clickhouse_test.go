@@ -12,9 +12,9 @@ func TestRenderClickHouseSettingsCapsAQueryAtAShareOfTheContainer(t *testing.T) 
 		t.Fatal("the placeholder was left in the settings")
 	}
 	for _, want := range []string{
-		"<max_memory_usage>419430400</max_memory_usage>",
-		"<max_bytes_before_external_group_by>209715200</max_bytes_before_external_group_by>",
-		"<max_bytes_before_external_sort>209715200</max_bytes_before_external_sort>",
+		"<max_memory_usage>262144000</max_memory_usage>",
+		"<max_bytes_before_external_group_by>131072000</max_bytes_before_external_group_by>",
+		"<max_bytes_before_external_sort>131072000</max_bytes_before_external_sort>",
 		"<final>1</final>",
 	} {
 		if !strings.Contains(out, want) {

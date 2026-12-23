@@ -31,8 +31,11 @@ var clickHouseSettings []byte
 var clickHouseServer []byte
 
 // renderClickHouseSettings fills in the per-query memory caps for a container with memoryMB.
+// Capping each query at 25% of container RAM (well below the 75% server ceiling)
+// ensures concurrent heavy queries fail individually before tripping the
+// server-wide memory limit that rejects unrelated reads and writes.
 func renderClickHouseSettings(memoryMB int) []byte {
-	perQuery := int64(memoryMB) * 1024 * 1024 * 40 / 100
+	perQuery := int64(memoryMB) * 1024 * 1024 * 25 / 100
 	limits := fmt.Sprintf(`<max_memory_usage>%d</max_memory_usage>
             <max_bytes_before_external_group_by>%d</max_bytes_before_external_group_by>
             <max_bytes_before_external_sort>%d</max_bytes_before_external_sort>`, perQuery, perQuery/2, perQuery/2)
