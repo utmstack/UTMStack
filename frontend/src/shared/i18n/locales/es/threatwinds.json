@@ -17,9 +17,9 @@
     "save": "Guardar",
     "saving": "Guardando…",
     "toast": {
-        "enabled": "Contribución activada",
-        "disabled": "Contribución desactivada",
-        "failed": "No se pudo actualizar la configuración de contribución",
+        "enabled": "Feeds de ThreatWinds habilitados",
+        "disabled": "Feeds de ThreatWinds deshabilitados",
+        "failed": "No se pudo actualizar la configuración de feeds de ThreatWinds",
         "allowlistSaved": "Lista de exclusiones guardada",
         "allowlistFailed": "No se pudo guardar la lista de exclusiones"
     }

@@ -17,9 +17,9 @@
     "save": "Save",
     "saving": "Saving…",
     "toast": {
-        "enabled": "Contribution enabled",
-        "disabled": "Contribution disabled",
-        "failed": "Could not update the contribution setting",
+        "enabled": "ThreatWinds feeds enabled",
+        "disabled": "ThreatWinds feeds disabled",
+        "failed": "Could not update ThreatWinds feeds setting",
         "allowlistSaved": "Allowlist saved",
         "allowlistFailed": "Could not save the allowlist"
     }

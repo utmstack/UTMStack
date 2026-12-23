@@ -26,17 +26,18 @@ func (s *FeedsService) Status() (dto.FeedsStatus, error) {
 	}
 	return dto.FeedsStatus{
 		FeedsEnabled:             cfg.FeedsEnabled.Enabled,
-		FeedsContributionEnabled: cfg.FeedsContributionEnabled.Enabled,
+		FeedsContributionEnabled: false,
 		Allowlist:                cfg.FeedsEnabled.Allowlist,
 	}, nil
 }
 
-// SetEnabled decides whether this instance's incidents leave it. Credentials
-// are kept either way, so turning it back on does not mean registering again.
+// SetEnabled updates whether this instance checks events against ThreatWinds feeds.
+// Automated contribution is kept off because contributions must be explicit
+// analyst-initiated actions.
 func (s *FeedsService) SetEnabled(feeds_status dto.FeedsToggleRequest) error {
 	return s.store.Update(func(c *repository.FeedsConfig) {
 		c.FeedsEnabled.Enabled = feeds_status.FeedsEnabled
-		c.FeedsContributionEnabled.Enabled = feeds_status.FeedsContributionEnabled
+		c.FeedsContributionEnabled.Enabled = false
 	})
 }
 

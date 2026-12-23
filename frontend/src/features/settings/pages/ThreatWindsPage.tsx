@@ -45,15 +45,19 @@ export function ThreatWindsPage() {
     void load()
   }, [load])
 
-  const setFlag = (key: keyof FeedsStatus, next: FeedsStatus) => {
+  const setFeedsEnabled = (enabled: boolean) => {
     if (!status || busy) return
     setBusy(true)
+    const next: FeedsStatus = {
+      feeds_enabled: enabled,
+      feeds_contribution_enabled: false,
+    }
     void threatIntelHttpService
       .setFeedsStatus(next)
       .then((res) => {
         setStatus(res)
         toast.success(
-          next[key] ? t('threatwinds.toast.enabled') : t('threatwinds.toast.disabled'),
+          enabled ? t('threatwinds.toast.enabled') : t('threatwinds.toast.disabled'),
         )
       })
       .catch(() => toast.error(t('threatwinds.toast.failed')))
@@ -93,7 +97,6 @@ export function ThreatWindsPage() {
         <RadioTower size={14} strokeWidth={1.75} />
         <span className="font-medium text-foreground">{t('threatwinds.title')}</span>
       </header>
-      <p className="mt-2 text-sm text-muted-foreground">{t('threatwinds.subtitle')}</p>
 
       <div className="mt-6 space-y-4">
         {loading ? (
@@ -120,25 +123,7 @@ export function ThreatWindsPage() {
               <Switch
                 checked={status?.feeds_enabled ?? false}
                 disabled={busy}
-                onToggle={(v) => setFlag('feeds_enabled', { ...status!, feeds_enabled: v })}
-              />
-            </div>
-            <div className="flex items-start justify-between gap-4 rounded-lg border border-border p-4">
-              <div className="min-w-0">
-                <div className="text-sm font-medium">{t('threatwinds.contribute')}</div>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {t('threatwinds.contributeHint')}
-                </p>
-              </div>
-              <Switch
-                checked={status?.feeds_contribution_enabled ?? false}
-                disabled={busy}
-                onToggle={(v) =>
-                  setFlag('feeds_contribution_enabled', {
-                    ...status!,
-                    feeds_contribution_enabled: v,
-                  })
-                }
+                onToggle={(v) => setFeedsEnabled(v)}
               />
             </div>
             <div className="rounded-lg border border-border p-4">

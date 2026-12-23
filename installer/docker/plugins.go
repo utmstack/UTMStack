@@ -63,7 +63,8 @@ type feedsFile struct {
 }
 
 type feedsCfg struct {
-	Enabled bool `yaml:"enabled"`
+	Enabled   bool     `yaml:"enabled"`
+	Allowlist []string `yaml:"allowlist,omitempty"`
 }
 
 func SetPluginsConfigs(conf *config.Config, stack *StackConfig) error {
@@ -219,8 +220,8 @@ func seedFeedsConfig(path string) error {
 		pf.Plugins["feeds"] = feedsCfg{Enabled: true}
 		changed = true
 	}
-	if _, ok := pf.Plugins["feeds_contribution"]; !ok {
-		pf.Plugins["feeds_contribution"] = feedsCfg{Enabled: true}
+	if cfg, ok := pf.Plugins["feeds_contribution"]; !ok || cfg.Enabled {
+		pf.Plugins["feeds_contribution"] = feedsCfg{Enabled: false}
 		changed = true
 	}
 
