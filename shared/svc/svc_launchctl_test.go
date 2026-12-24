@@ -1,6 +1,10 @@
 package svc
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 // plistRunningPID must recognize both launchctl `list` output shapes across
 // macOS versions: the table form (PID in the first column) and the dictionary
@@ -85,5 +89,70 @@ func TestValidLaunchdName(t *testing.T) {
 		if validLaunchdName(name) {
 			t.Fatalf("validLaunchdName(%q) = true, want false", name)
 		}
+	}
+}
+
+func TestDarwinPlistPaths(t *testing.T) {
+	// Rejects invalid / traversal service names.
+	if _, err := DarwinPlistPaths("../evil", "/Users/alice"); err == nil {
+		t.Fatal("expected error for traversal service name")
+	}
+
+	// Valid service + valid absolute home returns both daemon and user agent plists.
+	home := filepath.Join(t.TempDir(), "alice")
+	got, err := DarwinPlistPaths("UTMStackForwarder", home)
+	if err != nil {
+		t.Fatalf("DarwinPlistPaths: %v", err)
+	}
+	wantAgent := filepath.Join(home, "Library", "LaunchAgents", "UTMStackForwarder.plist")
+	if len(got) != 2 || got[0] != "/Library/LaunchDaemons/UTMStackForwarder.plist" || got[1] != wantAgent {
+		t.Fatalf("DarwinPlistPaths = %v, want [/Library/LaunchDaemons/UTMStackForwarder.plist %s]", got, wantAgent)
+	}
+
+	// Unsafe home paths (empty, relative, traversal, root) omit LaunchAgents path safely.
+	for _, badHome := range []string{"", "relative/home", "/Users/../etc", string(filepath.Separator)} {
+		got, err := DarwinPlistPaths("UTMStackForwarder", badHome)
+		if err != nil {
+			t.Fatalf("DarwinPlistPaths(%q) unexpected err: %v", badHome, err)
+		}
+		if len(got) != 1 || got[0] != "/Library/LaunchDaemons/UTMStackForwarder.plist" {
+			t.Fatalf("DarwinPlistPaths(%q) = %v, want only daemon plist", badHome, got)
+		}
+	}
+}
+
+func TestRemoveFilesIgnoreMissing(t *testing.T) {
+	dir := t.TempDir()
+	// Put a non-empty directory first so os.Remove fails on it, followed by a
+	// real file and a missing file: RemoveFilesIgnoreMissing must still remove
+	// the second file rather than aborting fail-fast.
+	nonEmptyDir := filepath.Join(dir, "blocked")
+	if err := os.MkdirAll(filepath.Join(nonEmptyDir, "child"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	second := filepath.Join(dir, "second.plist")
+	if err := os.WriteFile(second, []byte("plist"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	missing := filepath.Join(dir, "missing.plist")
+
+	err := RemoveFilesIgnoreMissing([]string{nonEmptyDir, second, missing})
+	if err == nil {
+		t.Fatal("expected error when removing non-empty dir")
+	}
+	if _, statErr := os.Stat(second); !os.IsNotExist(statErr) {
+		t.Fatalf("second plist should have been removed even after earlier error; stat err = %v", statErr)
+	}
+
+	// Removing only existing + missing files succeeds cleanly.
+	third := filepath.Join(dir, "third.plist")
+	if err := os.WriteFile(third, []byte("plist"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := RemoveFilesIgnoreMissing([]string{third, missing}); err != nil {
+		t.Fatalf("RemoveFilesIgnoreMissing(existing+missing): %v", err)
+	}
+	if _, statErr := os.Stat(third); !os.IsNotExist(statErr) {
+		t.Fatalf("third plist still exists: %v", statErr)
 	}
 }

@@ -1,10 +1,8 @@
 package utils
 
 import (
-	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 
@@ -107,17 +105,19 @@ func UninstallService(name string) error {
 			return fmt.Errorf("error uninstalling service: %v", err)
 		}
 	case "darwin":
-		daemonPlist := filepath.Join("/Library/LaunchDaemons", name+".plist")
+		daemonPlist, err := svc.DaemonPlistPath(name)
+		if err != nil {
+			return err
+		}
 		_ = exec.Run("launchctl", path, "bootout", "system", daemonPlist)
 		_ = exec.Run("launchctl", path, "remove", name)
-		plists := []string{daemonPlist}
-		if u := os.Getenv("USER"); u != "" {
-			plists = append(plists, filepath.Join("/Users", u, "Library", "LaunchAgents", name+".plist"))
+		userHome, _ := os.UserHomeDir()
+		plists, err := svc.DarwinPlistPaths(name, userHome)
+		if err != nil {
+			return err
 		}
-		for _, p := range plists {
-			if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
-				return fmt.Errorf("error removing %s: %w", p, err)
-			}
+		if err := svc.RemoveFilesIgnoreMissing(plists); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -132,7 +132,7 @@ func CheckIfServiceIsInstalled(serv string) (bool, error) {
 	case "linux":
 		err = exec.Run("systemctl", path, "status", serv)
 	case "darwin":
-		if fs.Exists(filepath.Join("/Library/LaunchDaemons", serv+".plist")) {
+		if daemonPlist, pErr := svc.DaemonPlistPath(serv); pErr == nil && fs.Exists(daemonPlist) {
 			return true, nil
 		}
 		err = exec.Run("launchctl", path, "list", serv)

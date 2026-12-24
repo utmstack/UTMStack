@@ -1,10 +1,8 @@
 package utils
 
 import (
-	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 
@@ -89,25 +87,6 @@ func StopService(name string) error {
 	return nil
 }
 
-func darwinPlistPaths(name, userHome string) []string {
-	paths := []string{
-		filepath.Join("/Library/LaunchDaemons", name+".plist"),
-	}
-	if userHome != "" {
-		paths = append(paths, filepath.Join(userHome, "Library", "LaunchAgents", name+".plist"))
-	}
-	return paths
-}
-
-func removeFilesIgnoreMissing(paths []string) error {
-	for _, p := range paths {
-		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return fmt.Errorf("error removing %s: %w", p, err)
-		}
-	}
-	return nil
-}
-
 func UninstallService(name string) error {
 	path := fs.GetExecutablePath()
 	switch runtime.GOOS {
@@ -126,14 +105,18 @@ func UninstallService(name string) error {
 			return fmt.Errorf("error uninstalling service: %v", err)
 		}
 	case "darwin":
-		daemonPlist := filepath.Join("/Library/LaunchDaemons", name+".plist")
+		daemonPlist, err := svc.DaemonPlistPath(name)
+		if err != nil {
+			return err
+		}
 		_ = exec.Run("launchctl", path, "bootout", "system", daemonPlist)
 		_ = exec.Run("launchctl", path, "remove", name)
-		userHome := ""
-		if u := os.Getenv("USER"); u != "" {
-			userHome = filepath.Join("/Users", u)
+		userHome, _ := os.UserHomeDir()
+		plists, err := svc.DarwinPlistPaths(name, userHome)
+		if err != nil {
+			return err
 		}
-		if err := removeFilesIgnoreMissing(darwinPlistPaths(name, userHome)); err != nil {
+		if err := svc.RemoveFilesIgnoreMissing(plists); err != nil {
 			return err
 		}
 	}
@@ -149,7 +132,7 @@ func CheckIfServiceIsInstalled(serv string) (bool, error) {
 	case "linux":
 		err = exec.Run("systemctl", path, "status", serv)
 	case "darwin":
-		if fs.Exists(filepath.Join("/Library/LaunchDaemons", serv+".plist")) {
+		if daemonPlist, pErr := svc.DaemonPlistPath(serv); pErr == nil && fs.Exists(daemonPlist) {
 			return true, nil
 		}
 		err = exec.Run("launchctl", path, "list", serv)
