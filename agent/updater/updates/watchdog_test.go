@@ -66,3 +66,22 @@ func TestEnsureAgentRunningNoopWhenActiveOrMissingOrError(t *testing.T) {
 		})
 	}
 }
+
+func TestLegacyServiceFileFor(t *testing.T) {
+	cases := []struct {
+		goos   string
+		goarch string
+		want   string
+	}{
+		{"linux", "amd64", "utmstack_agent_service"},
+		{"linux", "arm64", "utmstack_agent_service_arm64"},
+		{"windows", "amd64", "utmstack_agent_service.exe"},
+		{"windows", "arm64", "utmstack_agent_service_arm64.exe"},
+		{"darwin", "arm64", "utmstack_agent_service"},
+	}
+	for _, tc := range cases {
+		if got := legacyServiceFileFor(tc.goos, tc.goarch); got != tc.want {
+			t.Fatalf("legacyServiceFileFor(%q, %q) = %q, want %q", tc.goos, tc.goarch, got, tc.want)
+		}
+	}
+}

@@ -46,12 +46,27 @@ func updateHeld() bool {
 }
 
 // legacyServiceFile returns the old naming convention for the agent binary.
-// This is used for migration from old agents that don't have OS/arch suffix.
+// This is used for migration from old agents that don't have the full
+// <os>_<arch> suffix (including legacy arm64 installs that used _arm64).
 func legacyServiceFile() string {
-	if runtime.GOOS == "windows" {
+	return legacyServiceFileFor(runtime.GOOS, runtime.GOARCH)
+}
+
+func legacyServiceFileFor(goos, goarch string) string {
+	switch goos {
+	case "windows":
+		if goarch == "arm64" {
+			return "utmstack_agent_service_arm64.exe"
+		}
 		return "utmstack_agent_service.exe"
+	case "linux":
+		if goarch == "arm64" {
+			return "utmstack_agent_service_arm64"
+		}
+		return "utmstack_agent_service"
+	default:
+		return "utmstack_agent_service"
 	}
-	return "utmstack_agent_service"
 }
 
 var (

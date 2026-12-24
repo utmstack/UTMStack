@@ -1,13 +1,16 @@
 package utils
 
 import (
+	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 
 	"github.com/utmstack/UTMStack/shared/exec"
 	"github.com/utmstack/UTMStack/shared/fs"
+	"github.com/utmstack/UTMStack/shared/svc"
 )
 
 func CheckIfServiceIsActive(serv string) (bool, error) {
@@ -58,9 +61,7 @@ func StartService(name string) error {
 			return fmt.Errorf("error starting service: %v", err)
 		}
 	case "darwin":
-		plistPath := fmt.Sprintf("/Library/LaunchDaemons/%s.plist", name)
-		err := exec.Run("launchctl", path, "load", plistPath)
-		if err != nil {
+		if err := svc.Start(name); err != nil {
 			return fmt.Errorf("error starting macOS service: %v", err)
 		}
 	}
@@ -81,9 +82,27 @@ func StopService(name string) error {
 			return fmt.Errorf("error stoping service: %v", err)
 		}
 	case "darwin":
-		err := exec.Run("launchctl", path, "remove", name)
-		if err != nil {
+		if err := svc.Stop(name); err != nil {
 			return fmt.Errorf("error stopping macOS service: %v", err)
+		}
+	}
+	return nil
+}
+
+func darwinPlistPaths(name, userHome string) []string {
+	paths := []string{
+		filepath.Join("/Library/LaunchDaemons", name+".plist"),
+	}
+	if userHome != "" {
+		paths = append(paths, filepath.Join(userHome, "Library", "LaunchAgents", name+".plist"))
+	}
+	return paths
+}
+
+func removeFilesIgnoreMissing(paths []string) error {
+	for _, p := range paths {
+		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("error removing %s: %w", p, err)
 		}
 	}
 	return nil
@@ -107,10 +126,16 @@ func UninstallService(name string) error {
 			return fmt.Errorf("error uninstalling service: %v", err)
 		}
 	case "darwin":
-		exec.Run("launchctl", path, "remove", name)
-		exec.Run("rm", "/Library/LaunchDaemons/"+name+".plist")
-		exec.Run("rm", "/Users/"+os.Getenv("USER")+"/Library/LaunchAgents/"+name+".plist")
-
+		daemonPlist := filepath.Join("/Library/LaunchDaemons", name+".plist")
+		_ = exec.Run("launchctl", path, "bootout", "system", daemonPlist)
+		_ = exec.Run("launchctl", path, "remove", name)
+		userHome := ""
+		if u := os.Getenv("USER"); u != "" {
+			userHome = filepath.Join("/Users", u)
+		}
+		if err := removeFilesIgnoreMissing(darwinPlistPaths(name, userHome)); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -124,6 +149,9 @@ func CheckIfServiceIsInstalled(serv string) (bool, error) {
 	case "linux":
 		err = exec.Run("systemctl", path, "status", serv)
 	case "darwin":
+		if fs.Exists(filepath.Join("/Library/LaunchDaemons", serv+".plist")) {
+			return true, nil
+		}
 		err = exec.Run("launchctl", path, "list", serv)
 	default:
 		return false, fmt.Errorf("operative system unknown")

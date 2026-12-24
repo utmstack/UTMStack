@@ -1,13 +1,16 @@
 package utils
 
 import (
+	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 
 	"github.com/utmstack/UTMStack/shared/exec"
 	"github.com/utmstack/UTMStack/shared/fs"
+	"github.com/utmstack/UTMStack/shared/svc"
 )
 
 func CheckIfServiceIsActive(serv string) (bool, error) {
@@ -58,9 +61,7 @@ func StartService(name string) error {
 			return fmt.Errorf("error starting service: %v", err)
 		}
 	case "darwin":
-		plistPath := fmt.Sprintf("/Library/LaunchDaemons/%s.plist", name)
-		err := exec.Run("launchctl", path, "load", plistPath)
-		if err != nil {
+		if err := svc.Start(name); err != nil {
 			return fmt.Errorf("error starting macOS service: %v", err)
 		}
 	}
@@ -81,8 +82,7 @@ func StopService(name string) error {
 			return fmt.Errorf("error stoping service: %v", err)
 		}
 	case "darwin":
-		err := exec.Run("launchctl", path, "remove", name)
-		if err != nil {
+		if err := svc.Stop(name); err != nil {
 			return fmt.Errorf("error stopping macOS service: %v", err)
 		}
 	}
@@ -107,10 +107,18 @@ func UninstallService(name string) error {
 			return fmt.Errorf("error uninstalling service: %v", err)
 		}
 	case "darwin":
-		exec.Run("launchctl", path, "remove", name)
-		exec.Run("rm", "/Library/LaunchDaemons/"+name+".plist")
-		exec.Run("rm", "/Users/"+os.Getenv("USER")+"/Library/LaunchAgents/"+name+".plist")
-
+		daemonPlist := filepath.Join("/Library/LaunchDaemons", name+".plist")
+		_ = exec.Run("launchctl", path, "bootout", "system", daemonPlist)
+		_ = exec.Run("launchctl", path, "remove", name)
+		plists := []string{daemonPlist}
+		if u := os.Getenv("USER"); u != "" {
+			plists = append(plists, filepath.Join("/Users", u, "Library", "LaunchAgents", name+".plist"))
+		}
+		for _, p := range plists {
+			if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return fmt.Errorf("error removing %s: %w", p, err)
+			}
+		}
 	}
 	return nil
 }
@@ -124,6 +132,9 @@ func CheckIfServiceIsInstalled(serv string) (bool, error) {
 	case "linux":
 		err = exec.Run("systemctl", path, "status", serv)
 	case "darwin":
+		if fs.Exists(filepath.Join("/Library/LaunchDaemons", serv+".plist")) {
+			return true, nil
+		}
 		err = exec.Run("launchctl", path, "list", serv)
 	default:
 		return false, fmt.Errorf("operative system unknown")

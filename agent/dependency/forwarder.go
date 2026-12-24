@@ -85,10 +85,25 @@ func forwarderBinaryName() string {
 
 // forwarderRemoteName is how the server publishes the binary for this platform.
 func forwarderRemoteName() string {
-	if runtime.GOOS == "windows" {
-		return fmt.Sprintf("utmstack_forwarder_windows_%s.exe", runtime.GOARCH)
+	return forwarderRemoteNameFor(runtime.GOOS, runtime.GOARCH)
+}
+
+func forwarderRemoteNameFor(goos, goarch string) string {
+	switch goos {
+	case "windows":
+		return fmt.Sprintf("utmstack_forwarder_windows_%s.exe", goarch)
+	case "darwin":
+		return fmt.Sprintf("utmstack_forwarder_darwin_%s", goarch)
+	case "linux":
+		if goarch == "arm64" {
+			return "utmstack_forwarder_linux_arm64"
+		}
+		// Keep the legacy unsuffixed name on linux/amd64 so older servers that
+		// only publish utmstack_forwarder continue to serve amd64 agents.
+		return "utmstack_forwarder"
+	default:
+		return "utmstack_forwarder"
 	}
-	return "utmstack_forwarder"
 }
 
 // hasLegacyIntegrations reports whether an older agent had any syslog, netflow

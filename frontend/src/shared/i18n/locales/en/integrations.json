@@ -1009,9 +1009,10 @@
                 "noInstall": "Nothing is installed on {{source}} — you only redirect its logs to the Collector.",
                 "install": {
                     "title": "Install the UTMStack Collector",
-                    "body": "The Collector is a Linux or Windows service that receives logs from your devices and sends them to UTMStack. A single Collector handles multiple integrations at the same time.",
+                    "body": "The Collector is a Linux, Windows, or macOS service that receives logs from your devices and sends them to UTMStack. A single Collector handles multiple integrations at the same time.",
                     "reuse": "Already have a Collector running? Skip this step — point {{source}} at the existing one using the host and port shown below.",
-                    "windowsNote": "Run this in an elevated PowerShell (Run as administrator). The nginx and postgresql file integrations are only available on Linux."
+                    "windowsNote": "Run this in an elevated PowerShell (Run as administrator). The nginx and postgresql file integrations are only available on Linux.",
+                    "macosNote": "Supports both Apple Silicon (arm64) and Intel (amd64) Macs. The nginx and postgresql file integrations default to Linux log paths."
                 },
                 "tls": {
                     "title": "Optional — Enable TLS encryption",
@@ -1043,7 +1044,8 @@
                 "os": {
                     "label": "Operating system",
                     "linux": "Linux",
-                    "windows": "Windows"
+                    "windows": "Windows",
+                    "macos": "macOS"
                 }
             },
             "aix": {
