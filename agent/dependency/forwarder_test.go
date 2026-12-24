@@ -152,3 +152,23 @@ func TestForwarderBinaryName(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestForwarderRemoteNameFor(t *testing.T) {
+	cases := []struct {
+		goos   string
+		goarch string
+		want   string
+	}{
+		{"linux", "amd64", "utmstack_forwarder"},
+		{"linux", "arm64", "utmstack_forwarder_linux_arm64"},
+		{"windows", "amd64", "utmstack_forwarder_windows_amd64.exe"},
+		{"windows", "arm64", "utmstack_forwarder_windows_arm64.exe"},
+		{"darwin", "arm64", "utmstack_forwarder_darwin_arm64"},
+		{"darwin", "amd64", "utmstack_forwarder_darwin_amd64"},
+	}
+	for _, tc := range cases {
+		if got := forwarderRemoteNameFor(tc.goos, tc.goarch); got != tc.want {
+			t.Fatalf("forwarderRemoteNameFor(%q, %q) = %q, want %q", tc.goos, tc.goarch, got, tc.want)
+		}
+	}
+}

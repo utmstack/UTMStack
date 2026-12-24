@@ -66,3 +66,28 @@ func TestEnsureAgentRunningNoopWhenActiveOrMissingOrError(t *testing.T) {
 		})
 	}
 }
+
+func TestLegacyServiceFilesFor(t *testing.T) {
+	cases := []struct {
+		goos   string
+		goarch string
+		want   []string
+	}{
+		{"linux", "amd64", []string{"utmstack_agent_service"}},
+		{"linux", "arm64", []string{"utmstack_agent_service_arm64", "utmstack_agent_service"}},
+		{"windows", "amd64", []string{"utmstack_agent_service.exe"}},
+		{"windows", "arm64", []string{"utmstack_agent_service_arm64.exe", "utmstack_agent_service.exe"}},
+		{"darwin", "arm64", []string{"utmstack_agent_service"}},
+	}
+	for _, tc := range cases {
+		got := legacyServiceFilesFor(tc.goos, tc.goarch)
+		if len(got) != len(tc.want) {
+			t.Fatalf("legacyServiceFilesFor(%q, %q) = %v, want %v", tc.goos, tc.goarch, got, tc.want)
+		}
+		for i := range tc.want {
+			if got[i] != tc.want[i] {
+				t.Fatalf("legacyServiceFilesFor(%q, %q)[%d] = %q, want %q", tc.goos, tc.goarch, i, got[i], tc.want[i])
+			}
+		}
+	}
+}

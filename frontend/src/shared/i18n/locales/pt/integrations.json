@@ -145,7 +145,8 @@
                 "os": {
                     "label": "Sistema operacional",
                     "linux": "Linux",
-                    "windows": "Windows"
+                    "windows": "Windows",
+                    "macos": "macOS"
                 }
             },
             "cisco": {

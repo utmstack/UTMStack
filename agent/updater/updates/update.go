@@ -45,13 +45,29 @@ func updateHeld() bool {
 	return state.Hold
 }
 
-// legacyServiceFile returns the old naming convention for the agent binary.
-// This is used for migration from old agents that don't have OS/arch suffix.
-func legacyServiceFile() string {
-	if runtime.GOOS == "windows" {
-		return "utmstack_agent_service.exe"
+// legacyServiceFiles returns candidate old naming conventions for the agent
+// binary, ordered from most specific to generic, used when migrating agents
+// installed before the full <os>_<arch> naming scheme (including legacy arm64
+// installs that used either _arm64 or the unsuffixed name).
+func legacyServiceFiles() []string {
+	return legacyServiceFilesFor(runtime.GOOS, runtime.GOARCH)
+}
+
+func legacyServiceFilesFor(goos, goarch string) []string {
+	switch goos {
+	case "windows":
+		if goarch == "arm64" {
+			return []string{"utmstack_agent_service_arm64.exe", "utmstack_agent_service.exe"}
+		}
+		return []string{"utmstack_agent_service.exe"}
+	case "linux":
+		if goarch == "arm64" {
+			return []string{"utmstack_agent_service_arm64", "utmstack_agent_service"}
+		}
+		return []string{"utmstack_agent_service"}
+	default:
+		return []string{"utmstack_agent_service"}
 	}
-	return "utmstack_agent_service"
 }
 
 var (
@@ -192,15 +208,17 @@ func runUpdateProcess(basePath string) error {
 		return fmt.Errorf("error stopping agent: %v", err)
 	}
 
-	// Migration: check if old naming convention exists and migrate to new naming
+	// Migration: check if an old naming convention exists and migrate to new naming
 	oldBinPath := filepath.Join(basePath, oldBin)
 	if !fs.Exists(oldBinPath) {
-		legacyBin := legacyServiceFile()
-		legacyBinPath := filepath.Join(basePath, legacyBin)
-		if fs.Exists(legacyBinPath) {
-			logger.Info("Migrating legacy binary from %s to %s", legacyBin, oldBin)
-			if err := os.Rename(legacyBinPath, oldBinPath); err != nil {
-				return fmt.Errorf("error migrating legacy binary: %v", err)
+		for _, legacyBin := range legacyServiceFiles() {
+			legacyBinPath := filepath.Join(basePath, legacyBin)
+			if fs.Exists(legacyBinPath) {
+				logger.Info("Migrating legacy binary from %s to %s", legacyBin, oldBin)
+				if err := os.Rename(legacyBinPath, oldBinPath); err != nil {
+					return fmt.Errorf("error migrating legacy binary: %v", err)
+				}
+				break
 			}
 		}
 	}
