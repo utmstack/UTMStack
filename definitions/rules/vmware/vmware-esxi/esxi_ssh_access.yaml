@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - vmware-esxi
@@ -27,11 +27,11 @@ where: |
   exists("log.message") &&
   (
     (contains("log.message", "SSH") && contains("log.message", "login")) ||
-    (contains("log.message", "sshd") && contains("log.message", "Accepted")) ||
+    (equals("log.process", "sshd") && startsWith("log.message", "Accepted ")) ||
     (contains("log.message", "SSH session") && contains("log.message", "opened")) ||
     (contains("log.message", "SSH") && contains("log.message", "enabled")) ||
     (contains("log.message", "ssh") && contains("log.message", "connection from"))
   )
 groupBy:
-  - adversary.hostname
+  - dataSource
   - adversary.ip

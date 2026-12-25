@@ -1,4 +1,4 @@
-# Rule version v1.0.1
+# Rule version v1.1.0
 
 dataTypes:
   - linux
@@ -16,6 +16,8 @@ references:
   - "https://attack.mitre.org/tactics/TA0003/"
   - "https://attack.mitre.org/techniques/T1543/"
 where: |
-  contains("origin.command", "libkeyutils.so") || (regexMatch("origin.command", "(/usr/sbin/sshd|/usr/bin/ssh|/usr/bin/sftp|/usr/bin/scp)") && regexMatch("origin.command", "(cp |mv |install |tee |>>|dd )"))
+  regexMatch("origin.command", "^(\\S*/)?(cp|mv|install|ln|tee|dd)\\s.*(\\s|of=)(/usr)?(/sbin/sshd|/bin/(ssh|sftp|scp|ssh-agent|ssh-add))\\s*$") ||
+  regexMatch("origin.command", "^(\\S*/)?(cp|mv|install|ln)\\s.*libkeyutils\\.so")
 deduplicateBy:
   - dataSource
+  - lastEvent.origin.command

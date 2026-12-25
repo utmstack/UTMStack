@@ -1,4 +1,4 @@
-# Rule version v1.0.1
+# Rule version v1.1.0
 
 dataTypes:
   - "linux"
@@ -16,6 +16,6 @@ references:
   - "https://attack.mitre.org/tactics/TA0005/"
   - "https://attack.mitre.org/techniques/T1562/001/"
 where: equals("action", "execve") && regexMatch("origin.command", "((service|chkconfig) (syslog|rsyslog|syslog-ng) (stop|disable|off|kill))|((systemctl) (stop|disable|off|kill) (syslog|rsyslog|syslog-ng))")
-groupBy:
-  - adversary.ip
-  - adversary.user
+deduplicateBy:
+  - dataSource
+  - lastEvent.origin.command

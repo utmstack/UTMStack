@@ -1,4 +1,4 @@
-# Rule version v1.0.1
+# Rule version v1.1.0
 
 dataTypes:
   - wineventlog
@@ -50,6 +50,7 @@ where: |
     equals("log.eventCode", "4672") &&
     equals("log.channel", "Security") &&
     contains("log.eventDataPrivilegeList", "SeTcbPrivilege") &&
+    !oneOf("log.eventDataSubjectUserSid", ["S-1-5-18", "S-1-5-19", "S-1-5-20"]) &&
     !regexMatch("log.eventDataSubjectUserName", "(?i)^(SYSTEM|LOCAL SERVICE|NETWORK SERVICE)$") &&
     !regexMatch("log.eventDataSubjectUserName", "(?i)\\$$")
   )

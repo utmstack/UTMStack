@@ -1,4 +1,4 @@
-# Rule version v1.0.2
+# Rule version v1.1.0
 
 dataTypes:
   - "linux"
@@ -16,6 +16,8 @@ references:
   - "https://attack.mitre.org/tactics/TA0005/"
   - "https://attack.mitre.org/techniques/T1562/001/"
 where: |
-  regexMatch("origin.command", "modprobe .*(-r|--remove)")
+  equals("action", "execve") &&
+  regexMatch("origin.command", "(modprobe\\s+(-\\S+\\s+)*(-[a-zA-Z]*r[a-zA-Z]*|--remove)\\s|(^|[\\s/])rmmod\\s+[^-])")
 deduplicateBy:
   - dataSource
+  - lastEvent.origin.command

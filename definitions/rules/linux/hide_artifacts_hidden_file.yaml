@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - "linux"
@@ -10,14 +10,16 @@ impact:
 category: "Defense Evasion"
 technique: "T1564.001 - Hide Artifacts: Hidden Files and Directories"
 adversary: origin
-description: "Detects touch/mkdir/mv/cp creating a dot-prefixed (hidden) file or directory under a common staging path (/tmp, /dev/shm,
-              /var/tmp, a user's home directory), a simple but common way to keep a payload out of a casual `ls` listing."
+description: |
+  A hidden file or folder (its name starts with a dot) was created in a temporary folder that every account can write to: /tmp, /var/tmp or /dev/shm. Malware is often staged there.
+
+  Hidden files in home folders are normal and do not raise this alert. Moving a file out of a temporary folder and the usual system and Ansible folders are left out too.
 references:
   - "https://attack.mitre.org/techniques/T1564/001/"
 where: |
-  equals("action", "execve") &&
-  oneOf("origin.process", ["/usr/bin/touch", "/bin/touch", "/usr/bin/mkdir", "/bin/mkdir", "/usr/bin/mv", "/bin/mv", "/usr/bin/cp", "/bin/cp"]) &&
-  regexMatch("origin.command", "(?:/tmp/|/dev/shm/|/var/tmp/|/home/[^/]+/)\\.[A-Za-z0-9_.-]+")
+  equals("action", "execve") && regexMatch("origin.process", "/(touch|mkdir|mv|cp)$") &&
+  regexMatch("origin.command", "\\s(/tmp|/dev/shm|/var/tmp)/(\\S*/)?\\.[A-Za-z0-9_][^\\s/]*/?$") &&
+  !regexMatch("origin.command", "/\\.(ansible|X11-unix|ICE-unix|font-unix|XIM-unix|Test-unix)(/|$)")
 groupBy:
   - adversary.host
   - adversary.user

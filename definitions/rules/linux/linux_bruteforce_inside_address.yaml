@@ -1,0 +1,50 @@
+# Rule version v1.0.0
+
+dataTypes:
+  - linux
+name: "System Linux: Possible Brute Force Attack from an Inside Address"
+impact:
+  confidentiality: 3
+  integrity: 2
+  availability: 2
+category: Credential Access
+technique: "T1110 - Brute Force"
+adversary: origin
+references:
+  - https://attack.mitre.org/techniques/T1110/
+  - https://attack.mitre.org/techniques/T1021/004/
+description: |
+  An address inside the network failed to sign in to a Linux computer repeatedly: at least 20 failed sign-in records within 15 minutes. The SSH service and the audit system each write several records for one attempt, so this is about 5 attempts or more. Inside addresses rarely do this, so it can mean that an intruder is moving between computers, or that a script holds an old password.
+
+  One alert is raised per computer and address for seven days.
+
+  Next Steps:
+  1. Identify the inside computer and who was using it.
+  2. Check which accounts were tried and whether any sign-in worked.
+  3. If nobody recognises the activity, isolate the inside computer.
+where: |
+  equals("actionResult", "failed") && exists("origin.ip") &&
+  (
+    equals("action", "USER_LOGIN") ||
+    (oneOf("log.syslogIdentifier", ["sshd", "sshd-session"]) && startsWith("log.message", "Failed "))
+  ) &&
+  (
+    inCIDR("origin.ip", "10.0.0.0/8") || inCIDR("origin.ip", "172.16.0.0/12") || inCIDR("origin.ip", "192.168.0.0/16") ||
+    inCIDR("origin.ip", "127.0.0.0/8") || inCIDR("origin.ip", "fc00::/7") || inCIDR("origin.ip", "fe80::/10")
+  )
+afterEvents:
+  - with:
+      - field: dataSource
+        operator: filter_term
+        value: '{{.dataSource}}'
+      - field: origin.ip
+        operator: filter_term
+        value: '{{.origin.ip}}'
+      - field: actionResult
+        operator: filter_term
+        value: 'failed'
+    within: 15m
+    count: 20
+deduplicateBy:
+  - dataSource
+  - adversary.ip

@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - google
@@ -28,3 +28,6 @@ where: |
   equals("log.protoPayloadServiceName", "logging.googleapis.com") &&
   oneOf("log.protoPayloadMethodName", ["google.logging.v2.ConfigServiceV2.CreateSink", "google.logging.v2.ConfigServiceV2.DeleteSink", "google.logging.v2.ConfigServiceV2.UpdateSink"]) &&
   exists("origin.user")
+groupBy:
+  - adversary.user
+  - lastEvent.log.protoPayloadResourceName

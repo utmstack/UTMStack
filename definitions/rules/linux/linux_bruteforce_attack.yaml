@@ -1,4 +1,4 @@
-# Rule version v1.0.2
+# Rule version v1.1.0
 
 dataTypes:
   - "linux"
@@ -10,22 +10,36 @@ impact:
 category: "Credential Access"
 technique: "T1110 - Brute Force"
 adversary: origin
-description: "Identifies multiple SSH login failures followed by a successful one from the same source address. Adversaries can attempt
-              to login into multiple users with a common or known password to gain access to accounts."
+description: |
+  One address on the internet failed to sign in to a Linux computer many times: at least 100 failed sign-in records within 15 minutes. The SSH service and the audit system each write several records for one attempt, so this is about 25 attempts. Slower guessing against computers that are open to the internet is constant and does not raise this alert.
+
+  One alert is raised per computer and address for seven days. A successful sign-in after failures raises a separate alert, as does guessing from an inside address.
 references:
   - "https://attack.mitre.org/tactics/TA0006/"
   - "https://attack.mitre.org/techniques/T1110/"
 where: |
-  contains("log.message", "Failed password") || (equals("action", "USER_AUTH") && contains("log.userauth.result", "fail"))
+  equals("actionResult", "failed") && exists("origin.ip") &&
+  (
+    equals("action", "USER_LOGIN") ||
+    (oneOf("log.syslogIdentifier", ["sshd", "sshd-session"]) && startsWith("log.message", "Failed "))
+  ) &&
+  !(
+    inCIDR("origin.ip", "10.0.0.0/8") || inCIDR("origin.ip", "172.16.0.0/12") || inCIDR("origin.ip", "192.168.0.0/16") ||
+    inCIDR("origin.ip", "127.0.0.0/8") || inCIDR("origin.ip", "fc00::/7") || inCIDR("origin.ip", "fe80::/10")
+  )
 afterEvents:
   - with:
       - field: dataSource
         operator: filter_term
         value: '{{.dataSource}}'
-      - field: log.message
-        operator: filter_match
-        value: 'Failed password'
+      - field: origin.ip
+        operator: filter_term
+        value: '{{.origin.ip}}'
+      - field: actionResult
+        operator: filter_term
+        value: 'failed'
     within: 15m
-    count: 10
+    count: 100
 deduplicateBy:
   - dataSource
+  - adversary.ip

@@ -1,0 +1,33 @@
+# Rule version v1.0.0
+
+dataTypes:
+  - linux
+name: "System Linux: Discovery Command Run by the Web Server Account"
+impact:
+  confidentiality: 3
+  integrity: 2
+  availability: 1
+category: Persistence
+technique: "T1505.003 - Server Software Component: Web Shell"
+adversary: origin
+references:
+  - https://attack.mitre.org/techniques/T1505/003/
+description: |
+  The account that runs the web server (user id 33 on Debian and Ubuntu, 48 on Red Hat) started a command that lists users, accounts, network settings or connections. Web applications have little reason to do this; it is what an attacker runs first through a web shell or a command injection flaw.
+
+  One alert is raised per computer and command for seven days.
+
+  Next Steps:
+  1. Find the web request made at the same time in the web server access log.
+  2. Look for recently changed or unknown files in the web folders.
+  3. Review other commands started by the same account.
+where: |
+  equals("action", "execve") && oneOf("log.uid", ["33", "48"]) &&
+  (
+    regexMatch("origin.process", "/(whoami|id|who|w|last|netstat|ss|arp|ifconfig|ip)$") ||
+    regexMatch("origin.command", "(^|[\\s;|&])(whoami|ifconfig|netstat|uname\\s+-a|sudo\\s+-l)(\\s|;|$)") ||
+    regexMatch("origin.command", "cat\\s+/etc/(passwd|shadow|group|sudoers)")
+  )
+deduplicateBy:
+  - dataSource
+  - lastEvent.origin.command

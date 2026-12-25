@@ -1,4 +1,4 @@
-# Rule version v1.0.1
+# Rule version v1.1.0
 
 dataTypes:
   - linux
@@ -19,6 +19,8 @@ references:
   - "https://attack.mitre.org/tactics/TA0002/"
   - "https://attack.mitre.org/techniques/T1059/004/"
 where: |
-  regexMatch("origin.command", "(bash -i|sh -i|openssl.*-connect|mkfifo.*nc )")
+  regexMatch("origin.command", "mk(fifo|nod)\\s.*[\\s;|&/](nc|ncat|netcat|telnet|openssl\\s+s_client)\\s") ||
+  regexMatch("origin.command", "(^|[\\s;|&/])(ba|da|z|k)?sh\\s+-i\\b.*\\|\\s*(\\S*/)?(nc|ncat|netcat|telnet|openssl\\s+s_client)\\s")
 deduplicateBy:
   - dataSource
+  - lastEvent.origin.command

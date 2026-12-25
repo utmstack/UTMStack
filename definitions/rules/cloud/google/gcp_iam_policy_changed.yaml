@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - google
@@ -28,3 +28,6 @@ where: |
   oneOf("log.protoPayloadServiceName", ["cloudresourcemanager.googleapis.com", "pubsub.googleapis.com"]) &&
   oneOf("log.protoPayloadMethodName", ["SetIamPolicy", "google.iam.v1.IAMPolicy.SetIamPolicy"]) &&
   exists("log.protoPayload.request.policy.bindings") && contains("log.logName", "activity") && exists("origin.user")
+groupBy:
+  - adversary.user
+  - lastEvent.log.protoPayloadResourceName

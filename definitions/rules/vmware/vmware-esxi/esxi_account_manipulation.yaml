@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - vmware-esxi
@@ -40,4 +40,4 @@ where: |
     ))
   )
 groupBy:
-  - adversary.hostname
+  - adversary.host

@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - macos
@@ -35,5 +35,5 @@ where: |
    contains("log.message", "/System/Library/LaunchDaemons") ||
    contains("log.message", "~/Library/LaunchAgents"))
 groupBy:
-  - lastEvent.log.message
-  - adversary.host
+  - dataSource
+  - adversary.process

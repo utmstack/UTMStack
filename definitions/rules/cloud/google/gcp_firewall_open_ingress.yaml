@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - google
@@ -28,3 +28,6 @@ where: |
   equals("log.protoPayloadServiceName", "compute.googleapis.com") &&
   equals("log.protoPayloadMethodName", "v1.compute.firewalls.insert") &&
   exists("origin.user")
+groupBy:
+  - adversary.user
+  - lastEvent.log.protoPayloadResourceName

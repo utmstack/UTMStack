@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - wineventlog
@@ -31,9 +31,9 @@ where: |
   equals("log.eventCode", 4697) &&
   equals("log.channel", "Security") &&
   (
-    regexMatch("log.eventDataServiceFileName", "(?i)cmd\\.exe\\s*/c\\s*echo") ||
-    regexMatch("log.eventDataServiceFileName", "(?i)rundll32\\.exe.*,a\\s") ||
-    contains("log.eventDataServiceFileName", "\\\\127.0.0.1\\ADMIN$\\")
+    regexMatch("log.data.ServiceFileName", "(?i)cmd\\.exe\\s*/c\\s*echo") ||
+    regexMatch("log.data.ServiceFileName", "(?i)rundll32\\.exe.*,a\\s") ||
+    contains("log.data.ServiceFileName", "\\\\127.0.0.1\\ADMIN$\\")
   )
 groupBy:
   - target.host

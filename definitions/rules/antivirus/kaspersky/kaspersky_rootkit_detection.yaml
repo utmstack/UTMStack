@@ -1,4 +1,4 @@
-# Rule version v1.1.0
+# Rule version v1.2.0
 dataTypes:
 - antivirus-kaspersky
 name: Kaspersky Rootkit Detection
@@ -28,3 +28,7 @@ where: |
    contains("log.cs2", "Rootkit") || contains("log.cs4", "Rootkit") ||
    contains("log.cs2", "Bootkit") || contains("log.cs4", "Bootkit") ||
    (contains("log.msg", "System Analysis") && contains("log.msg", "hidden"))))
+groupBy:
+  - dataSource
+  - adversary.host
+  - target.host

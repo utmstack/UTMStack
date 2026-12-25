@@ -1,4 +1,4 @@
-# Rule version v1.0.1
+# Rule version v1.1.0
 
 dataTypes:
   - linux
@@ -25,6 +25,7 @@ description: |
   6. Remove unauthorized keys and rotate affected credentials
   7. Monitor for subsequent SSH connections from unknown sources
 where: |
-  contains("origin.command", "authorized_keys")
+  regexMatch("origin.command", "(>\\s*|\\btee\\s+(-a\\s+)?|(^|[\\s/;|&])(cp|mv|install|ln)\\s[^;|&]*\\s|\\bof=|\\bsed\\s+(-\\S+\\s+)*-i[^;|&]*\\s|(^|[\\s/;|&])(vi|vim|nano)\\s+)[\"']?\\S*authorized_keys2?([\\s\"';]|$)")
 deduplicateBy:
   - dataSource
+  - lastEvent.origin.command

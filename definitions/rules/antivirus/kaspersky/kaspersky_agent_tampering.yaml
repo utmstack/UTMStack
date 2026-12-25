@@ -1,4 +1,4 @@
-# Rule version v1.1.0
+# Rule version v1.2.0
 dataTypes:
 - antivirus-kaspersky
 name: Kaspersky Agent Disabled or Tampered
@@ -28,3 +28,7 @@ where: |
    regexMatch("log.msg", "(?i)(protection|self-defense).*(disabled|off|stopped)") ||
    (contains("log.cs1", "PROTECTION") && contains("log.msg", "disabled")) ||
    (contains("log.msg", "agent") && contains("log.msg", "not running"))))
+groupBy:
+  - dataSource
+  - adversary.host
+  - target.host

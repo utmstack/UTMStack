@@ -1,4 +1,4 @@
-# Rule version v1.0.1
+# Rule version v1.1.0
 
 dataTypes:
   - linux
@@ -23,6 +23,7 @@ description: |
   5. Review all shell RC files for the affected user and system-wide profiles
   6. Remove malicious entries and investigate the compromise vector
 where: |
-  regexMatch("origin.command", "(tee|>>|cp |sed |vi |vim |nano |echo).*(.bashrc|.bash_profile|.zshrc|.profile|/etc/profile)")
+  regexMatch("origin.command", "(>\\s*|\\btee\\s+(-a\\s+)?|(^|[\\s/;|&])(cp|mv|install|ln)\\s[^;|&]*\\s|\\bof=|\\bsed\\s+(-\\S+\\s+)*-i[^;|&]*\\s|(^|[\\s/;|&])(vi|vim|nano)\\s+)[\"']?\\S*(/|^|~/|\\s)(\\.bashrc|\\.bash_profile|\\.bash_login|\\.zshrc|\\.profile|etc/profile|etc/profile\\.d/\\S+|etc/bash\\.bashrc|etc/bashrc)([\\s\"';]|$)")
 deduplicateBy:
   - dataSource
+  - lastEvent.origin.command

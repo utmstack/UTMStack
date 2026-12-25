@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - macos
@@ -30,5 +30,5 @@ where: |
    (contains("log.message", "DYLD_INSERT_LIBRARIES") && contains("log.message", "set")) ||
    regexMatch("log.message", "(?i)dylib.*(/tmp/|/Users/.*/Downloads/|/var/tmp/)"))
 groupBy:
-  - lastEvent.log.message
-  - adversary.host
+  - dataSource
+  - adversary.process

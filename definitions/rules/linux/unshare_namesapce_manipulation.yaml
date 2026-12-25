@@ -1,4 +1,4 @@
-# Rule version v1.0.1
+# Rule version v1.1.0
 
 dataTypes:
   - linux
@@ -17,6 +17,8 @@ references:
   - "https://attack.mitre.org/tactics/TA0004/"
   - "https://attack.mitre.org/techniques/T1543/"
 where: |
-  contains("origin.command", "unshare") && !contains("origin.command", "/usr/bin/snap") && !regexMatch("origin.command", "(udevadm|systemd-udevd)")
+  regexMatch("origin.command", "(^|[\\s;|&/])unshare\\s") && !regexMatch("origin.command", "\\s(--help|--version|-h|-V)(\\s|$)") &&
+  !contains("origin.command", "/usr/bin/snap") && !regexMatch("origin.command", "(udevadm|systemd-udevd)")
 deduplicateBy:
   - dataSource
+  - lastEvent.origin.command
