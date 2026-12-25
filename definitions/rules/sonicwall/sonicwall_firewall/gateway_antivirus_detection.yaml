@@ -1,4 +1,4 @@
-# Rule version v2.1.0
+# Rule version v2.2.0
 
 dataTypes:
   - firewall-sonicwall
@@ -26,17 +26,10 @@ description: |
      campaign against the tenant.
 where: |
   (
-    oneOf("log.eventCode", ["79", "608", "609", "1122"]) ||
-    (equals("log.groupCategory", "Security Services") && contains("log.message", ["virus", "malware", "Anti-Virus"])) ||
+    equals("log.eventCode", "809") ||
+    (equals("log.groupCategory", "Security Services") && contains("log.message", ["virus", "Virus", "malware", "Malware"])) ||
     contains("log.contentCategory", "Anti-Virus")
   ) && equals("actionResult", "denied")
-afterEvents:
-  - with:
-      - field: origin.ip
-        operator: filter_term
-        value: '{{.origin.ip}}'
-    within: 1h
-    count: 3
 groupBy:
-  - adversary.host
-  - adversary.ip
+  - dataSource
+  - target.ip
