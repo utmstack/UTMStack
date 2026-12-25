@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - json-input
@@ -41,4 +41,4 @@ afterEvents:
     count: 3
 groupBy:
   - adversary.ip
-  - target.hostname
+  - dataSource

@@ -1,4 +1,4 @@
-# Rule version v1.0.1
+# Rule version v1.1.0
 
 dataTypes:
   - linux
@@ -24,6 +24,7 @@ description: |
   5. Compare against baseline of known legitimate timers
   6. If unauthorized, disable the timer and investigate
 where: |
-  contains("origin.command", "systemctl") && contains("origin.command", ".timer") && regexMatch("origin.command", "(enable|reenable|start|link)")
+  contains("origin.command", "systemctl") && regexMatch("origin.command", "\\s(enable|reenable|link)\\s(.*\\s)?\\S+\\.timer(\\s|$)")
 deduplicateBy:
   - dataSource
+  - lastEvent.origin.command

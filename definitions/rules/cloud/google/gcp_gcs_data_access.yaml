@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - google
@@ -28,3 +28,6 @@ where: |
   equals("log.protoPayloadServiceName", "storage.googleapis.com") &&
   oneOf("log.protoPayloadMethodName", ["storage.objects.list", "storage.buckets.getStorageLayout"]) &&
   contains("log.logName", "data_access") && exists("origin.user")
+deduplicateBy:
+  - adversary.user
+  - lastEvent.log.protoPayloadResourceName

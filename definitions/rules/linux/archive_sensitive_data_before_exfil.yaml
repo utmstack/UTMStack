@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - "linux"
@@ -10,14 +10,19 @@ impact:
 category: "Collection"
 technique: "T1560 - Archive Collected Data"
 adversary: origin
-description: "Detects tar/zip/gzip invocations whose command line references a credential- or config-relevant path (/etc/ssh,
-              /home, /root, /var/www). A common step immediately before exfiltrating data off the host."
+description: |
+  Someone at a terminal packed a sensitive folder (/etc/ssh, /home, /root or /var/www) into an archive with tar, zip, gzip or 7z. Intruders do this before copying data out.
+
+  Scheduled backups run without a terminal and do not raise this alert, and neither does listing, comparing or unpacking an archive.
 references:
   - "https://attack.mitre.org/techniques/T1560/"
 where: |
-  equals("action", "execve") &&
-  oneOf("origin.process", ["/usr/bin/tar", "/bin/tar", "/usr/bin/zip", "/usr/bin/gzip"]) &&
-  (contains("origin.command", "/etc/ssh") || contains("origin.command", "/home") || contains("origin.command", "/root") || contains("origin.command", "/var/www"))
+  equals("action", "execve") && regexMatch("log.tty", "^(pts|tty)") &&
+  (
+    (regexMatch("origin.process", "/tar$") && regexMatch("origin.command", "tar\\s+(.*\\s)?(-[a-zA-Z]*c|--create|[a-zA-Z]*c[a-zA-Z]*\\s)")) ||
+    regexMatch("origin.process", "/(zip|gzip|7z|7za)$")
+  ) &&
+  regexMatch("origin.command", "\\s/(etc/ssh|home|root|var/www)(/|\\s|$)")
 groupBy:
   - adversary.host
   - adversary.user

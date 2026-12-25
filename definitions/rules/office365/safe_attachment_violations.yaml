@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - o365
@@ -25,7 +25,7 @@ description: |
   6. Validate current Safe Attachment policy configurations are properly restrictive
   7. Consider implementing additional email security controls if gaps are identified
 where: |
-  oneOf("action", ["Set-SafeAttachmentPolicy", "Remove-SafeAttachmentPolicy", "Disable-SafeAttachmentRule"]) &&
+  oneOf("action", ["Set-SafeAttachmentPolicy", "Remove-SafeAttachmentPolicy"]) &&
   equals("actionResult", "success")
 groupBy:
   - lastEvent.action

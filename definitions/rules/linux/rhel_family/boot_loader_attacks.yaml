@@ -1,4 +1,4 @@
-# Rule version v1.0.1
+# Rule version v1.1.0
 
 dataTypes:
   - linux
@@ -25,6 +25,7 @@ description: |
   6. If unauthorized, isolate the system and perform forensic analysis
   7. Verify boot process integrity and consider restoring from known good backups
 where: |
-  regexMatch("origin.command", "(grub-mkconfig|grub2-mkconfig|update-grub|grub-install|grub2-install)")
+  regexMatch("log.tty", "^(pts|tty)") && regexMatch("origin.command", "(grub-mkconfig|grub2-mkconfig|update-grub|grub-install|grub2-install)")
 deduplicateBy:
   - dataSource
+  - lastEvent.origin.command

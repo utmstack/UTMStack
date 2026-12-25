@@ -1,4 +1,4 @@
-# Rule version v1.0.1
+# Rule version v1.1.0
 
 dataTypes:
   - linux
@@ -25,6 +25,8 @@ description: |
   6. Remove the malicious preload entry and the shared library
   7. Audit all running processes for injected libraries
 where: |
-  (contains("origin.command", "ld.so.preload") || contains("origin.command", "LD_PRELOAD") || contains("origin.command", "ld.so.conf")) && regexMatch("origin.command", "(>>|tee|echo|sed |cp |mv )")
+  regexMatch("origin.command", "(>\\s*|\\btee\\s+(-a\\s+)?|(^|[\\s/;|&])(cp|mv|install|ln)\\s[^;|&]*\\s|\\bof=|\\bsed\\s+(-\\S+\\s+)*-i[^;|&]*\\s|(^|[\\s/;|&])(vi|vim|nano)\\s+)[\"']?/etc/ld\\.so\\.(preload|conf)") ||
+  regexMatch("origin.command", "LD_PRELOAD=\\S*(/tmp/|/dev/shm/|/var/tmp/)")
 deduplicateBy:
   - dataSource
+  - lastEvent.origin.command

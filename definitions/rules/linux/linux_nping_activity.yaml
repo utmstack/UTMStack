@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - linux
@@ -22,6 +22,6 @@ references:
 # every groupBy rule in this set does. Switched to groupBy for consistency
 # and so repeat nping activity isn't invisibly swallowed.
 where: equals("action", "execve") && contains("origin.command", "nping")
-groupBy:
-  - adversary.ip
-  - adversary.user
+deduplicateBy:
+  - dataSource
+  - lastEvent.origin.command

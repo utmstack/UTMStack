@@ -1,4 +1,4 @@
-# Rule version v1.0.1
+# Rule version v1.1.0
 
 dataTypes:
   - "linux"
@@ -17,6 +17,6 @@ references:
   - "https://attack.mitre.org/tactics/TA0003/"
   - "https://attack.mitre.org/techniques/T1547/006/"
 where: equals("action", "execve") && regexMatch("origin.command", "(insmod (.+).ko)")
-groupBy:
-  - adversary.ip
-  - adversary.user
+deduplicateBy:
+  - dataSource
+  - lastEvent.origin.command

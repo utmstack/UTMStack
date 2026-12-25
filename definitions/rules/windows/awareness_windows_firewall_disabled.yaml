@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - wineventlog
@@ -16,7 +16,7 @@ references:
 description: |
   Windows Defender Firewall was switched off for one or more network profiles (event 2003, or event 2082 on newer Windows versions). Microsoft's firewall protocol specification defines setting type 1 as the firewall on/off switch, with value 0 meaning off; while it is off, the computer blocks no network traffic for that profile. The Profiles field names the profile: 1 domain, 2 private, 4 public.
 
-  The rule reads the numeric setting instead of the translated text, so it works in every Windows language. Changes by the same program and account on the same computer are grouped under one alert, so a management tool that switches the firewall repeatedly produces one alert per computer.
+  The rule reads the numeric setting instead of the translated text, so it works in every Windows language. One alert is raised per computer, program and account for seven days, because security products that manage the firewall repeat the change many times an hour.
 
   Requires collection of the "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall" channel.
 
@@ -29,7 +29,7 @@ where: |
   equals("log.providerName", "Microsoft-Windows-Windows Firewall With Advanced Security") &&
   equals("log.data.SettingType", 1) &&
   equals("log.data.SettingValue", "00000000")
-groupBy:
+deduplicateBy:
   - dataSource
   - lastEvent.log.data.ModifyingUser
   - lastEvent.log.data.ModifyingApplication

@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - o365
@@ -26,8 +26,10 @@ description: |
   7. Review the exported data for sensitive or regulated content
   8. Implement RBAC to restrict mailbox export permissions
 where: |
-  oneOf("action", ["New-MailboxExportRequest", "New-ComplianceSearchAction", "SearchExportDownloaded"]) &&
-  equals("actionResult", "success")
+  equals("actionResult", "success") &&
+  (
+    oneOf("action", ["New-MailboxExportRequest", "SearchExportDownloaded"]) ||
+    (equals("action", "New-ComplianceSearchAction") && contains("log.Parameters", "Export"))
+  )
 groupBy:
-  - lastEvent.action
   - adversary.user

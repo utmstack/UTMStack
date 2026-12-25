@@ -1,4 +1,4 @@
-# Rule version v1.0.1
+# Rule version v1.1.0
 
 dataTypes:
   - "linux"
@@ -18,7 +18,9 @@ description: "Detects a file being made immutable using the chattr binary.
 references:
   - "https://attack.mitre.org/tactics/TA0005/"
   - "https://attack.mitre.org/techniques/T1222/"
-where: equals("action", "execve") && regexMatch("origin.command", "(chattr (\\+|-)i )")
-groupBy:
-  - adversary.ip
-  - adversary.user
+where: |
+  equals("action", "execve") && regexMatch("origin.process", "/chattr$") &&
+  regexMatch("origin.command", "\\s\\+[a-zA-Z]*i[a-zA-Z]*(\\s|$)")
+deduplicateBy:
+  - dataSource
+  - lastEvent.origin.command

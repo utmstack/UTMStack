@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - wineventlog
@@ -30,9 +30,11 @@ where: |
   equals("log.eventCode", 4698) &&
   equals("log.channel", "Security") &&
   (
-    regexMatch("log.eventDataTaskContent", "(?i)(powershell(\\.exe)?\\s|cmd(\\.exe)?\\s+/c|mshta\\.exe|certutil\\.exe\\s+-decode|regsvr32\\.exe\\s+/i:|rundll32\\.exe.*,|bitsadmin\\s+/transfer|wscript\\.exe|cscript\\.exe)") ||
-    regexMatch("log.eventDataTaskContent", "(?i)(\\\\Temp\\\\|\\\\AppData\\\\)")
+    regexMatch("log.data.TaskContent", "(?i)<Command>[^<]*\\b(powershell|pwsh|mshta|certutil|regsvr32|bitsadmin|wscript|cscript)(\\.exe)?\"?\\s*</Command>") ||
+    regexMatch("log.data.TaskContent", "(?i)<Command>[^<]*\\bcmd(\\.exe)?\"?\\s*</Command>\\s*<Arguments>[^<]*/c") ||
+    regexMatch("log.data.TaskContent", "(?i)<Command>[^<]*\\brundll32(\\.exe)?\"?\\s*</Command>\\s*<Arguments>[^<]*(\\\\Users\\\\|\\\\Temp\\\\|\\\\ProgramData\\\\|javascript:)") ||
+    regexMatch("log.data.TaskContent", "(?i)<(Command|Arguments)>[^<]*(\\\\Temp\\\\|\\\\AppData\\\\|\\\\Users\\\\Public\\\\)")
   )
 groupBy:
-  - target.host
-  - adversary.user
+  - dataSource
+  - lastEvent.log.data.TaskName

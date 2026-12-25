@@ -1,4 +1,4 @@
-# Rule version v2.0.0
+# Rule version v2.1.0
 
 dataTypes:
   - linux
@@ -15,6 +15,8 @@ references:
   - https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/managing_software_with_the_dnf_tool/index
 description: |
   Detects potential attacks on YUM/DNF repositories including unauthorized repository additions, GPG key modifications, or suspicious package installations that could indicate supply chain compromise. This rule identifies attempts to manipulate package management systems to install malicious software or bypass security controls.
+
+  Commands that only query or verify installed packages (rpm -q, rpm -V) change nothing and do not raise this alert.
 
   The rule reads signature failures and successful key imports that dnf, yum or PackageKit write to the journal, and package-manager commands, from the audit collector or from sudo, that disable signature checks, add a repository or import a signing key.
 
@@ -43,6 +45,7 @@ where: |
   ) ||
   (
     oneOf("log.comm", ["dnf", "dnf-3", "dnf5", "yum", "microdnf", "rpm", "rpmkeys", "yum-config-mana"]) &&
+    !regexMatch("origin.command", "rpm\\s+(.*\\s)?(-[a-zA-Z]*[qV][a-zA-Z]*|--query|--querytags|--verify|--checksig|-K)(\\s|$)") &&
     (
       contains("origin.command", "--nogpgcheck") ||
       contains("origin.command", "--nosignature") ||

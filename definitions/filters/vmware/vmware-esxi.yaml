@@ -1,4 +1,4 @@
-# VMWare-ESXi, version 3.2.0
+# VMWare-ESXi, version 3.3.0
 # 
 # Based on docs and real logs provided
 # Support VMWare-ESXi log
@@ -19,7 +19,7 @@ pipeline:
               pattern: '\<{{.data}}\>'
             - fieldName: log.deviceTime
               pattern: '{{.year}}(-){{.monthNumber}}(-){{.monthDay}}(T){{.time}}(Z)'
-            - fieldName: origin.hostname
+            - fieldName: log.hostname
               pattern: '{{.hostname}}'
             - fieldName: log.process
               pattern: '{{.hostname}}(\:)'
@@ -40,7 +40,7 @@ pipeline:
               pattern: '\<{{.data}}\>'
             - fieldName: log.deviceTime
               pattern: '{{.year}}(-){{.monthNumber}}(-){{.monthDay}}(T){{.time}}(Z)'
-            - fieldName: origin.hostname
+            - fieldName: log.hostname
               pattern: '{{.hostname}}'
             - fieldName: log.process
               pattern: '{{.hostname}}'
@@ -55,7 +55,7 @@ pipeline:
               pattern: '\<{{.data}}\>'
             - fieldName: log.deviceTime
               pattern: '{{.year}}-{{.monthNumber}}-{{.monthDay}}T{{.time}}Z'
-            - fieldName: origin.hostname
+            - fieldName: log.hostname
               pattern: '{{.hostname}}'
             - fieldName: log.process
               pattern: '{{.hostname}}'
@@ -65,6 +65,14 @@ pipeline:
               pattern: '\[{{.data}}\]'
             - fieldName: log.message
               pattern: '{{.greedy}}'
+
+      # The syslog host is the ESXi host that wrote the record. origin.hostname is not a
+      # schema field, so the name goes to origin.host (never an address).
+      - rename:
+          from:
+            - log.hostname
+          to: origin.host
+          where: 'exists("log.hostname") && !inCIDR("log.hostname", "0.0.0.0/0") && !inCIDR("log.hostname", "::/0")'
 
       - grok:
           patterns:
@@ -214,8 +222,10 @@ pipeline:
               pattern: '[0-9A-Fa-f:.]*[0-9A-Fa-f]'
             - fieldName: log.irrelevant
               pattern: 'port'
+            - fieldName: log.sshPort
+              pattern: '[0-9]{1,5}'
           source: log.message
-          where: 'equals("log.process", "sshd") && regexMatch("log.message", "^Accepted \\S+ for \\S+ from \\S+ port [0-9]+")'
+          where: 'equals("log.process", "sshd") && regexMatch("log.message", "^Accepted \\S+ for \\S+ from \\S+ port [0-9]{1,5}(?: |$)")'
       - grok:
           patterns:
             - fieldName: log.irrelevant
@@ -237,6 +247,42 @@ pipeline:
             - log.sshAddress
           to: origin.ip
           where: '(inCIDR("log.sshAddress", "0.0.0.0/0") || inCIDR("log.sshAddress", "::/0")) && !inCIDR("log.sshAddress", "0.0.0.0/32") && !inCIDR("log.sshAddress", "::/128")'
+      - rename:
+          from:
+            - log.sshPort
+          to: origin.port
+          where: 'exists("log.sshPort") && exists("origin.ip") && !exists("log.sshAddress")'
+      - cast:
+          fields: [origin.port]
+          to: int
+          where: 'exists("origin.port")'
+
+      # hostd "Accepted|Rejected password for user <user> from <address>" is the password
+      # check of a vSphere sign-in. The account is kept; the address is not promoted, so
+      # each attempt is counted once (see the Event lines above).
+      - grok:
+          patterns:
+            - fieldName: log.irrelevant
+              pattern: '(?:Accepted|Rejected) password for user'
+            - fieldName: log.passwordUser
+              pattern: '\S+'
+            - fieldName: log.irrelevant
+              pattern: 'from'
+          source: log.message
+          where: 'equals("log.process", "Hostd") && regexMatch("log.message", "^(?:Accepted|Rejected) password for user \\S+ from ")'
+      - rename:
+          from:
+            - log.passwordUser
+          to: origin.user
+          where: 'exists("log.passwordUser") && !exists("origin.user")'
+
+      # On a sign-in record the client address is origin.ip, so the ESXi host is the system
+      # signed into and belongs to the target side.
+      - rename:
+          from:
+            - origin.host
+          to: target.host
+          where: 'exists("origin.host") && exists("origin.ip")'
 
       # Adding action result: only success, failed or denied, or nothing when the record
       # states no final outcome. The first value wins (each later step checks
@@ -308,3 +354,13 @@ pipeline:
             - log.failAddress
             - log.sshUser
             - log.sshAddress
+            - log.sshPort
+            - log.passwordUser
+
+      # Geolocation of the client address, after every step that writes it.
+      - dynamic:
+          plugin: com.utmstack.geolocation
+          params:
+            source: origin.ip
+            destination: origin.geolocation
+          where: exists("origin.ip")

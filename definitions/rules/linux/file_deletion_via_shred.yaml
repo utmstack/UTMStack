@@ -1,4 +1,4 @@
-# Rule version v1.0.1
+# Rule version v1.1.0
 
 dataTypes:
   - "linux"
@@ -17,6 +17,6 @@ references:
   - "https://attack.mitre.org/tactics/TA0005/"
   - "https://attack.mitre.org/techniques/T1070/004/"
 where: equals("action", "execve") && regexMatch("origin.command", "(shred (-u|--remove|-z|--zero))")
-groupBy:
-  - adversary.ip
-  - adversary.user
+deduplicateBy:
+  - dataSource
+  - lastEvent.origin.command

@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - vmware-esxi
@@ -33,4 +33,4 @@ where: |
     (contains("log.message", "esxcli software acceptance") && contains("log.message", "set"))
   )
 groupBy:
-  - adversary.hostname
+  - adversary.host

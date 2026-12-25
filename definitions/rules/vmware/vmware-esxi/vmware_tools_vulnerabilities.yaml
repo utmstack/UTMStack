@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - vmware-esxi
@@ -34,10 +34,41 @@ where: |
   (regexMatch("log.message", "(?i)vmtoolsd") && regexMatch("log.message", "(?i)exploit"))
 afterEvents:
   - with:
-      - field: origin.hostname
+      - field: dataSource
         operator: filter_term
-        value: '{{.origin.hostname}}'
+        value: '{{.dataSource}}'
+      - field: log.message
+        operator: filter_match
+        value: 'password for user'
     within: 15m
     count: 5
-groupBy:
-  - adversary.hostname
+    or:
+      - with:
+          - field: dataSource
+            operator: filter_term
+            value: '{{.dataSource}}'
+          - field: log.message
+            operator: filter_match
+            value: 'authentication of user'
+        within: 15m
+        count: 5
+      - with:
+          - field: dataSource
+            operator: filter_term
+            value: '{{.dataSource}}'
+          - field: log.message
+            operator: filter_match
+            value: 'PASSWORD_MISMATCH'
+        within: 15m
+        count: 5
+      - with:
+          - field: dataSource
+            operator: filter_term
+            value: '{{.dataSource}}'
+          - field: log.message
+            operator: filter_match
+            value: 'tools'
+        within: 15m
+        count: 5
+deduplicateBy:
+  - dataSource

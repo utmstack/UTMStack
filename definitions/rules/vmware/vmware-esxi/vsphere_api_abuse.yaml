@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - vmware-esxi
@@ -33,20 +33,12 @@ where: |
    (contains("log.message", "shell") ||
     contains("log.message", "command"))) ||
   (equals("log.process", "vpxd") &&
-   (equals("severity", "error") ||
-    contains("log.message", "unauthorized") ||
+   (contains("log.message", "unauthorized") ||
     contains("log.message", "permission denied"))) ||
   (contains("log.message", "API") &&
    (contains("log.message", "abuse") ||
     contains("log.message", "flood") ||
     contains("log.message", "excessive")))
-afterEvents:
-  - with:
-      - field: origin.hostname
-        operator: filter_term
-        value: '{{.origin.hostname}}'
-    within: 5m
-    count: 10
-groupBy:
-  - lastEvent.log.eventInfo
-  - adversary.hostname
+deduplicateBy:
+  - dataSource
+  - lastEvent.log.process

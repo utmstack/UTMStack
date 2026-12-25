@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - vmware-esxi
@@ -15,7 +15,7 @@ references:
   - https://cloud.google.com/blog/topics/threat-intelligence/vmware-esxi-zero-day-bypass
   - https://attack.mitre.org/techniques/T1059/
 description: |
-  Detects indicators of ESXi host compromise including ransomware preparation activities, suspicious file operations on virtual machines, logging tampering, and abnormal system changes. Monitors for encryption tools, VM power operations, and file system modifications.
+  Detects signs that an ESXi host is being prepared for an attack: listing the running virtual machines from the command line, and logging being switched off or emptied. Stopping machines and encrypting their disks is covered by the ransomware rule. Plain disk hardware errors are not reported here.
 
   Next Steps:
   1. Immediately isolate the affected ESXi host from the network to prevent lateral movement
@@ -29,19 +29,10 @@ description: |
   9. Assess the impact on running VMs and determine if immediate shutdown is necessary
   10. Contact incident response team and consider engaging VMware support for forensic analysis
 where: |
-  (contains("log.message", "encrypt.sh") ||
-   (contains("log.message", "encrypt") && !contains("log.message", "TLS") && !contains("log.message", "SSL")) ||
-   contains("log.message", "esxcli vm process list") ||
-   contains("log.message", "esxcli vm process kill") ||
-   contains("log.message", "Device I/O error") ||
-   contains("log.message", "Medium Error Detected") ||
-   contains("log.message", "Uncorrectable error in data") ||
-   contains("log.message", "Disk error detected") ||
-   contains("log.message", "Unable to read partition table") ||
+  ((contains("log.message", "esxcli vm process list") && !contains("log.message", "kill")) ||
    contains("log.message", "logging service disabled") ||
    contains("log.message", "log events removed") ||
-   (equals("log.process", "vmkernel") && contains("log.message", "SCSI sense")) ||
-   (contains("log.eventInfo", "ransom") || contains("log.eventInfo", "encrypt"))) &&
-  exists("origin.hostname")
-groupBy:
-  - adversary.hostname
+   contains("log.eventInfo", "ransom") || contains("log.eventInfo", "encrypt")) &&
+  (exists("origin.host") || exists("target.host"))
+deduplicateBy:
+  - dataSource

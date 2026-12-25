@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - "linux"
@@ -27,12 +27,11 @@ references:
 # "/usr/bin/systemctl" -- added a command-text fallback and a direct
 # `systemctl reboot|poweroff|halt` verb check to cover both invocation styles.
 where: |
-  equals("action", "execve") &&
+  equals("action", "execve") && !regexMatch("origin.command", "\\s(-c|--help|--show|--version)(\\s|$)") &&
   (
-    oneOf("origin.process", ["/usr/sbin/shutdown", "/sbin/shutdown", "/usr/sbin/reboot", "/sbin/reboot", "/usr/sbin/halt", "/sbin/halt", "/usr/sbin/poweroff", "/sbin/poweroff"]) ||
-    regexMatch("origin.command", "(?:^|\\s)init\\s+[06](?:\\s|$)") ||
-    regexMatch("origin.command", "(?:^|/)(shutdown|reboot|halt|poweroff)\\b") ||
-    (oneOf("origin.process", ["/usr/bin/systemctl", "/bin/systemctl"]) && regexMatch("origin.command", "\\b(reboot|poweroff|halt)\\b"))
+    regexMatch("origin.command", "^(\\S*/)?(shutdown|reboot|halt|poweroff)(\\s|$)") ||
+    regexMatch("origin.command", "^(\\S*/)?(init|telinit)\\s+[06](\\s|$)") ||
+    regexMatch("origin.command", "^(\\S*/)?systemctl\\s+(-\\S+\\s+)*(reboot|poweroff|halt|kexec)(\\s|$)")
   )
 groupBy:
   - adversary.host

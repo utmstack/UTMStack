@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - vmware-esxi
@@ -15,7 +15,7 @@ references:
   - https://blogs.vmware.com/security/2022/09/esxi-targeting-ransomware-the-threats-that-are-after-your-virtual-machines-part-1.html
   - https://attack.mitre.org/techniques/T1190/
 description: |
-  Detects potential attacks targeting vCenter Server including authentication anomalies, privilege escalation attempts, and suspicious command execution. Monitors for indicators of compromise such as unusual SSH enablement, service modifications, and administrative group changes.
+  Detects changes to the groups and passwords that control vCenter Server and its ESXi hosts, such as the "ESX Admins" group that ESXi trusts with full rights on a joined domain. Commands typed on a host, package installs and SSH access have their own rules, so one action raises one alert.
 
   Next Steps:
   1. Immediately isolate the affected vCenter Server from the network
@@ -27,24 +27,12 @@ description: |
   7. Implement emergency access controls and change administrative passwords
   8. Contact VMware security team if vulnerability exploitation is suspected
 where: |
-  (contains("log.message", "SSH enabled") ||
-   contains("log.message", "esxcli") ||
-   contains("log.message", "openssl enc") ||
-   contains("log.message", "VMware admins") ||
+  (contains("log.message", "VMware admins") ||
    contains("log.message", "ESX admins") ||
+   contains("log.message", "ESX Admins") ||
    contains("log.message", "virtualization admins") ||
    contains("log.message", "storage admins") ||
-   contains("log.message", "password reset") ||
-   contains("log.message", "VIB install") ||
-   contains("log.message", "authentication failed") ||
-   (equals("log.process", "vpxd") && equals("severity", "error"))) &&
-  exists("origin.hostname")
-afterEvents:
-  - with:
-      - field: origin.hostname
-        operator: filter_term
-        value: '{{.origin.hostname}}'
-    within: 30m
-    count: 5
-groupBy:
-  - adversary.host
+   contains("log.message", "password reset")) &&
+  (exists("origin.host") || exists("target.host"))
+deduplicateBy:
+  - dataSource

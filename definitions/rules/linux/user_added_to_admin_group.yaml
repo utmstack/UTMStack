@@ -1,4 +1,4 @@
-# Rule version v1.0.1
+# Rule version v1.1.0
 
 dataTypes:
   - linux
@@ -15,6 +15,9 @@ references:
   - "https://attack.mitre.org/tactics/TA0004"
   - "https://attack.mitre.org/techniques/T1484/"
 where: |
-  regexMatch("origin.command", "(usermod.*-aG.*sudo|usermod.*-aG.*admin|gpasswd -a .* sudo|adduser .* sudo)")
+  regexMatch("origin.command", "usermod\\s.*(-[a-zA-Z]*G|--groups)[\\s=]+\\S*\\b(sudo|admin|wheel|root)\\b") ||
+  regexMatch("origin.command", "gpasswd\\s+(-a|--add)\\s+\\S+\\s+(sudo|admin|wheel|root)\\b") ||
+  regexMatch("origin.command", "adduser\\s+\\S+\\s+(sudo|admin|wheel|root)\\b")
 deduplicateBy:
   - dataSource
+  - lastEvent.origin.command

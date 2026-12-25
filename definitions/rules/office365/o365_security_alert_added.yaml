@@ -1,4 +1,4 @@
-# Rule version v1.0.0 (gap-fill set, 2026-09-25)
+# Rule version v1.1.0
 
 dataTypes:
   - o365
@@ -13,15 +13,17 @@ adversary: origin
 references:
   - https://learn.microsoft.com/en-us/defender-for-identity/identity-threat-protection-alert-types
 description: |
-  Detects AlertAdded events surfacing a new Defender security alert for the tenant, providing a direct triage signal for identity and email threats.
+  Microsoft 365 raised a security alert of its own with medium or high severity, for example about suspicious mail forwarding, malware or an unusual amount of deleted files. Low severity and informational alerts, such as a user reporting that a message is not junk, do not raise this alert.
+
+  Repeats of the same Microsoft alert are kept under one alert.
 
   Next Steps:
-  1. Review the alert type and affected target
-  2. Assess the severity and recommended action
-  3. Triage and remediate per the alert guidance
-  4. Document the incident and containment
+  1. Open the alert in the Microsoft Defender portal and read what it is about
+  2. Check the affected account or mailbox
+  3. Follow the steps that Microsoft recommends for that alert
 where: |
-  equals("action", "AlertAdded")
+  equals("action", "AlertAdded") ||
+  (equals("action", "AlertTriggered") && oneOf("log.Severity", ["Medium", "High"]))
 groupBy:
-  - lastEvent.log.Parameters
-  - adversary.user
+  - dataSource
+  - lastEvent.log.Name

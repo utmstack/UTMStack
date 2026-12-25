@@ -1,4 +1,4 @@
-# Rule version v2.1.0
+# Rule version v2.2.0
 
 dataTypes:
   - firewall-sonicwall
@@ -17,7 +17,7 @@ description: |
   Detects when SonicWall Intrusion Prevention System (IPS) blocks an attack
   matching a known signature — buffer overflow attempts, SQL injection,
   cross-site scripting, exploit kits, etc. Reflects the IPS Prevention Alert
-  message family (event codes 88 / 89 / 100 / 785) as well as the descriptive
+  message family (event codes 608 / 609 / 100 / 785) as well as the descriptive
   `log.message`, `log.contentCategory` and `log.ipsCategory` fields.
 
   Next Steps:
@@ -30,18 +30,24 @@ description: |
      surface.
 where: |
   (
-    oneOf("log.eventCode", ["88", "89", "100", "785"]) ||
+    oneOf("log.eventCode", ["608", "609", "100", "785"]) ||
     exists("log.ipsCategory") ||
     contains("log.message", ["IPS Detection Alert", "IPS Prevention Alert", "Intrusion"]) ||
     contains("log.contentCategory", "Intrusion Prevention")
-  ) && equals("actionResult", "denied")
+  ) && equals("actionResult", "denied") && exists("origin.ip")
 afterEvents:
   - with:
       - field: origin.ip
         operator: filter_term
         value: '{{.origin.ip}}'
+      - field: actionResult
+        operator: filter_term
+        value: 'denied'
+      - field: log.message
+        operator: filter_match
+        value: 'IPS'
     within: 15m
     count: 3
 groupBy:
+  - dataSource
   - adversary.ip
-  - target.ip

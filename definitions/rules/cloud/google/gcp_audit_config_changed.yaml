@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - google
@@ -27,4 +27,8 @@ description: |
 where: |
   equals("log.protoPayloadServiceName", "cloudresourcemanager.googleapis.com") &&
   equals("log.protoPayloadMethodName", "SetIamPolicy") &&
+  exists("log.protoPayload.serviceData.policyDelta.auditConfigDeltas") &&
   exists("origin.user")
+groupBy:
+  - adversary.user
+  - lastEvent.log.protoPayloadResourceName

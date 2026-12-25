@@ -1,4 +1,4 @@
-# Rule version v1.0.1
+# Rule version v1.1.0
 
 dataTypes:
   - "linux"
@@ -19,6 +19,6 @@ references:
 # was switched to groupBy (confirmed on real data: deduplicateBy silently
 # dropped repeat matches instead of accumulating them).
 where: equals("action", "execve") && contains("origin.command", "hping")
-groupBy:
-  - adversary.ip
-  - adversary.user
+deduplicateBy:
+  - dataSource
+  - lastEvent.origin.command

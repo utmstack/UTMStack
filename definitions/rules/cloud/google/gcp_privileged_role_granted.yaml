@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - google
@@ -29,3 +29,6 @@ where: |
   equals("log.protoPayloadMethodName", "SetIamPolicy") &&
   (contains("log.protoPayload.response.bindings", "roles/owner") ||
   contains("log.protoPayload.response.bindings", "roles/editor")) && exists("origin.user")
+groupBy:
+  - adversary.user
+  - lastEvent.log.protoPayloadResourceName

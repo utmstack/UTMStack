@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - o365
@@ -25,15 +25,18 @@ description: |
   6. Confirm the source IP and location of the administrative session
   7. If unauthorized, immediately review affected configurations and revert if necessary
 where: |
-  oneOf("action", ["Set-AdminAuditLogConfig", "Set-TransportRule", "Set-MalwareFilterPolicy", "Set-HostedContentFilterPolicy", "Set-DkimSigningConfig", "Set-OrganizationConfig", "Set-RoleGroup", "Add-RoleGroupMember", "Remove-RoleGroupMember", "New-ManagementRoleAssignment", "Remove-ManagementRoleAssignment"]) && 
-  equals("actionResult", "success")
+  oneOf("action", ["Set-AdminAuditLogConfig", "Set-MalwareFilterPolicy", "Set-HostedContentFilterPolicy", "Set-DkimSigningConfig", "Set-OrganizationConfig", "Set-RoleGroup", "Add-RoleGroupMember", "Remove-RoleGroupMember", "New-ManagementRoleAssignment", "Remove-ManagementRoleAssignment"]) && 
+  equals("actionResult", "success") && exists("origin.user")
 afterEvents:
   - with:
       - field: origin.user
         operator: filter_term
         value: '{{.origin.user}}'
+      - field: action
+        operator: filter_term
+        value: '{{.action}}'
     within: 1h
-    count: 10
+    count: 5
 groupBy:
   - lastEvent.action
   - adversary.user

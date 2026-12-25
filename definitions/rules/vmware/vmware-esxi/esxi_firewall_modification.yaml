@@ -1,4 +1,4 @@
-# Rule version v1.1.0
+# Rule version v1.2.0
 
 dataTypes:
   - vmware-esxi
@@ -34,7 +34,7 @@ where: |
       contains("log.message", "set --allowed-all true") ||
       contains("log.message", "set --enabled")
     )) ||
-    (contains("log.message", "iptables") && exists("origin.hostname"))
+    (contains("log.message", "iptables"))
   )
 deduplicateBy:
   - dataSource

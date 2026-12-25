@@ -1,4 +1,4 @@
-# Rule version v2.1.0
+# Rule version v2.2.0
 
 dataTypes:
   - firewall-sonicwall
@@ -37,13 +37,6 @@ where: |
     contains("log.note", ["malicious", "threat"]) ||
     equals("actionResult", "denied")
   )
-afterEvents:
-  - with:
-      - field: origin.ip
-        operator: filter_term
-        value: '{{.origin.ip}}'
-    within: 1h
-    count: 1
 groupBy:
-  - adversary.host
-  - adversary.ip
+  - dataSource
+  - target.ip

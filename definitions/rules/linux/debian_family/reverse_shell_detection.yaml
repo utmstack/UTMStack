@@ -1,4 +1,4 @@
-# Rule version v1.0.1
+# Rule version v1.1.0
 
 dataTypes:
   - linux
@@ -25,6 +25,15 @@ description: |
   6. Perform full incident response on the compromised host
   7. Block the C2 IP address at the network perimeter
 where: |
-  regexMatch("origin.command", "(bash -i.*/dev/tcp|python.* -c .*socket.*connect|nc .*-e|ncat .*-e|socat.*exec.*tcp|perl.*-e.*socket|php.*-r.*fsockopen|ruby.*-rsocket)")
+  regexMatch("origin.command", "(^|[\\s/;|&\"'(])(ba|da|z|k)?sh\\s+-i\\b.*/dev/(tcp|udp)/") ||
+  regexMatch("origin.command", "/dev/(tcp|udp)/\\S+/[0-9]+.*(0>&1|0<&|<&[0-9]|exec\\s)") ||
+  regexMatch("origin.command", "exec\\s+[0-9]+<>\\s*/dev/(tcp|udp)/") ||
+  regexMatch("origin.command", "(^|[\\s/;|&\"'(])(nc|ncat|netcat|nc\\.traditional|nc\\.openbsd)\\s+([^;|&]*\\s)?(-[a-zA-Z]*[ec]|--exec|--sh-exec)\\s*\\S*(sh|cmd|powershell)\\b") ||
+  regexMatch("origin.command", "socat\\s.*(?i:(exec|system)):.*(?i:(tcp|udp|openssl))|socat\\s.*(?i:(tcp|udp|openssl)).*(?i:(exec|system)):") ||
+  regexMatch("origin.command", "python[0-9.]*\\s+-c\\s.*socket.*connect.*(subprocess|dup2|pty|/bin/)") ||
+  regexMatch("origin.command", "perl\\s.*-e.*[Ss]ocket.*(exec|/bin/)") ||
+  regexMatch("origin.command", "php[0-9.]*\\s+-r.*fsockopen.*(exec|passthru|proc_open|system|/bin/)") ||
+  regexMatch("origin.command", "ruby\\s+-rsocket")
 deduplicateBy:
   - dataSource
+  - lastEvent.origin.command

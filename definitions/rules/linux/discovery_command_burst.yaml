@@ -1,0 +1,49 @@
+# Rule version v1.0.0
+
+dataTypes:
+  - linux
+name: "System Linux: Several Discovery Commands Typed in One Login Session"
+impact:
+  confidentiality: 1
+  integrity: 0
+  availability: 0
+category: Discovery
+technique: "T1082 - System Information Discovery"
+adversary: origin
+references:
+  - https://attack.mitre.org/techniques/T1082/
+  - https://attack.mitre.org/techniques/T1033/
+  - https://attack.mitre.org/techniques/T1057/
+  - https://attack.mitre.org/techniques/T1016/
+  - https://attack.mitre.org/techniques/T1087/
+description: |
+  Someone at a terminal ran three or more discovery commands of at least two different kinds within ten minutes: who am I, which accounts exist, which processes, services or packages are present, how the network is set up, or what sudo allows. An intruder who has just reached a computer usually starts this way.
+
+  A single command of this kind is normal administration and monitoring tools run them all day, so one command, or commands from scheduled jobs and services without a terminal, do not raise an alert. The Linux filter names the kind of each command in log.discoveryKind. One alert is raised per computer and login account for seven days.
+
+  Next Steps:
+  1. Check who owns the login account (log.auid) and where the session (log.ses) signed in from.
+  2. Read the other commands of the same session.
+  3. If the owner does not recognise the session, close it, change the credentials and look for new accounts, keys and scheduled jobs.
+where: |
+  exists("log.discoveryKind") && exists("log.ses") && exists("log.auid") &&
+  !oneOf("dataSource", ["", "unknown"])
+afterEvents:
+  - with:
+      - field: dataSource
+        operator: filter_term
+        value: '{{.dataSource}}'
+      - field: log.ses
+        operator: filter_term
+        value: '{{.log.ses}}'
+      - field: log.discoveryKind
+        operator: filter_match
+        value: 'discovery-'
+      - field: log.discoveryKind
+        operator: must_not_term
+        value: '{{.log.discoveryKind}}'
+    within: 10m
+    count: 2
+deduplicateBy:
+  - dataSource
+  - lastEvent.log.auid

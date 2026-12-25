@@ -1,4 +1,4 @@
-# Rule version v1.0.2
+# Rule version v1.1.0
 
 dataTypes:
   - "linux"
@@ -17,6 +17,7 @@ references:
   - "https://attack.mitre.org/tactics/TA0002/"
   - "https://attack.mitre.org/techniques/T1059/004/"
 where: |
-  regexMatch("origin.command", "(nc|ncat|netcat|netcat.openbsd|netcat.traditional) (-l|-lp|-p|-e)")
+  regexMatch("origin.command", "(^|[\\s/;|&])(nc|ncat|netcat|netcat\\.openbsd|netcat\\.traditional|nc\\.openbsd|nc\\.traditional)\\s+(-\\S+\\s+)*(-[a-zA-Z]*l[a-zA-Z]*|--listen)(\\s|$)")
 deduplicateBy:
   - dataSource
+  - lastEvent.origin.command

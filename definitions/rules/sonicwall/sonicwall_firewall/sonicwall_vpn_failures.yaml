@@ -1,4 +1,4 @@
-# Rule version v2.1.0
+# Rule version v2.2.0
 
 dataTypes:
   - firewall-sonicwall
@@ -32,12 +32,15 @@ where: |
       contains("log.message", ["failed", "fail", "denied", "invalid", "rejected"])
     ) ||
     (equals("log.groupCategory", "SSL VPN") && contains("log.message", ["failed", "denied", "rejected"]))
-  ) && exists("origin.ip")
+  ) && exists("origin.ip") && exists("log.eventCode")
 afterEvents:
   - with:
       - field: origin.ip
         operator: filter_term
         value: '{{.origin.ip}}'
+      - field: log.eventCode
+        operator: filter_term
+        value: '{{.log.eventCode}}'
     within: 15m
     count: 5
 groupBy:

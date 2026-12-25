@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - "linux"
@@ -10,20 +10,16 @@ impact:
 category: "Defense Evasion"
 technique: "T1140 - Deobfuscate/Decode Files or Information"
 adversary: origin
-description: "Detects a standalone base64 -d/--decode or openssl enc -d invocation. Low-confidence alone (routinely used by
-              legitimate scripts, cert handling, CI/CD), but a useful triage building block. Exists as a separate, lower-severity
-              rule from 'Base64 or OpenSSL Decode Piped to a Shell' because the native auditd collector emits one execve event per
-              process in a pipeline -- 'X | base64 -d | bash' never puts 'bash' inside base64's own origin.command; only a
-              single-process 'sh -c \"...|bash\"' compound invocation does. Modeled on SigmaHQ's
-              proc_creation_lnx_base64_decode.yml (level: low)."
+description: |
+  Someone at a terminal decoded data with base64 or openssl. This is common in scripts, so commands without a terminal do not raise this alert. Decoding that feeds a shell raises a separate alert with a higher severity, with or without a terminal.
 references:
   - "https://attack.mitre.org/techniques/T1140/"
   - "https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_base64_decode.yml"
 where: |
-  equals("action", "execve") &&
+  equals("action", "execve") && regexMatch("log.tty", "^(pts|tty)") &&
   (
-    (oneOf("origin.process", ["/usr/bin/base64", "/bin/base64"]) && contains("origin.command", "-d")) ||
-    (oneOf("origin.process", ["/usr/bin/openssl", "/bin/openssl"]) && contains("origin.command", "enc") && regexMatch("origin.command", "-d\\b"))
+    (regexMatch("origin.process", "/base64$") && regexMatch("origin.command", "\\s(-d|-D|--decode)(\\s|$)")) ||
+    (regexMatch("origin.process", "/openssl$") && regexMatch("origin.command", "\\senc\\s(.*\\s)?-d(\\s|$)"))
   )
 groupBy:
   - adversary.host
