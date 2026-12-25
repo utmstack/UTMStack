@@ -1,4 +1,4 @@
-# Windows_Agent filter, version 3.2.2
+# Windows_Agent filter, version 3.2.3
 # Based on winlogbeat fields, reference [8.15]
 # See https://www.elastic.co/guide/en/beats/winlogbeat/current/exported-fields-winlog.html
 
@@ -3405,6 +3405,7 @@ pipeline:
               equals("log.eventCode", "4672") &&
               equals("log.channel", "Security") &&
               contains("log.eventDataPrivilegeList", "SeTcbPrivilege") &&
+              !oneOf("log.eventDataSubjectUserSid", ["S-1-5-18", "S-1-5-19", "S-1-5-20"]) &&
               !regexMatch("log.eventDataSubjectUserName", "(?i)^(SYSTEM|LOCAL SERVICE|NETWORK SERVICE)$") &&
               !regexMatch("log.eventDataSubjectUserName", "(?i)\\$$")
             )
