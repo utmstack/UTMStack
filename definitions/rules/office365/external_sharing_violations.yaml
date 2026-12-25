@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - o365
@@ -14,39 +14,35 @@ references:
   - https://learn.microsoft.com/en-us/purview/audit-log-activities
   - https://attack.mitre.org/techniques/T1567/
 description: |
-  Detects unauthorized or suspicious external sharing activities in SharePoint and OneDrive that could indicate data exfiltration attempts or policy violations when sharing sensitive content with external parties.
-  
+  One account shared SharePoint or OneDrive files with guests outside the organization, or created links that anyone can open, at least 10 times within one hour. Sharing a few files with a customer or partner is normal work and does not raise this alert.
+
+  Repeats for the same account are kept under one alert.
+
   Next Steps:
-  1. Review the shared content and assess its sensitivity level
-  2. Verify if the external sharing was authorized by data owners
-  3. Check if the recipient has legitimate business need for access
-  4. Validate against organizational data sharing policies
-  5. Examine user's recent activity for other suspicious sharing patterns
-  6. Consider revoking access if sharing was unauthorized
-  7. Update DLP policies if needed to prevent future violations
-  8. Document findings and coordinate with data protection team
+  1. Ask the account owner whether the sharing was planned
+  2. Review which files were shared, how sensitive they are, and with whom
+  3. If it was not planned, remove the shares, sign the account out everywhere and change its password
+  4. Check the sign-ins of the account before the sharing started
 where: |
-  (equals("log.Workload", "SharePoint") || equals("log.Workload", "OneDrive")) &&
+  oneOf("log.Workload", ["SharePoint", "OneDrive"]) && equals("actionResult", "success") &&
+  exists("origin.user") &&
   (
-    equals("action", "SharingInvitationCreated") ||
-    equals("action", "AnonymousLinkCreated") ||
-    equals("action", "AnonymousLinkUsed") ||
-    equals("action", "SecureLinkCreated") ||
-    equals("action", "SharingSet") ||
-    equals("action", "CompanyLinkCreated") ||
-    equals("action", "AddedToSecureLink")
-  ) &&
-  equals("actionResult", "success") &&
-  (
-    equals("log.TargetUserOrGroupType", "Guest")  
+    (oneOf("action", ["SharingInvitationCreated", "SharingSet", "AddedToSecureLink"]) && equals("log.TargetUserOrGroupType", "Guest")) ||
+    equals("action", "AnonymousLinkCreated")
   )
 afterEvents:
   - with:
       - field: origin.user
         operator: filter_term
         value: '{{.origin.user}}'
+      - field: action
+        operator: filter_term
+        value: '{{.action}}'
+      - field: actionResult
+        operator: filter_term
+        value: 'success'
     within: 1h
-    count: 5
+    count: 10
 groupBy:
-  - lastEvent.log.ObjectId
+  - dataSource
   - adversary.user

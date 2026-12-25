@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - o365
@@ -14,7 +14,7 @@ references:
   - https://learn.microsoft.com/en-us/azure/active-directory/authentication/concept-mfa-howitworks
   - https://attack.mitre.org/techniques/T1621/
 description: |
-  Detects MFA fatigue attacks where an attacker repeatedly triggers MFA push notifications to overwhelm a user into accepting. Multiple failed MFA challenges followed by a successful authentication strongly indicates an MFA fatigue attack.
+  At least five sign-in confirmations (MFA) for one account were refused or left unanswered within 15 minutes. The password was already correct, so someone else may know it and be sending requests until the user accepts one. Microsoft records a refused or unanswered request as AuthenticationFailedSasError (error 500121). In these records the user name is often "Not Available", so the rule follows the account by its key (log.UserKey), which is the object identifier shown in Entra.
 
   Next Steps:
   1. Contact the user immediately to verify if they intentionally approved the MFA request
@@ -26,21 +26,18 @@ description: |
   7. Enable number matching for push notifications
   8. Implement risk-based Conditional Access policies
 where: |
-  (equals("action", "UserLoginFailed") || equals("action", "UserLoggedIn")) &&
-  (contains("log.Parameters", "MFA") ||
-   contains("log.LogonError", "MfaDenied") ||
-   contains("log.LogonError", "MfaIncomplete") ||
-   equals("log.LogonError", "InvalidStrongAuthenticationMethod"))
+  equals("action", "UserLoginFailed") && exists("log.UserKey") && exists("log.LogonError") &&
+  (oneOf("log.LogonError", ["AuthenticationFailedSasError", "InvalidStrongAuthenticationMethod"]) ||
+   contains("log.LogonError", "MfaDenied") || contains("log.LogonError", "MfaIncomplete"))
 afterEvents:
   - with:
-      - field: origin.user
+      - field: log.UserKey
         operator: filter_term
-        value: '{{.origin.user}}'
+        value: '{{.log.UserKey}}'
       - field: log.LogonError
-        operator: filter_match
-        value: 'Mfa'
+        operator: filter_term
+        value: '{{.log.LogonError}}'
     within: 15m
     count: 5
 groupBy:
-  - adversary.ip
-  - adversary.user
+  - lastEvent.log.UserKey

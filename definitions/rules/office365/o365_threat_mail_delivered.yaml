@@ -1,0 +1,31 @@
+# Rule version v1.0.0
+
+dataTypes:
+  - o365
+name: "Office 365 Phishing or Malware Mail Delivered to a Mailbox"
+impact:
+  confidentiality: 3
+  integrity: 2
+  availability: 1
+category: Initial Access
+technique: "T1566 - Phishing"
+adversary: origin
+references:
+  - https://attack.mitre.org/techniques/T1566/
+  - https://learn.microsoft.com/en-us/office/office-365-management-api/office-365-management-activity-api-schema
+description: |
+  Microsoft 365 recognised a message as phishing or malware, but the message was delivered to the mailbox. Messages that were blocked, quarantined or placed in the junk folder do not raise this alert.
+
+  Messages from the same sender are kept under one alert.
+
+  Next Steps:
+  1. Remove the message from every mailbox that received it
+  2. Ask the recipients whether they opened a link or an attachment or entered a password
+  3. If they did, change the password, sign the account out everywhere and check the computer
+  4. Block the sender
+where: |
+  equals("action", "TIMailData") && equals("log.DeliveryAction", "Delivered") &&
+  oneOf("log.Verdict", ["Phish", "Malware"]) && !equals("log.Directionality", "Outbound")
+groupBy:
+  - dataSource
+  - lastEvent.log.P2Sender

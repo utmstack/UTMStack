@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - o365
@@ -34,6 +34,9 @@ afterEvents:
       - field: origin.user
         operator: filter_term
         value: '{{.origin.user}}'
+      - field: action
+        operator: filter_match
+        value: 'Search'
     within: 1h
     count: 5
 groupBy:

@@ -1,4 +1,4 @@
-# Rule version v1.0.0
+# Rule version v1.1.0
 
 dataTypes:
   - o365
@@ -25,18 +25,8 @@ description: |
   6. Check for other administrative changes made by the same user around the same time
   7. If unauthorized, disable the malicious rule immediately and investigate the compromised account
 where: |
-  oneOf("action", ["New-TransportRule", "Set-TransportRule", "Remove-TransportRule", "Enable-TransportRule", "Disable-TransportRule"]) &&
+  oneOf("action", ["Set-TransportRule", "Enable-TransportRule"]) &&
   equals("actionResult", "success")
-afterEvents:
-  - with:
-      - field: origin.user
-        operator: filter_term
-        value: '{{.origin.user}}'
-      - field: action
-        operator: filter_match
-        value: 'TransportRule'
-    within: 1h
-    count: 3
 groupBy:
-  - lastEvent.action
+  - dataSource
   - adversary.user
