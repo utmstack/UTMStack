@@ -237,13 +237,6 @@ func (r *chAlertRepo) rewrite(ctx context.Context, scope store.Scope, ids []stri
 	return found, nil
 }
 
-func (r *chAlertRepo) patchByIDOrParent(ctx context.Context, ids []string, mutate func(map[string]any) bool) error {
-	if err := r.patchByIDs(ctx, ids, mutate); err != nil {
-		return err
-	}
-	return r.patch(ctx, []store.Filter{parentIn(ids)}, mutate)
-}
-
 func withHistory(entries []connectors.HistoryEntry, mutate func(map[string]any) bool) func(map[string]any) bool {
 	if len(entries) == 0 {
 		return mutate
@@ -284,7 +277,7 @@ func withHistory(entries []connectors.HistoryEntry, mutate func(map[string]any) 
 }
 
 func (r *chAlertRepo) UpdateStatus(ctx context.Context, alertIDs []string, status domain.AlertStatus, observation string, addFalsePositiveTag bool, history []connectors.HistoryEntry) error {
-	return r.patchByIDOrParent(ctx, alertIDs, withHistory(history, func(doc map[string]any) bool {
+	return r.patchByIDs(ctx, alertIDs, withHistory(history, func(doc map[string]any) bool {
 
 		old, _ := doc["status"].(string)
 		tags := stringSlice(doc["tags"])
