@@ -196,7 +196,7 @@ func (u *apiKeyUsecase) Authenticate(ctx context.Context, apiKey, clientIP strin
 	if err != nil {
 		return nil, err
 	}
-	if k == nil || !ipAllowed(k.AllowedIP, clientIP) || (k.ExpiresAt != nil && !k.ExpiresAt.After(time.Now().UTC())) {
+	if k == nil || (k.ExpiresAt != nil && k.ExpiresAt.UTC().Before(time.Now().UTC())) || !ipAllowed(k.AllowedIP, clientIP) {
 		return nil, domain.ErrAPIKeyInvalid
 	}
 
