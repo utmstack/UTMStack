@@ -242,7 +242,8 @@ func ipAllowed(allowedCSV, remoteIP string) bool {
 			}
 			continue
 		}
-		if entry == remoteIP {
+		entryIp := net.ParseIP(entry)
+		if entryIp.Equal(ip) {
 			return true
 		}
 	}
