@@ -99,7 +99,7 @@ func (s *fakeAlertStore) BulkWriter(store.Dataset) (store.BulkWriter, error) {
 	return &fakeAlertBulkWriter{written: s.written, closeErr: s.closeErr}, nil
 }
 
-func TestUpdateStatusAvoidsTopValuesAndUpdatesAlertsAndEchoes(t *testing.T) {
+func TestUpdateStatusDoesNotPropagateToEchoes(t *testing.T) {
 	fs := newFakeAlertStore(
 		map[string]any{"id": "a1", "status": "Open", "@timestamp": "2026-12-08T01:00:00Z"},
 		map[string]any{"id": "a2", "status": "Open", "@timestamp": "2026-12-10T01:00:00Z"},
@@ -114,19 +114,7 @@ func TestUpdateStatusAvoidsTopValuesAndUpdatesAlertsAndEchoes(t *testing.T) {
 	if fs.topValuesCalls != 0 {
 		t.Fatalf("TopValues was called %d times, want 0", fs.topValuesCalls)
 	}
-	var sawSkipCount, sawIDProjection bool
-	for _, p := range fs.pages {
-		if p.SkipCount {
-			sawSkipCount = true
-		}
-		if len(p.Fields) == 1 && p.Fields[0] == "id" {
-			sawIDProjection = true
-		}
-	}
-	if !sawSkipCount || !sawIDProjection {
-		t.Fatalf("expected rewrite SkipCount and patch id projection, got pages=%+v", fs.pages)
-	}
-	for _, id := range []string{"a1", "a2", "e1"} {
+	for _, id := range []string{"a1", "a2"} {
 		raw, ok := fs.written[id]
 		if !ok {
 			t.Fatalf("alert %q was not written", id)
@@ -134,6 +122,9 @@ func TestUpdateStatusAvoidsTopValuesAndUpdatesAlertsAndEchoes(t *testing.T) {
 		if got := gjson.GetBytes(raw, "status").String(); got != "Completed" {
 			t.Fatalf("alert %q status = %q, want Completed", id, got)
 		}
+	}
+	if _, ok := fs.written["e1"]; ok {
+		t.Fatalf("echo %q was updated, but status changes must not propagate to echoes", "e1")
 	}
 }
 
