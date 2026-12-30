@@ -1043,7 +1043,8 @@
                 "os": {
                     "label": "Betriebssystem",
                     "linux": "Linux",
-                    "windows": "Windows"
+                    "windows": "Windows",
+                    "macos": "macOS"
                 }
             },
             "aix": {

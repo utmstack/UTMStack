@@ -1,5 +1,5 @@
-import { useEffect, useState, useMemo, useRef } from 'react'
-import { Loader2, Search } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronDown, Loader2, Search } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
@@ -32,7 +32,17 @@ export function FilterEditorPanel({
   onSubmit: (f: CustomFilter) => void
   onCancel: () => void
 }) {
-  const [field, setField] = useState(initial?.field ?? fields[0]?.field ?? '')
+  const { t } = useTranslation()
+
+  const initialField = initial?.field ?? fields[0]?.field ?? ''
+  const initialFieldDef = fields.find((f) => f.field === initialField)
+  const initialFieldLabel = initial?.label
+    ? t(initial.label)
+    : initialFieldDef
+      ? t(initialFieldDef.label)
+      : initialField
+
+  const [field, setField] = useState(initialField)
   const [operator, setOperator] = useState(initial?.operator ?? operators[0]?.id ?? 'IS')
   const initialSelectedValues = Array.isArray(initial?.value)
     ? initial.value
@@ -44,31 +54,68 @@ export function FilterEditorPanel({
   const [values, setValues] = useState<FilterValue[]>([])
   const [loadingValues, setLoadingValues] = useState(false)
   const [vq, setVq] = useState('')
-  const [openFields,setOpenFields]= useState(false)
+  const [openFields, setOpenFields] = useState(false)
+  const [fq, setFq] = useState(initialFieldLabel)
+  const [searchingFields, setSearchingFields] = useState(false)
 
-  const {t} = useTranslation()
-
-  const [fq, setFq] = useState(t(initial?.label ?? '') )
-
+  // If fields arrive asynchronously after the popover opened, select the first
+  // field automatically unless the user has already started typing a field name.
+  useEffect(() => {
+    if (!field && !searchingFields && fields.length > 0) {
+      setField(fields[0].field)
+      setFq(t(fields[0].label))
+    }
+  }, [field, searchingFields, fields, t])
 
   const op = operators.find((o) => o.id === operator)
-  const needsValue = operator === 'NOT_EXIST' ? false : op?.needsValue ?? true
+  const needsValue = operator === 'NOT_EXIST' ? false : (op?.needsValue ?? true)
   const multiple = op?.multiple ?? (operator === 'IS_ONE_OF' || operator === 'IS_NOT_ONE_OF')
 
   useEffect(() => {
-    if (!needsValue || !fetchValues) return
+    if (!needsValue || !fetchValues || !field) {
+      setValues([])
+      setLoadingValues(false)
+      return
+    }
+    let cancelled = false
     setLoadingValues(true)
     setValues([])
     fetchValues(field)
-      .then(setValues)
-      .catch(() => setValues([]))
-      .finally(() => setLoadingValues(false))
+      .then((res) => {
+        if (!cancelled) setValues(res ?? [])
+      })
+      .catch(() => {
+        if (!cancelled) setValues([])
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingValues(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [field, needsValue, fetchValues])
 
-  const submit = (value: string | string[]) => {
+  const resolvedField = (): { field: string; label: string } | null => {
     const fdef = fields.find((f) => f.field === field)
-    if (!fdef) return
-    onSubmit({ field, label: fdef.label, operator, value })
+    if (fdef) return { field: fdef.field, label: fdef.label }
+    const typed = fq.trim()
+    if (!typed) return null
+    const exactMatch = fields.find(
+      (f) => f.field.toLowerCase() === typed.toLowerCase() || t(f.label).toLowerCase() === typed.toLowerCase(),
+    )
+    if (exactMatch) return { field: exactMatch.field, label: exactMatch.label }
+    // When the backend field list is empty (e.g. schema unavailable), allow the
+    // analyst to type a field name manually instead of blocking all filtering.
+    if (fields.length === 0) return { field: typed, label: typed }
+    return null
+  }
+
+  const canSubmitField = resolvedField() !== null
+
+  const submit = (value: string | string[]) => {
+    const target = resolvedField()
+    if (!target) return
+    onSubmit({ field: target.field, label: target.label, operator, value })
   }
 
   const toggleValue = (value: string) => {
@@ -77,56 +124,124 @@ export function FilterEditorPanel({
     )
   }
 
-  const filtered = values.filter((v) => (vq ? v.value.toLowerCase().includes(vq.toLowerCase()) : true))
+  const addTypedMultiValue = () => {
+    const trimmed = vq.trim()
+    if (!trimmed) return
+    setSelectedValues((current) => (current.includes(trimmed) ? current : [...current, trimmed]))
+    setVq('')
+  }
 
-  const filteredFields = useMemo(()=>fields.filter((f)=>t(f.label).includes(fq)),[fields,fq])
+  const vqLower = vq.trim().toLowerCase()
+  const filtered = values.filter((v) => (vqLower ? v.value.toLowerCase().includes(vqLower) : true))
+  const exactValueMatch = vqLower !== '' && values.some((v) => v.value.toLowerCase() === vqLower)
 
-  const fieldSelectorRef = useRef<HTMLUListElement>(null)
+  const filteredFields = useMemo(() => {
+    if (!searchingFields || !fq.trim()) return fields
+    const needle = fq.trim().toLowerCase()
+    return fields.filter(
+      (f) => t(f.label).toLowerCase().includes(needle) || f.field.toLowerCase().includes(needle),
+    )
+  }, [fields, fq, searchingFields, t])
+
+  const fieldBoxRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    if (!openFields) return
     function handleClickOutside(event: MouseEvent) {
-      if (fieldSelectorRef.current && !fieldSelectorRef.current.contains(event.target as Node)) {
-        setOpenFields(false);
+      if (fieldBoxRef.current && !fieldBoxRef.current.contains(event.target as Node)) {
+        setOpenFields(false)
+        setSearchingFields(false)
+        const current = fields.find((f) => f.field === field)
+        if (current) setFq(t(current.label))
       }
     }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [openFields, fields, field, t])
 
-    if (openFields) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [openFields]);
+  const selectField = (f: FilterFieldDef) => {
+    setField(f.field)
+    setFq(t(f.label))
+    setSearchingFields(false)
+    setOpenFields(false)
+  }
 
   return (
     <div className="w-80 rounded-md border border-border bg-popover p-3 shadow-lg">
       <div className="space-y-2">
-        <div className="relative">
-          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <div className="relative" ref={fieldBoxRef}>
+          <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
+            role="combobox"
+            aria-expanded={openFields}
+            aria-label="Field"
             value={fq}
-            onClick={() =>setOpenFields(true)}
-            onChange={(e:any) =>{ setFq(e.target.value) ;setOpenFields(true)}}
-            className="h-8 pl-8 text-xs"
-            autoFocus
+            placeholder="Field..."
+            onFocus={() => {
+              if (fields.length > 0) setOpenFields(true)
+            }}
+            onClick={() => {
+              if (fields.length > 0) setOpenFields(true)
+            }}
+            onChange={(e) => {
+              const next = e.target.value
+              setFq(next)
+              setSearchingFields(true)
+              if (fields.length > 0) setOpenFields(true)
+              const exact = fields.find(
+                (f) => f.field.toLowerCase() === next.trim().toLowerCase() || t(f.label).toLowerCase() === next.trim().toLowerCase(),
+              )
+              if (exact) {
+                setField(exact.field)
+              } else if (fields.length === 0) {
+                setField(next.trim())
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                setOpenFields(false)
+                setSearchingFields(false)
+              } else if (e.key === 'Enter' && openFields && filteredFields.length > 0) {
+                e.preventDefault()
+                selectField(filteredFields[0])
+              }
+            }}
+            className="h-8 pl-8 pr-7 font-mono text-xs"
+            autoFocus={!field}
           />
-        </div>
+          {fields.length > 0 && (
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label="Toggle fields"
+              onClick={() => {
+                setOpenFields((o) => !o)
+                setSearchingFields(false)
+              }}
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+            >
+              <ChevronDown size={13} />
+            </button>
+          )}
 
-         {openFields && filteredFields.length>0  && (
-            <ul ref={fieldSelectorRef} className="absolute z-50 mt-1 w-11/12 max-h-48 overflow-auto rounded-md border-none bg-background shadow-lg">
+          {openFields && filteredFields.length > 0 && (
+            <ul
+              role="listbox"
+              className="absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-auto rounded-md border border-border bg-popover py-1 shadow-lg"
+            >
               {filteredFields.map((f) => (
                 <li
                   key={f.field}
-                  onMouseDown={(e:any) => {
-                    e.preventDefault();
+                  role="option"
+                  aria-selected={field === f.field}
+                  onMouseDown={(e) => {
+                    e.preventDefault()
                     e.stopPropagation()
-                    setField(f.field);
-                    setFq(t(f.label));
-                    setOpenFields(false);
+                    selectField(f)
                   }}
                   className={cn(
-                    "cursor-pointer px-3 py-1.5 text-xs hover:bg-accent ",
-                    field === f.field && "bg-accent"
+                    'cursor-pointer px-3 py-1.5 font-mono text-xs hover:bg-accent',
+                    field === f.field && 'bg-accent',
                   )}
                 >
                   {t(f.label)}
@@ -134,21 +249,14 @@ export function FilterEditorPanel({
               ))}
             </ul>
           )}
+        </div>
 
-        <select value={field} onChange={(e:any) => {
-          const label = e.target.options[e.target.selectedIndex].text;
-          setField(e.target.value.field)
-          setFq(label)
-        }} className={cn(SELECT_CLS, 'w-full p-0 m-0 h-0')}>
-          {fields.filter((f)=>f.label.includes(fq)).map((f) => (
-            <option key={f.field} value={f.field}>
-              {t(f.label)}
-            </option>
-          ))}
-        </select>
-
-
-        <select value={operator} onChange={(e:any) => setOperator(e.target.value)} className={cn(SELECT_CLS, 'w-full')}>
+        <select
+          aria-label="Operator"
+          value={operator}
+          onChange={(e) => setOperator(e.target.value)}
+          className={cn(SELECT_CLS, 'w-full')}
+        >
           {operators.map((o) => (
             <option key={o.id} value={o.id}>
               {t(o.label)}
@@ -160,13 +268,23 @@ export function FilterEditorPanel({
           fetchValues && !op?.freeText ? (
             <>
               <div className="relative">
-                <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={vq}
-                  onChange={(e:any) => setVq(e.target.value)}
+                  onChange={(e) => setVq(e.target.value)}
                   placeholder={t(labels.filterValues)}
                   className="h-8 pl-8 text-xs"
-                  autoFocus
+                  autoFocus={Boolean(field)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && vq.trim()) {
+                      e.preventDefault()
+                      if (multiple) {
+                        addTypedMultiValue()
+                      } else if (canSubmitField) {
+                        submit(vq.trim())
+                      }
+                    }
+                  }}
                 />
               </div>
               <div className="max-h-48 overflow-y-auto rounded-md border border-border">
@@ -182,16 +300,17 @@ export function FilterEditorPanel({
                     return (
                       <button
                         key={v.value}
+                        type="button"
                         onClick={() => (multiple ? toggleValue(v.value) : submit(v.value))}
                         className={cn(
                           'flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs hover:bg-muted',
                           selected && 'bg-primary/10',
                         )}
                       >
-                        <span className="truncate font-mono">{v.value || labels.empty}</span>
+                        <span className="truncate font-mono">{v.value || t(labels.empty)}</span>
                         {v.count != null && (
                           <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-                            {t(v.count.toLocaleString())}
+                            {v.count.toLocaleString()}
                           </span>
                         )}
                       </button>
@@ -199,33 +318,75 @@ export function FilterEditorPanel({
                   })
                 )}
               </div>
-              <p className="text-[10px] text-muted-foreground">{t(labels.pickValue)}</p>
-              {multiple && (
-                <div className="flex justify-end gap-2 pt-1">
-                  <Button variant="outline" size="sm" onClick={onCancel}>
-                    {t(labels.cancel)}
-                  </Button>
-                  <Button size="sm" disabled={!selectedValues.length} onClick={() => submit(selectedValues)}>
-                    {t(labels.addBtn)}
-                  </Button>
+              {multiple && selectedValues.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {selectedValues.map((val) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => toggleValue(val)}
+                      className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-[10px] hover:bg-primary/20"
+                    >
+                      {val} ×
+                    </button>
+                  ))}
                 </div>
               )}
+              <p className="text-[10px] text-muted-foreground">{t(labels.pickValue)}</p>
+              <div className="flex justify-end gap-2 pt-1">
+                <Button variant="outline" size="sm" onClick={onCancel}>
+                  {t(labels.cancel)}
+                </Button>
+                {multiple ? (
+                  <Button
+                    size="sm"
+                    disabled={!canSubmitField || (!selectedValues.length && !vq.trim())}
+                    onClick={() => {
+                      const next = vq.trim() && !selectedValues.includes(vq.trim())
+                        ? [...selectedValues, vq.trim()]
+                        : selectedValues
+                      submit(next)
+                    }}
+                  >
+                    {t(labels.addBtn)}
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    disabled={!canSubmitField || (!vq.trim() && !exactValueMatch)}
+                    onClick={() => submit(vq.trim())}
+                  >
+                    {t(labels.addBtn)}
+                  </Button>
+                )}
+              </div>
             </>
           ) : (
             <>
               <Input
                 value={freeValue}
-                onChange={(e:any) => setFreeValue(e.target.value)}
+                onChange={(e) => setFreeValue(e.target.value)}
                 placeholder={t(labels.filterValues)}
                 className="h-8 text-xs"
-                autoFocus
-                onKeyDown={(e:any) => e.key === 'Enter' && freeValue && submit(multiple ? freeValue.split(',').map((v) => v.trim()).filter(Boolean) : freeValue)}
+                autoFocus={Boolean(field)}
+                onKeyDown={(e) =>
+                  e.key === 'Enter' &&
+                  freeValue.trim() &&
+                  canSubmitField &&
+                  submit(multiple ? freeValue.split(',').map((v) => v.trim()).filter(Boolean) : freeValue.trim())
+                }
               />
               <div className="flex justify-end gap-2 pt-1">
                 <Button variant="outline" size="sm" onClick={onCancel}>
                   {t(labels.cancel)}
                 </Button>
-                <Button size="sm" disabled={!freeValue} onClick={() => submit(multiple ? freeValue.split(',').map((v) => v.trim()).filter(Boolean) : freeValue)}>
+                <Button
+                  size="sm"
+                  disabled={!canSubmitField || !freeValue.trim()}
+                  onClick={() =>
+                    submit(multiple ? freeValue.split(',').map((v) => v.trim()).filter(Boolean) : freeValue.trim())
+                  }
+                >
                   {t(labels.addBtn)}
                 </Button>
               </div>
@@ -236,7 +397,7 @@ export function FilterEditorPanel({
             <Button variant="outline" size="sm" onClick={onCancel}>
               {t(labels.cancel)}
             </Button>
-            <Button size="sm" onClick={() => submit('')}>
+            <Button size="sm" disabled={!canSubmitField} onClick={() => submit('')}>
               {t(labels.addBtn)}
             </Button>
           </div>

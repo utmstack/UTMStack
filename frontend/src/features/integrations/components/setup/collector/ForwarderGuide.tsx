@@ -80,7 +80,7 @@ function ManualCommandSection({ sourceType, selection, os }: { sourceType: strin
   const win = os === 'windows'
   const loadCertsCmd = win
     ? `& "${WINDOWS_EXE}" load-tls-certs C:\\path\\to\\cert.crt C:\\path\\to\\key.key`
-    : `/opt/utmstack-forwarder/utmstack_forwarder load-tls-certs /path/to/cert.crt /path/to/key.key`
+    : `sudo /opt/utmstack-forwarder/utmstack_forwarder load-tls-certs /path/to/cert.crt /path/to/key.key`
   const enableCmd = win
     ? `& "${WINDOWS_EXE}" enable-integration ${sourceType} ${selection.port} ${selection.proto}`
     : `sudo /opt/utmstack-forwarder/utmstack_forwarder enable-integration ${sourceType} ${selection.port} ${selection.proto}`
@@ -121,13 +121,13 @@ function ManualCommandSection({ sourceType, selection, os }: { sourceType: strin
 
 // ── Forwarder install section ─────────────────────────────────────────────────
 
-export type ForwarderOs = 'linux' | 'windows'
+export type ForwarderOs = 'linux' | 'windows' | 'macos'
 
 const WINDOWS_DIR = 'C:\\Program Files\\UTMStack\\UTMStack Forwarder'
 const WINDOWS_EXE = `${WINDOWS_DIR}\\utmstack_forwarder.exe`
 
 // The Windows build is published per architecture; ARM64 hosts get their own.
-function buildForwarderInstallCmdWindows(host: string, token: string): string {
+export function buildForwarderInstallCmdWindows(host: string, token: string): string {
   return `[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; ` +
     `[Net.ServicePointManager]::ServerCertificateValidationCallback = {$true}; ` +
     `$arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }; ` +
@@ -137,27 +137,84 @@ function buildForwarderInstallCmdWindows(host: string, token: string): string {
     `Start-Process "${WINDOWS_EXE}" -ArgumentList 'install', '${host}', '<secret>${token}</secret>', 'yes' -NoNewWindow -Wait`
 }
 
-function buildForwarderInstallCmd(host: string, token: string): string {
-  return `sudo bash -c "
-  apt update -y && apt install wget -y && \\
+// Auto-detects amd64 vs arm64 and works on both curl-based and wget-based Linux distros.
+export function buildForwarderInstallCmd(host: string, token: string): string {
+  return `sudo bash -c '
+  arch=$(uname -m)
+  if [ "$arch" = "aarch64" ] || [ "$arch" = "arm64" ]; then bin="utmstack_forwarder_linux_arm64"; else bin="utmstack_forwarder_linux_amd64"; fi
   mkdir -p /opt/utmstack-forwarder && \\
-  wget --no-check-certificate -P /opt/utmstack-forwarder \\
-    https://${host}/private/dependencies/collector/forwarder/utmstack_forwarder && \\
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSLk -o /opt/utmstack-forwarder/utmstack_forwarder "https://${host}/private/dependencies/collector/forwarder/$bin"
+  else
+    wget --no-check-certificate -O /opt/utmstack-forwarder/utmstack_forwarder "https://${host}/private/dependencies/collector/forwarder/$bin"
+  fi && \\
   chmod 755 /opt/utmstack-forwarder/utmstack_forwarder && \\
   /opt/utmstack-forwarder/utmstack_forwarder install ${host} <secret>${token}</secret> yes
+'`
+}
+
+// Auto-detects Apple Silicon (arm64) vs Intel (amd64) on macOS.
+export function buildForwarderInstallCmdMacos(host: string, token: string): string {
+  return `sudo bash -c '
+  arch=$(uname -m)
+  if [ "$arch" = "arm64" ]; then bin="utmstack_forwarder_darwin_arm64"; else bin="utmstack_forwarder_darwin_amd64"; fi
+  mkdir -p /opt/utmstack-forwarder && \\
+  curl -fsSLk -o /opt/utmstack-forwarder/utmstack_forwarder \\
+    "https://${host}/private/dependencies/collector/forwarder/$bin" && \\
+  chmod 755 /opt/utmstack-forwarder/utmstack_forwarder && \\
+  /opt/utmstack-forwarder/utmstack_forwarder install ${host} <secret>${token}</secret> yes
+'`
+}
+
+export function buildForwarderInstallCmdForOs(os: ForwarderOs, host: string, token: string): string {
+  if (os === 'windows') return buildForwarderInstallCmdWindows(host, token)
+  if (os === 'macos') return buildForwarderInstallCmdMacos(host, token)
+  return buildForwarderInstallCmd(host, token)
+}
+
+export function buildForwarderUninstallCmd(os: ForwarderOs): string {
+  if (os === 'windows') {
+    return `Start-Process "${WINDOWS_EXE}" -ArgumentList 'uninstall' -NoNewWindow -Wait; ` +
+      `Remove-Item '${WINDOWS_DIR}' -Recurse -Force`
+  }
+  if (os === 'macos') {
+    return `sudo bash -c '
+  /opt/utmstack-forwarder/utmstack_forwarder uninstall || true
+  launchctl bootout system /Library/LaunchDaemons/UTMStackForwarder.plist 2>/dev/null || true
+  rm -f /Library/LaunchDaemons/UTMStackForwarder.plist 2>/dev/null || true
+  rm -rf /opt/utmstack-forwarder
+'`
+  }
+  return `sudo bash -c "
+  /opt/utmstack-forwarder/utmstack_forwarder uninstall && \\
+  rm -rf /opt/utmstack-forwarder
 "`
 }
 
 export function ForwarderInstall({ source }: { source: string }) {
   const { t } = useTranslation()
   const { key } = useConectionKey()
+  const [os, setOs] = useState<ForwarderOs>('linux')
   const token = key.data?.connectionKey ?? '*'.repeat(7)
-  const installCmd = buildForwarderInstallCmd(forwarderHost(), token)
+  const installCmd = buildForwarderInstallCmdForOs(os, forwarderHost(), token)
 
   return (
     <Section title={t(`${SHARED}.install.title`)} step={1}>
       <p className="mb-2 text-sm text-foreground/90">{t(`${SHARED}.install.body`)}</p>
-      <CodeBlock code={installCmd} />
+      <div className="mb-3">
+        <OsSwitch os={os} onChange={setOs} />
+      </div>
+      <CodeBlock code={installCmd} lang={os === 'windows' ? 'powershell' : 'bash'} />
+      {os === 'windows' && (
+        <p className="mt-2 rounded-md bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+          {t(`${SHARED}.install.windowsNote`)}
+        </p>
+      )}
+      {os === 'macos' && (
+        <p className="mt-2 rounded-md bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+          {t(`${SHARED}.install.macosNote`)}
+        </p>
+      )}
       <p className="mt-2 rounded-md bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
         {t(`${SHARED}.install.reuse`, { source })}
       </p>
@@ -266,10 +323,11 @@ function OsSwitch({ os, onChange }: { os: ForwarderOs; onChange: (os: ForwarderO
     <div className="flex items-center gap-2">
       <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t(`${SHARED}.os.label`)}</span>
       <div className="inline-flex rounded-md border border-border p-0.5">
-        {(['linux', 'windows'] as const).map((o) => (
+        {(['linux', 'windows', 'macos'] as const).map((o) => (
           <button
             key={o}
             type="button"
+            aria-pressed={os === o}
             onClick={() => onChange(o)}
             className={cn(
               'rounded px-3 py-1 text-xs font-medium transition-colors',
@@ -290,9 +348,7 @@ function ForwarderInstallSection({ source, open, onToggle, os, onOsChange }: { s
 
   const token = key.data?.connectionKey ?? '*'.repeat(7)
   const win = os === 'windows'
-  const installCmd = win
-    ? buildForwarderInstallCmdWindows(forwarderHost(), token)
-    : buildForwarderInstallCmd(forwarderHost(), token)
+  const installCmd = buildForwarderInstallCmdForOs(os, forwarderHost(), token)
 
   return (
     <div className="overflow-hidden rounded-lg border border-border">
@@ -313,6 +369,11 @@ function ForwarderInstallSection({ source, open, onToggle, os, onOsChange }: { s
               {t(`${SHARED}.install.windowsNote`)}
             </p>
           )}
+          {os === 'macos' && (
+            <p className="rounded-md bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+              {t(`${SHARED}.install.macosNote`)}
+            </p>
+          )}
           <p className="rounded-md bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
             {t(`${SHARED}.install.reuse`, { source })}
           </p>
@@ -327,13 +388,7 @@ export function ForwarderUninstallSection({ os = 'linux', onOsChange }: { os?: F
   const [open, setOpen] = useState(false)
 
   const win = os === 'windows'
-  const uninstallCmd = win
-    ? `Start-Process "${WINDOWS_EXE}" -ArgumentList 'uninstall' -NoNewWindow -Wait; ` +
-      `Remove-Item '${WINDOWS_DIR}' -Recurse -Force`
-    : `sudo bash -c "
-  /opt/utmstack-forwarder/utmstack_forwarder uninstall && \\
-  rm -rf /opt/utmstack-forwarder
-"`
+  const uninstallCmd = buildForwarderUninstallCmd(os)
 
   return (
     <div className="overflow-hidden rounded-lg border border-border">

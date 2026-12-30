@@ -68,9 +68,10 @@ var (
 
 // API key errors.
 var (
-	ErrAPIKeyNameTaken = errors.New("api key name already in use")
-	ErrAPIKeyNotFound  = errors.New("api key not found")
-	ErrAPIKeyInvalid   = errors.New("invalid api key")
+	ErrAPIKeyNameTaken        = errors.New("api key name already in use")
+	ErrAPIKeyNotFound         = errors.New("api key not found")
+	ErrAPIKeyInvalid          = errors.New("invalid api key")
+	ErrAPIKeyInvalidAllowedIP = errors.New("invalid allowed IP or CIDR entry")
 )
 
 // Identity provider errors.

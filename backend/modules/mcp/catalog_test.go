@@ -2,10 +2,13 @@ package mcp
 
 import (
 	"encoding/json"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -66,29 +69,120 @@ func TestNothingClaimedImplementedIsMissing(t *testing.T) {
 	}
 }
 
-// registeredToolNames reads the names out of the source rather than standing a
-// server up: registration needs every module's dependencies, and this only has
-// to know which names exist.
+// registeredToolNames parses server.go and tools_*.go via go/ast and walks the
+// call graph rooted at (*Module).buildServer, collecting every &mcp.Tool{Name}
+// literal actually wired into the live server. Commented-out register* calls
+// in server.go (e.g. temporarily disabled modules) are naturally excluded,
+// while uncommenting them or adding a new tool immediately brings them under
+// catalog verification.
 func registeredToolNames(t *testing.T) []string {
 	t.Helper()
 
-	files, err := filepath.Glob("tools_*.go")
-	if err != nil || len(files) == 0 {
+	toolFiles, err := filepath.Glob("tools_*.go")
+	if err != nil || len(toolFiles) == 0 {
 		t.Fatalf("no tool files found: %v", err)
 	}
+	files := append([]string{"server.go"}, toolFiles...)
 
-	re := regexp.MustCompile(`Name:\s+"([a-z_]+\.[a-z_.]+)"`)
-	seen := map[string]bool{}
+	fset := token.NewFileSet()
+	funcs := make(map[string]*ast.FuncDecl)
+	var buildServerDecl *ast.FuncDecl
+
 	for _, f := range files {
-		src, err := os.ReadFile(f)
-		if err != nil {
-			t.Fatalf("read %s: %v", f, err)
+		if strings.HasSuffix(f, "_test.go") {
+			continue
 		}
-		for _, m := range re.FindAllStringSubmatch(string(src), -1) {
-			seen[m[1]] = true
+		parsed, err := parser.ParseFile(fset, f, nil, 0)
+		if err != nil {
+			t.Fatalf("parse %s: %v", f, err)
+		}
+		for _, decl := range parsed.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Body == nil {
+				continue
+			}
+			if fn.Recv != nil && fn.Name.Name == "buildServer" {
+				buildServerDecl = fn
+				continue
+			}
+			if fn.Recv == nil {
+				funcs[fn.Name.Name] = fn
+			}
 		}
 	}
+	if buildServerDecl == nil {
+		t.Fatal("could not find (*Module).buildServer in server.go")
+	}
+
+	seen := map[string]bool{}
+	visited := map[string]bool{}
+	var walk func(fn *ast.FuncDecl)
+	walk = func(fn *ast.FuncDecl) {
+		ast.Inspect(fn.Body, func(n ast.Node) bool {
+			switch node := n.(type) {
+			case *ast.CallExpr:
+				if id, ok := node.Fun.(*ast.Ident); ok {
+					if target, exists := funcs[id.Name]; exists && !visited[id.Name] {
+						visited[id.Name] = true
+						walk(target)
+					}
+				}
+			case *ast.CompositeLit:
+				if !isMCPToolType(node.Type) {
+					return true
+				}
+				for _, elt := range node.Elts {
+					kv, ok := elt.(*ast.KeyValueExpr)
+					if !ok {
+						continue
+					}
+					key, ok := kv.Key.(*ast.Ident)
+					if !ok || key.Name != "Name" {
+						continue
+					}
+					lit, ok := kv.Value.(*ast.BasicLit)
+					if !ok || lit.Kind != token.STRING {
+						continue
+					}
+					if val, err := strconv.Unquote(lit.Value); err == nil && val != "" {
+						seen[val] = true
+					}
+				}
+			}
+			return true
+		})
+	}
+	walk(buildServerDecl)
+
 	return sorted(seen)
+}
+
+func isMCPToolType(expr ast.Expr) bool {
+	sel, ok := expr.(*ast.SelectorExpr)
+	if !ok || sel.Sel.Name != "Tool" {
+		return false
+	}
+	pkg, ok := sel.X.(*ast.Ident)
+	return ok && pkg.Name == "mcp"
+}
+
+func TestRegisteredToolNamesExcludesCommentedOutRegistrations(t *testing.T) {
+	registered := registeredToolNames(t)
+	set := make(map[string]bool, len(registered))
+	for _, n := range registered {
+		set[n] = true
+	}
+
+	for _, want := range []string{"alerts.update_status", "incidents.update_status", "maintenance_window.list"} {
+		if !set[want] {
+			t.Errorf("expected active tool %q to be discovered from buildServer()", want)
+		}
+	}
+	for _, disabled := range []string{"iam.user.list", "integrations.list", "notifications.list"} {
+		if set[disabled] {
+			t.Errorf("expected commented-out tool %q to be excluded from registeredToolNames()", disabled)
+		}
+	}
 }
 
 func catalogToolStatus(t *testing.T) map[string]string {

@@ -37,6 +37,48 @@ func TestDefaultServicesFitASixteenGBHost(t *testing.T) {
 	}
 }
 
+func TestDefaultServicesWithOpenSearchFitASixteenGBHost(t *testing.T) {
+	services := defaultServices(true)
+
+	got, err := system.BalanceMemory(services, sixteenGB)
+	if err != nil {
+		t.Fatalf("dual-engine v11->v12 upgrade floors do not fit in a 16 GB host: %v", err)
+	}
+
+	sum := 0
+	for _, s := range services {
+		a := got[s.Name].AssignedMemory
+		if a < s.MinMemory || (s.MaxMemory != 0 && a > s.MaxMemory) {
+			t.Errorf("%s is assigned %d MB, outside %d..%d", s.Name, a, s.MinMemory, s.MaxMemory)
+		}
+		sum += a
+	}
+
+	if want := sixteenGB - system.SYSTEM_RESERVED_MEMORY; sum != want {
+		t.Errorf("the services add up to %d MB, the host has %d to give", sum, want)
+	}
+	if got["opensearch"].AssignedMemory < 2048 {
+		t.Errorf("opensearch assigned %d MB, want at least 2048 MB (1024 MB JVM heap)", got["opensearch"].AssignedMemory)
+	}
+	if got["clickhouse"].AssignedMemory < 3072 {
+		t.Errorf("clickhouse assigned %d MB, want at least 3072 MB", got["clickhouse"].AssignedMemory)
+	}
+}
+
+func TestSecondaryOpenSearchIsCappedOnLargeHosts(t *testing.T) {
+	got, err := system.BalanceMemory(defaultServices(true), 64*1024)
+	if err != nil {
+		t.Fatalf("64 GB dual-engine balance failed: %v", err)
+	}
+	if got["opensearch"].AssignedMemory > 8*1024 {
+		t.Errorf("read-only secondary opensearch assigned %d MB on 64 GB host, want <= 8192 MB", got["opensearch"].AssignedMemory)
+	}
+	if got["clickhouse"].AssignedMemory <= got["opensearch"].AssignedMemory {
+		t.Errorf("primary clickhouse (%d MB) should receive more RAM than secondary opensearch (%d MB)",
+			got["clickhouse"].AssignedMemory, got["opensearch"].AssignedMemory)
+	}
+}
+
 func TestEventProcessorIsTwoServicesWithTheirOwnFloors(t *testing.T) {
 	have := map[string]system.ServiceConfig{}
 	for _, s := range defaultServices(false) {

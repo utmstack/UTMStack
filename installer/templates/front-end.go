@@ -70,6 +70,7 @@ server {
         grpc_read_timeout 7d;
         grpc_send_timeout 7d;
         client_body_timeout 7d;
+        client_max_body_size 0;
         grpc_socket_keepalive on;
     }
 
@@ -78,6 +79,7 @@ server {
         grpc_read_timeout 7d;
         grpc_send_timeout 7d;
         client_body_timeout 7d;
+        client_max_body_size 0;
         grpc_socket_keepalive on;
     }
 
@@ -86,6 +88,7 @@ server {
         grpc_read_timeout 7d;
         grpc_send_timeout 7d;
         client_body_timeout 7d;
+        client_max_body_size 0;
         grpc_socket_keepalive on;
     }
 
@@ -94,6 +97,7 @@ server {
         grpc_read_timeout 7d;
         grpc_send_timeout 7d;
         client_body_timeout 7d;
+        client_max_body_size 0;
         grpc_socket_keepalive on;
     }
 
@@ -102,6 +106,7 @@ server {
         grpc_read_timeout 7d;
         grpc_send_timeout 7d;
         client_body_timeout 7d;
+        client_max_body_size 0;
         grpc_socket_keepalive on;
     }
 

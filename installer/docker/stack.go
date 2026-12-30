@@ -76,14 +76,19 @@ func GetStackConfig() *StackConfig {
 		stackConfig.ClickHouseCold = utils.MakeDir(0777, cnf.DataDir, "clickhouse", "cold")
 		stackConfig.NATSData = utils.MakeDir(0777, cnf.DataDir, "nats")
 		stackConfig.ValkeyData = utils.MakeDir(0777, cnf.DataDir, "valkey")
-		// Detect a running opensearch container (from a prior/legacy install) and
-		// keep it alive on update. Detection runs before StackUP prunes anything.
+		// Detect a legacy opensearch container/service and keep it alive on
+		// update. Detection runs before StackUP prunes anything.
 		if info, err := DetectOpenSearchInfo(); err == nil && info != nil {
-			if cnf.OpenSearchPassword == "" {
+			updated := false
+			if cnf.OpenSearchPassword == "" && info.Password != "" {
 				cnf.OpenSearchPassword = info.Password
+				updated = true
 			}
-			if cnf.OpenSearchServiceName == "" {
+			if cnf.OpenSearchServiceName == "" && info.ServiceName != "" {
 				cnf.OpenSearchServiceName = info.ServiceName
+				updated = true
+			}
+			if updated {
 				if err := cnf.Set(); err != nil {
 					fmt.Printf("warning: could not persist opensearch detection: %v\n", err)
 				}
@@ -125,13 +130,23 @@ func GetStackConfig() *StackConfig {
 // use. The balancer shares the host's memory among these, so a container that has a limit and is not here is memory
 // the balance did not count: the event processor runs as two containers, which is why it is two services.
 func defaultServices(openSearch bool) []system.ServiceConfig {
+	clickHouseMin := 5120
+	if openSearch {
+		// During the 90-day v11->v12 transition, ClickHouse and read-only
+		// secondary OpenSearch share the 5 GiB storage floor (3 GiB + 2 GiB) so
+		// 16 GB v11 hosts (the README minimum) can upgrade without failing the
+		// memory balance. ClickHouse retains Priority 1 and scales up on larger
+		// hosts while secondary OpenSearch caps at 8 GiB.
+		clickHouseMin = 3072
+	}
+
 	services := []system.ServiceConfig{
 		// The two halves of the event processor add up to 5 GiB, what the one entry asked for before it was
 		// split. The manager holds the rules and the playground (about 1.3 GiB with 750 rules loaded) and the
 		// worker holds the pipeline.
 		{Name: "event-processor-worker", Priority: 1, MinMemory: 3072, MaxMemory: 60 * 1024},
 		{Name: "event-processor-manager", Priority: 2, MinMemory: 2048, MaxMemory: 8 * 1024},
-		{Name: "clickhouse", Priority: 1, MinMemory: 5120, MaxMemory: 60 * 1024},
+		{Name: "clickhouse", Priority: 1, MinMemory: clickHouseMin, MaxMemory: 60 * 1024},
 		{Name: "log-input", Priority: 2, MinMemory: 256, MaxMemory: 1024},
 		// 1 GiB, not 256 MB: after a restart NATS rebuilds the index of every stream from the files on
 		// disk, and a day's backlog of INGEST_LOGS (tens of GB) did not fit in 264 MB. It was killed at
@@ -154,7 +169,11 @@ func defaultServices(openSearch bool) []system.ServiceConfig {
 	}
 
 	if openSearch {
-		services = append(services, system.ServiceConfig{Name: "opensearch", Priority: 1, MinMemory: 5120, MaxMemory: 60 * 1024})
+		// Secondary OpenSearch is read-only historical storage during the
+		// transition window; 2 GiB (1 GiB JVM heap) is sufficient as a floor
+		// and capping at 8 GiB prevents it from starving live ClickHouse and
+		// event-processor-worker on larger hosts.
+		services = append(services, system.ServiceConfig{Name: "opensearch", Priority: 2, MinMemory: 2048, MaxMemory: 8 * 1024})
 	}
 
 	return services

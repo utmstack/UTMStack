@@ -66,7 +66,29 @@ func toAPIKeyResponse(k *domain.APIKey) *dto.APIKeyResponse {
 	}
 }
 
+func validateAllowedIPs(ips []string) error {
+	for _, raw := range ips {
+		entry := strings.TrimSpace(raw)
+		if entry == "" {
+			continue
+		}
+		if strings.Contains(entry, "/") {
+			if _, _, err := net.ParseCIDR(entry); err != nil {
+				return domain.ErrAPIKeyInvalidAllowedIP
+			}
+			continue
+		}
+		if net.ParseIP(entry) == nil {
+			return domain.ErrAPIKeyInvalidAllowedIP
+		}
+	}
+	return nil
+}
+
 func (u *apiKeyUsecase) Create(ctx context.Context, userID uuid.UUID, req dto.APIKeyUpsertRequest) (*dto.APIKeyResponse, error) {
+	if err := validateAllowedIPs(req.AllowedIP); err != nil {
+		return nil, err
+	}
 	dup, err := u.repo.FindByNameAndUser(ctx, req.Name, userID)
 	if err != nil {
 		return nil, err
@@ -95,6 +117,9 @@ func (u *apiKeyUsecase) Create(ctx context.Context, userID uuid.UUID, req dto.AP
 }
 
 func (u *apiKeyUsecase) Update(ctx context.Context, userID, id uuid.UUID, req dto.APIKeyUpsertRequest) (*dto.APIKeyResponse, error) {
+	if err := validateAllowedIPs(req.AllowedIP); err != nil {
+		return nil, err
+	}
 	k, err := u.repo.FindByIDAndUser(ctx, id, userID)
 	if err != nil {
 		return nil, err
@@ -196,7 +221,7 @@ func (u *apiKeyUsecase) Authenticate(ctx context.Context, apiKey, clientIP strin
 	if err != nil {
 		return nil, err
 	}
-	if k == nil || !ipAllowed(k.AllowedIP, clientIP) || (k.ExpiresAt != nil && !k.ExpiresAt.After(time.Now().UTC())) {
+	if k == nil || (k.ExpiresAt != nil && k.ExpiresAt.UTC().Before(time.Now().UTC())) || !ipAllowed(k.AllowedIP, clientIP) {
 		return nil, domain.ErrAPIKeyInvalid
 	}
 
@@ -234,15 +259,18 @@ func ipAllowed(allowedCSV, remoteIP string) bool {
 	if strings.TrimSpace(allowedCSV) == "" {
 		return true
 	}
-	ip := net.ParseIP(remoteIP)
+	ip := net.ParseIP(strings.TrimSpace(remoteIP))
+	if ip == nil {
+		return false
+	}
 	for _, entry := range splitIPs(allowedCSV) {
 		if strings.Contains(entry, "/") {
-			if _, ipnet, err := net.ParseCIDR(entry); err == nil && ip != nil && ipnet.Contains(ip) {
+			if _, ipnet, err := net.ParseCIDR(entry); err == nil && ipnet.Contains(ip) {
 				return true
 			}
 			continue
 		}
-		if entry == remoteIP {
+		if entryIP := net.ParseIP(entry); entryIP != nil && entryIP.Equal(ip) {
 			return true
 		}
 	}

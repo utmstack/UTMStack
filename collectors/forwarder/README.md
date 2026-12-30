@@ -325,4 +325,8 @@ systemctl status  UTMStackForwarder
 
 ## Platform support
 
-Linux only (amd64, arm64).
+- **Linux**: `amd64`, `arm64` (systemd)
+- **Windows**: `amd64`, `arm64` (Windows Service)
+- **macOS**: `arm64`, `amd64` (launchd)
+
+> File-based integrations (`nginx`, `postgresql`) default to Linux paths; syslog (UDP/TCP/TLS), NetFlow, and HTTP/HTTPS listeners are supported across Linux, Windows, and macOS.

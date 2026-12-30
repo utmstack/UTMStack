@@ -32,6 +32,8 @@ type fakeAlertStore struct {
 	store.Store
 	docs           map[string]json.RawMessage
 	topValuesCalls int
+	countFilters   [][]store.Filter
+	pages          []store.Page
 	closeErr       error
 	written        map[string]json.RawMessage
 }
@@ -54,6 +56,7 @@ func (s *fakeAlertStore) TopValues(context.Context, store.Scope, string, []store
 }
 
 func (s *fakeAlertStore) FetchPage(_ context.Context, _ store.Scope, filters []store.Filter, page store.Page) ([]json.RawMessage, int64, error) {
+	s.pages = append(s.pages, page)
 	var matched []json.RawMessage
 	for _, raw := range s.docs {
 		ok := true
@@ -93,11 +96,28 @@ func (s *fakeAlertStore) FetchPage(_ context.Context, _ store.Scope, filters []s
 	return matched[page.Offset:end], total, nil
 }
 
+func (s *fakeAlertStore) Count(_ context.Context, _ store.Scope, filters []store.Filter) (int64, error) {
+	s.countFilters = append(s.countFilters, filters)
+	var n int64
+	for _, raw := range s.docs {
+		ok := true
+		for _, f := range filters {
+			if f.Op == store.OpEq && gjson.GetBytes(raw, f.Field).String() != f.Value {
+				ok = false
+			}
+		}
+		if ok {
+			n++
+		}
+	}
+	return n, nil
+}
+
 func (s *fakeAlertStore) BulkWriter(store.Dataset) (store.BulkWriter, error) {
 	return &fakeAlertBulkWriter{written: s.written, closeErr: s.closeErr}, nil
 }
 
-func TestUpdateStatusAvoidsTopValuesAndUpdatesAlertsAndEchoes(t *testing.T) {
+func TestUpdateStatusDoesNotPropagateToEchoes(t *testing.T) {
 	fs := newFakeAlertStore(
 		map[string]any{"id": "a1", "status": "Open", "@timestamp": "2026-12-08T01:00:00Z"},
 		map[string]any{"id": "a2", "status": "Open", "@timestamp": "2026-12-10T01:00:00Z"},
@@ -112,7 +132,7 @@ func TestUpdateStatusAvoidsTopValuesAndUpdatesAlertsAndEchoes(t *testing.T) {
 	if fs.topValuesCalls != 0 {
 		t.Fatalf("TopValues was called %d times, want 0", fs.topValuesCalls)
 	}
-	for _, id := range []string{"a1", "a2", "e1"} {
+	for _, id := range []string{"a1", "a2"} {
 		raw, ok := fs.written[id]
 		if !ok {
 			t.Fatalf("alert %q was not written", id)
@@ -120,6 +140,9 @@ func TestUpdateStatusAvoidsTopValuesAndUpdatesAlertsAndEchoes(t *testing.T) {
 		if got := gjson.GetBytes(raw, "status").String(); got != "Completed" {
 			t.Fatalf("alert %q status = %q, want Completed", id, got)
 		}
+	}
+	if _, ok := fs.written["e1"]; ok {
+		t.Fatalf("echo %q was updated, but status changes must not propagate to echoes", "e1")
 	}
 }
 
@@ -155,5 +178,23 @@ func TestUpdateStatusFailsWhenBulkWriterCloseFails(t *testing.T) {
 	err := repo.UpdateStatus(ctx, []string{"a1"}, domain.AlertStatusCompleted, "", false, nil)
 	if !errors.Is(err, writeErr) {
 		t.Fatalf("UpdateStatus err = %v, want %v", err, writeErr)
+	}
+}
+
+func TestCountByStatusExcludesEchoes(t *testing.T) {
+	fs := newFakeAlertStore(
+		map[string]any{"id": "a1", "parentId": "", "status": "Open"},
+		map[string]any{"id": "a2", "parentId": "", "status": "Completed"},
+		map[string]any{"id": "e1", "parentId": "a2", "status": "Open"},
+	)
+	repo := NewCHAlertRepository(&eventstore.Store{Store: fs}, nil)
+	ctx := authz.WithTenantID(context.Background(), "t1")
+
+	got, err := repo.CountByStatus(ctx, domain.AlertStatusOpen)
+	if err != nil {
+		t.Fatalf("CountByStatus: %v", err)
+	}
+	if got != 1 {
+		t.Fatalf("CountByStatus(Open) = %d, want 1 (echo of Completed parent must be excluded)", got)
 	}
 }

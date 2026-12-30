@@ -19,7 +19,7 @@ const macosCollectorBinary = "utmstack-collector-mac"
 func GetDependencies() []Dependency {
 	basePath := fs.GetExecutablePath()
 
-	return []Dependency{
+	deps := []Dependency{
 		{
 			Name:        "updater",
 			Version:     getUpdaterVersion(),
@@ -44,6 +44,8 @@ func GetDependencies() []Dependency {
 			Configure: configureMacosCollector,
 		},
 	}
+
+	return append(deps, forwarderDependencies()...)
 }
 
 func configureMacosCollector() error {

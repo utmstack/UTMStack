@@ -202,6 +202,16 @@ func (u *collectorUsecase) SetForwarderCertificates(ctx context.Context, collect
 	}, nil
 }
 
+// tlsStatusWire embeds dto.TLSStatusResponse (preserving camelCase and any
+// future DTO fields) while also accepting the snake_case keys marshaled by
+// collectors/forwarder/utils/int_tls.go.
+type tlsStatusWire struct {
+	dto.TLSStatusResponse
+	CertExistsSnake bool `json:"cert_exists"`
+	KeyExistsSnake  bool `json:"key_exists"`
+	CAExistsSnake   bool `json:"ca_exists"`
+}
+
 func (u *collectorUsecase) GetTLSStatus(ctx context.Context, collectorID uint32) (*dto.TLSStatusResponse, error) {
 	if u.client == nil {
 		return nil, domain.ErrAgentManagerUnavailable
@@ -215,9 +225,13 @@ func (u *collectorUsecase) GetTLSStatus(ctx context.Context, collectorID uint32)
 		return nil, fmt.Errorf("tls status query rejected: %s", resp.GetErrorMessage())
 	}
 
-	var st dto.TLSStatusResponse
-	if err := json.Unmarshal([]byte(resp.GetStatusPayload()), &st); err != nil {
+	var wire tlsStatusWire
+	if err := json.Unmarshal([]byte(resp.GetStatusPayload()), &wire); err != nil {
 		return nil, fmt.Errorf("failed to parse tls status payload: %w", err)
 	}
-	return &st, nil
+	out := wire.TLSStatusResponse
+	out.CertExists = out.CertExists || wire.CertExistsSnake
+	out.KeyExists = out.KeyExists || wire.KeyExistsSnake
+	out.CAExists = out.CAExists || wire.CAExistsSnake
+	return &out, nil
 }

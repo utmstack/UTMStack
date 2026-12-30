@@ -1,7 +1,11 @@
 package svc
 
 import (
+	"errors"
+	"fmt"
+	"os"
 	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 )
@@ -46,6 +50,45 @@ func launchctlListNotFound(exitCode int, out string) bool {
 // name.
 func daemonPlistPath(serviceName string) string {
 	return path.Join("/Library/LaunchDaemons", serviceName+".plist")
+}
+
+// DaemonPlistPath validates serviceName and returns its system LaunchDaemon plist path.
+func DaemonPlistPath(serviceName string) (string, error) {
+	if !validLaunchdName(serviceName) {
+		return "", fmt.Errorf("invalid service name %q", serviceName)
+	}
+	return daemonPlistPath(serviceName), nil
+}
+
+// DarwinPlistPaths returns the LaunchDaemon plist path and, when userHome is a
+// valid non-root absolute directory (e.g. from os.UserHomeDir), the matching
+// per-user LaunchAgent plist path. Never pass untrusted env vars like $USER.
+func DarwinPlistPaths(serviceName, userHome string) ([]string, error) {
+	daemon, err := DaemonPlistPath(serviceName)
+	if err != nil {
+		return nil, err
+	}
+	paths := []string{daemon}
+	if userHome != "" {
+		cleanHome := filepath.Clean(userHome)
+		if filepath.IsAbs(cleanHome) && cleanHome != string(filepath.Separator) && !strings.Contains(userHome, "..") {
+			paths = append(paths, filepath.Join(cleanHome, "Library", "LaunchAgents", serviceName+".plist"))
+		}
+	}
+	return paths, nil
+}
+
+// RemoveFilesIgnoreMissing removes each path in paths, ignoring os.ErrNotExist.
+// It attempts every path even if an earlier removal fails (e.g. EPERM on a
+// root-owned LaunchDaemon plist) and returns all non-NotExist errors joined.
+func RemoveFilesIgnoreMissing(paths []string) error {
+	var errs []error
+	for _, p := range paths {
+		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+			errs = append(errs, fmt.Errorf("error removing %s: %w", p, err))
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // plistRunningPID reports whether a `launchctl list <label>` output shows the
