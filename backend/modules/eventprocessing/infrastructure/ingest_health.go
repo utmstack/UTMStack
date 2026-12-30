@@ -28,6 +28,8 @@ type IngestHealth struct {
 	Bytes            uint64     `json:"bytes"`
 	MaxBytes         int64      `json:"maxBytes"`
 	OldestAgeSeconds int64      `json:"oldestAgeSeconds"`
+	ConsumerStalled  bool       `json:"consumerStalled,omitempty"`
+	ConsumerResets   int64      `json:"consumerResets,omitempty"`
 	UpdatedAt        time.Time  `json:"updatedAt"`
 }
 

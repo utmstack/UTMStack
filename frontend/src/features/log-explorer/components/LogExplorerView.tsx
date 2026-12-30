@@ -586,7 +586,7 @@ export function LogExplorerView({ initial, onConfigChange }: LogExplorerViewProp
 
   const barFields = useMemo(
     () =>
-      fields
+      [...fields]
         .sort((a, b) => a.name.localeCompare(b.name))
         .map((f) => ({ field: f.name, label: f.name })),
     [fields]
@@ -601,7 +601,7 @@ export function LogExplorerView({ initial, onConfigChange }: LogExplorerViewProp
     (field: string) => {
       return svc.topValues(dataset, pattern, field, activeFilterList, 100).then((r) => r.top ?? [])
     },
-    [pattern, activeFilterList]
+    [dataset, pattern, activeFilterList]
   )
 
   const barLabels = useMemo(
