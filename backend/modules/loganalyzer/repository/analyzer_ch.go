@@ -277,14 +277,18 @@ func (r *chAnalyzerRepository) Search(ctx context.Context, req dto.SearchRequest
 	return &dto.SearchResponse{Data: docs, Total: total}, nil
 }
 
+const maxActiveRootLookup = 1000
+
+// includeParentAlertsFromEchoes surfaces root alerts created before the
+// requested time window that are still actively generating echoes inside
+// [scope.From, scope.To] (ALR-F18). Distinct parent IDs are discovered via a
+// column-only TopValues aggregation rather than fetching full echo payloads,
+// and the parent fetch preserves caller filters (including status) with
+// SkipCount: true so ClickHouse never pays for redundant COUNTs or full-row
+// echo scans.
 func (r *chAnalyzerRepository) includeParentAlertsFromEchoes(ctx context.Context, scope store.Scope, f []store.Filter, docs []json.RawMessage, total int64, room int, sortBy string, order store.SortOrder) ([]json.RawMessage, int64, error) {
 	if room <= 0 || (scope.From.IsZero() && scope.To.IsZero()) {
 		return docs, total, nil
-	}
-	for _, flt := range f {
-		if flt.Field == "status" {
-			return docs, total, nil
-		}
 	}
 
 	ids := make([]string, 0, len(docs))
@@ -306,25 +310,33 @@ func (r *chAnalyzerRepository) includeParentAlertsFromEchoes(ctx context.Context
 		echoFilters = append(echoFilters, store.Filter{Field: "parentId", Op: store.OpNotIn, Value: ids})
 	}
 
-	echoRows, _, err := r.store.FetchPage(ctx, scope, echoFilters, store.Page{
-		Limit: room,
-	})
+	hasExtraFilters := false
+	for _, flt := range f {
+		if flt.Field != "parentId" {
+			hasExtraFilters = true
+			break
+		}
+	}
+	lookupLimit := room
+	if hasExtraFilters {
+		lookupLimit = room * 5
+		if lookupLimit < 200 {
+			lookupLimit = 200
+		}
+		if lookupLimit > maxActiveRootLookup {
+			lookupLimit = maxActiveRootLookup
+		}
+	}
+
+	buckets, err := r.store.TopValues(ctx, scope, "parentId", echoFilters, lookupLimit)
 	if err != nil {
 		return nil, 0, err
 	}
 
-	missing := make([]string, 0, len(echoRows))
-	seenMissing := make(map[string]bool, len(echoRows))
-	for _, raw := range echoRows {
-		var m struct {
-			ParentID string `json:"parentId"`
-		}
-		if json.Unmarshal(raw, &m) == nil && m.ParentID != "" && !present[m.ParentID] && !seenMissing[m.ParentID] {
-			seenMissing[m.ParentID] = true
-			missing = append(missing, m.ParentID)
-			if len(missing) >= room {
-				break
-			}
+	missing := make([]string, 0, len(buckets))
+	for _, b := range buckets {
+		if b.Key != "" && b.Count > 0 && !present[b.Key] {
+			missing = append(missing, b.Key)
 		}
 	}
 	if len(missing) == 0 {
@@ -333,11 +345,14 @@ func (r *chAnalyzerRepository) includeParentAlertsFromEchoes(ctx context.Context
 
 	unbounded := scope
 	unbounded.From, unbounded.To = time.Time{}, time.Time{}
-	rootFilters := append([]store.Filter{{Field: "id", Op: store.OpIn, Value: missing}}, f...)
+	rootFilters := make([]store.Filter, 0, len(f)+1)
+	rootFilters = append(rootFilters, store.Filter{Field: "id", Op: store.OpIn, Value: missing})
+	rootFilters = append(rootFilters, f...)
 	extra, _, err := r.store.FetchPage(ctx, unbounded, rootFilters, store.Page{
-		Limit:  len(missing),
-		SortBy: sortBy,
-		Order:  order,
+		Limit:     room,
+		SortBy:    sortBy,
+		Order:     order,
+		SkipCount: true,
 	})
 	if err != nil {
 		return nil, 0, err

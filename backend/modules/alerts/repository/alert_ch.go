@@ -396,7 +396,10 @@ func (r *chAlertRepo) CountByStatus(ctx context.Context, status domain.AlertStat
 	if err != nil {
 		return 0, err
 	}
-	filters := []store.Filter{{Field: "status", Op: store.OpEq, Value: string(status)}}
+	filters := []store.Filter{
+		{Field: "status", Op: store.OpEq, Value: string(status)},
+		{Field: "parentId", Op: store.OpEq, Value: ""},
+	}
 	return r.store.Count(ctx, scope, filters)
 }
 

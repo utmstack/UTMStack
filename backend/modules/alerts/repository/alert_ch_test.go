@@ -32,6 +32,7 @@ type fakeAlertStore struct {
 	store.Store
 	docs           map[string]json.RawMessage
 	topValuesCalls int
+	countFilters   [][]store.Filter
 	pages          []store.Page
 	closeErr       error
 	written        map[string]json.RawMessage
@@ -93,6 +94,23 @@ func (s *fakeAlertStore) FetchPage(_ context.Context, _ store.Scope, filters []s
 		end = page.Offset + page.Limit
 	}
 	return matched[page.Offset:end], total, nil
+}
+
+func (s *fakeAlertStore) Count(_ context.Context, _ store.Scope, filters []store.Filter) (int64, error) {
+	s.countFilters = append(s.countFilters, filters)
+	var n int64
+	for _, raw := range s.docs {
+		ok := true
+		for _, f := range filters {
+			if f.Op == store.OpEq && gjson.GetBytes(raw, f.Field).String() != f.Value {
+				ok = false
+			}
+		}
+		if ok {
+			n++
+		}
+	}
+	return n, nil
 }
 
 func (s *fakeAlertStore) BulkWriter(store.Dataset) (store.BulkWriter, error) {
@@ -160,5 +178,23 @@ func TestUpdateStatusFailsWhenBulkWriterCloseFails(t *testing.T) {
 	err := repo.UpdateStatus(ctx, []string{"a1"}, domain.AlertStatusCompleted, "", false, nil)
 	if !errors.Is(err, writeErr) {
 		t.Fatalf("UpdateStatus err = %v, want %v", err, writeErr)
+	}
+}
+
+func TestCountByStatusExcludesEchoes(t *testing.T) {
+	fs := newFakeAlertStore(
+		map[string]any{"id": "a1", "parentId": "", "status": "Open"},
+		map[string]any{"id": "a2", "parentId": "", "status": "Completed"},
+		map[string]any{"id": "e1", "parentId": "a2", "status": "Open"},
+	)
+	repo := NewCHAlertRepository(&eventstore.Store{Store: fs}, nil)
+	ctx := authz.WithTenantID(context.Background(), "t1")
+
+	got, err := repo.CountByStatus(ctx, domain.AlertStatusOpen)
+	if err != nil {
+		t.Fatalf("CountByStatus: %v", err)
+	}
+	if got != 1 {
+		t.Fatalf("CountByStatus(Open) = %d, want 1 (echo of Completed parent must be excluded)", got)
 	}
 }
