@@ -50,6 +50,8 @@ func (h *APIKeyHandler) writeErr(c *gin.Context, err error) {
 		c.JSON(http.StatusConflict, gin.H{"error": "api key name already in use"})
 	case errors.Is(err, domain.ErrAPIKeyNotFound):
 		c.JSON(http.StatusNotFound, gin.H{"error": "api key not found"})
+	case errors.Is(err, domain.ErrAPIKeyInvalidAllowedIP):
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid allowed IP or CIDR entry"})
 	default:
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "operation failed"})
 	}
