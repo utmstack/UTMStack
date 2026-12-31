@@ -5,7 +5,6 @@ package platform
 
 import (
 	"context"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"sync"
@@ -81,14 +80,4 @@ func (c *journaldCursor) flushLoop(ctx context.Context) {
 			c.flush()
 		}
 	}
-}
-
-func extractJournaldCursor(line string) string {
-	var entry struct {
-		Cursor string `json:"__CURSOR"`
-	}
-	if err := json.Unmarshal([]byte(line), &entry); err != nil {
-		return ""
-	}
-	return entry.Cursor
 }
