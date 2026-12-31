@@ -112,13 +112,22 @@ func (d *Database) liveBytesLocked() (int64, error) {
 	return live * pageSize, nil
 }
 
-// onDiskBytes returns the physical size of the main database file.
+// onDiskBytes returns the physical bytes occupied by the SQLite database
+// including its WAL file when WAL mode is active.
 func (d *Database) onDiskBytes() (int64, error) {
-	fi, err := os.Stat(config.LogsDBFile)
+	return sqliteFilesBytes(config.LogsDBFile)
+}
+
+func sqliteFilesBytes(dbPath string) (int64, error) {
+	fi, err := os.Stat(dbPath)
 	if err != nil {
 		return 0, err
 	}
-	return fi.Size(), nil
+	total := fi.Size()
+	if wal, err := os.Stat(dbPath + "-wal"); err == nil {
+		total += wal.Size()
+	}
+	return total, nil
 }
 
 // DeleteOld reclaims space in bounded per-batch lock slices so live writers
@@ -182,12 +191,16 @@ func (d *Database) DeleteOld(data interface{}, retentionMegabytes int) (processe
 
 	if processedDeleted+unprocessedDeleted > 0 {
 		d.locker.Lock()
+		// Checkpoint and truncate the WAL so freed pages are returned to the
+		// main file and reclaimed on disk before evaluating VACUUM.
+		_ = d.db.Exec("PRAGMA wal_checkpoint(TRUNCATE);").Error
 		liveBytes, errLive := d.liveBytesLocked()
 		onDisk, errDisk := d.onDiskBytes()
 		if errLive == nil && errDisk == nil && onDisk > hardCapBytes && onDisk-liveBytes > liveBytes {
 			if vErr := d.db.Exec("VACUUM;").Error; vErr != nil {
 				utils.Logger.ErrorF("database: VACUUM after DeleteOld failed (database stays above the hard cap): %v", vErr)
 			}
+			_ = d.db.Exec("PRAGMA wal_checkpoint(TRUNCATE);").Error
 		}
 		d.locker.Unlock()
 	}
@@ -201,6 +214,31 @@ func (d *Database) deleteOldestBatch(data interface{}, cond string, condArgs ...
 		Order("created_at ASC").
 		Limit(deleteBatchSize)
 	return d.db.Where("id IN (?)", subquery).Delete(data)
+}
+
+func openSQLite(path string) (*Database, error) {
+	conn, err := gorm.Open(sqlite.Open(path), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Silent),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("connecting with database: %w", err)
+	}
+	if sqlDB, err := conn.DB(); err == nil {
+		sqlDB.SetMaxOpenConns(1)
+	}
+	// WAL + synchronous=NORMAL avoids per-row fsync stalls on burst-throttled
+	// cloud disks (which otherwise cap Create/Update throughput to ~5-15 eps)
+	// while preserving durability against agent crashes.
+	for _, pragma := range []string{
+		"PRAGMA journal_mode=WAL;",
+		"PRAGMA synchronous=NORMAL;",
+		"PRAGMA busy_timeout=5000;",
+	} {
+		if err := conn.Exec(pragma).Error; err != nil {
+			return nil, fmt.Errorf("applying %s: %w", pragma, err)
+		}
+	}
+	return &Database{db: conn}, nil
 }
 
 func GetDB() (*Database, error) {
@@ -221,15 +259,13 @@ func GetDB() (*Database, error) {
 			file.Close()
 		}
 
-		conn, err := gorm.Open(sqlite.Open(path), &gorm.Config{
-			Logger: logger.Default.LogMode(logger.Silent),
-		})
+		db, err := openSQLite(path)
 		if err != nil {
-			dbInitErr = fmt.Errorf("connecting with database: %w", err)
+			dbInitErr = err
 			return
 		}
 
-		dbInstance = &Database{db: conn}
+		dbInstance = db
 	})
 
 	if dbInitErr != nil {
@@ -239,9 +275,9 @@ func GetDB() (*Database, error) {
 }
 
 func GetDatabaseSizeInMB() (int, error) {
-	fileInfo, err := os.Stat(config.LogsDBFile)
+	total, err := sqliteFilesBytes(config.LogsDBFile)
 	if err != nil {
 		return 0, err
 	}
-	return int(fileInfo.Size() / (1024 * 1024)), nil
+	return int(total / (1024 * 1024)), nil
 }

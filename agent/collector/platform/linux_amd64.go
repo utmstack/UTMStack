@@ -122,6 +122,15 @@ func (l *LinuxSystem) runJournalctl(ctx context.Context, host string, enqueue fu
 	// bufio.Scanner, it never drops an entry for being long, nor kills the
 	// rest of the stream because one was.
 	if err := readJournalLines(stdout, func(line string) {
+		cursor, transport := parseJournaldLine(line)
+		if shouldSkipJournaldEntry(transport, auditd.IsTailing()) {
+			// Still advance the journald cursor past duplicate kernel audit
+			// copies so backlogs drain immediately without losing system logs.
+			if cursor != "" {
+				l.cursor.set(cursor)
+			}
+			return
+		}
 		validatedLog, _, err := entities.ValidateString(line, false)
 		if err != nil {
 			utils.Logger.ErrorF("error validating log: %v", err)
@@ -135,7 +144,7 @@ func (l *LinuxSystem) runJournalctl(ctx context.Context, host string, enqueue fu
 			utils.Logger.ErrorF("failed to persist journald log, not advancing cursor: %v", err)
 			return
 		}
-		if cursor := extractJournaldCursor(line); cursor != "" {
+		if cursor != "" {
 			l.cursor.set(cursor)
 		}
 	}); err != nil {

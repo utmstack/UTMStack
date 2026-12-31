@@ -2,16 +2,13 @@ package database
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
-	"github.com/glebarez/sqlite"
 	"github.com/utmstack/UTMStack/agent/config"
 	"github.com/utmstack/UTMStack/agent/models"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 )
 
 // newTestDatabase also points config.LogsDBFile (what GetDatabaseSizeInMB
@@ -24,14 +21,15 @@ func newTestDatabase(t *testing.T) *Database {
 	config.LogsDBFile = path
 	t.Cleanup(func() { config.LogsDBFile = previous })
 
-	conn, err := gorm.Open(sqlite.Open(path), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	db, err := openSQLite(path)
 	if err != nil {
 		t.Fatalf("open sqlite: %v", err)
 	}
-	if err := conn.AutoMigrate(&models.Log{}); err != nil {
+	t.Cleanup(func() { _ = db.Close() })
+	if err := db.Migrate(&models.Log{}); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
-	return &Database{db: conn}
+	return db
 }
 
 // ING-F7: deleteOldestBatch is what DeleteOld relies on to evict "just
@@ -127,12 +125,13 @@ func TestDeleteOldKeepsUnprocessedWhenOnlyTheFileIsInflated(t *testing.T) {
 
 	// retention=1MB -> hardCap=5MB. Live data (2 rows) is under 1MB and the
 	// file is ~8MB only because of the freelist, so no row may be dropped.
-	fi, err := os.Stat(config.LogsDBFile)
+	_ = db.db.Exec("PRAGMA wal_checkpoint(TRUNCATE);").Error
+	onDisk, err := db.onDiskBytes()
 	if err != nil {
 		t.Fatalf("stat: %v", err)
 	}
-	if fi.Size() < 6*1024*1024 {
-		t.Fatalf("test setup wrong: physical file is only %d bytes, need it >= 6MB so the old whole-MB gate (file > 5x retention) fires", fi.Size())
+	if onDisk < 6*1024*1024 {
+		t.Fatalf("test setup wrong: physical file is only %d bytes, need it >= 6MB so the old whole-MB gate (file > 5x retention) fires", onDisk)
 	}
 
 	processedDeleted, unprocessedDeleted, err := db.DeleteOld(&models.Log{}, 1)
@@ -175,5 +174,34 @@ func TestDeleteOldDoesNotDeleteEverythingWhenNothingIsOverTheSoftCap(t *testing.
 	db.db.Model(&models.Log{}).Count(&remaining)
 	if remaining != 1 {
 		t.Fatalf("remaining rows = %d, want 1", remaining)
+	}
+}
+
+func TestOpenSQLiteConfiguresWALAndNormalSync(t *testing.T) {
+	db := newTestDatabase(t)
+
+	var journalMode string
+	if err := db.db.Raw("PRAGMA journal_mode;").Scan(&journalMode).Error; err != nil {
+		t.Fatalf("PRAGMA journal_mode: %v", err)
+	}
+	if !strings.EqualFold(journalMode, "wal") {
+		t.Fatalf("journal_mode = %q, want wal", journalMode)
+	}
+
+	var syncMode int
+	if err := db.db.Raw("PRAGMA synchronous;").Scan(&syncMode).Error; err != nil {
+		t.Fatalf("PRAGMA synchronous: %v", err)
+	}
+	// SQLite PRAGMA synchronous: 0=OFF, 1=NORMAL, 2=FULL, 3=EXTRA.
+	if syncMode != 1 {
+		t.Fatalf("synchronous = %d, want 1 (NORMAL)", syncMode)
+	}
+
+	var busyTimeout int
+	if err := db.db.Raw("PRAGMA busy_timeout;").Scan(&busyTimeout).Error; err != nil {
+		t.Fatalf("PRAGMA busy_timeout: %v", err)
+	}
+	if busyTimeout < 5000 {
+		t.Fatalf("busy_timeout = %d, want >= 5000", busyTimeout)
 	}
 }

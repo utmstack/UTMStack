@@ -2,6 +2,7 @@ package platform
 
 import (
 	"bufio"
+	"encoding/json"
 	"io"
 	"strings"
 )
@@ -29,4 +30,25 @@ func readJournalLines(r io.Reader, handle func(line string)) error {
 			return readErr
 		}
 	}
+}
+
+// parseJournaldLine extracts the journald cursor (__CURSOR) and transport
+// (_TRANSPORT) from a single `journalctl -o json` output line in one parse.
+func parseJournaldLine(line string) (cursor string, transport string) {
+	var entry struct {
+		Cursor    string `json:"__CURSOR"`
+		Transport string `json:"_TRANSPORT"`
+	}
+	if err := json.Unmarshal([]byte(line), &entry); err != nil {
+		return "", ""
+	}
+	return entry.Cursor, entry.Transport
+}
+
+// shouldSkipJournaldEntry returns true when the entry is a kernel audit copy
+// (_TRANSPORT=audit) that is already collected (and reassembled / noise-filtered)
+// by the active native auditd collector. When auditd is not tailing, audit
+// entries in journald are preserved as a fallback.
+func shouldSkipJournaldEntry(transport string, auditdTailing bool) bool {
+	return auditdTailing && transport == "audit"
 }

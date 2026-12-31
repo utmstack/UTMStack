@@ -109,8 +109,14 @@ func buildStorageConfig(password string, secondary *osSecondaryInfo) storageYAML
 			StorageEngine: StorageEngine{
 				Engine: "opensearch",
 				OpenSearch: &storageOS{
-					URLs:              []string{"https://" + secondary.URL},
-					KeywordFields:     []string{"dataType", "name", "dataSource", "adversary.host", "adversary.ip", "technique"},
+					URLs: []string{"https://" + secondary.URL},
+					KeywordFields: []string{
+						"dataType", "name", "dataSource", "category", "technique",
+						"action", "actionResult", "protocol",
+						"adversary.host", "adversary.ip", "adversary.user",
+						"target.host", "target.ip", "target.user",
+						"origin.host", "origin.user",
+					},
 					Username:          secondary.Username,
 					Password:          secondary.Password,
 					TenantField:       "tenantId",
@@ -179,11 +185,221 @@ func EnsureStorageConfig(conf *config.Config, withOpenSearchSecondary bool) erro
 	dir := utils.MakeDir(0777, conf.DataDir, "storage")
 	path := filepath.Join(dir, "storage.yaml")
 	preserveSecondaryWindow(&cfg, path)
+	reconcileSecondaryCutover(&cfg)
 	body, err := yaml.Marshal(cfg)
 	if err != nil {
 		return err
 	}
 	return os.WriteFile(path, body, 0644)
+}
+
+type storageBoundaries struct {
+	chAlertsMin time.Time
+	chLogsMin   time.Time
+	osAlertsMax time.Time
+	osLogsMax   time.Time
+}
+
+var storageBoundaryProbe = probeLiveStorageBoundaries
+
+// reconcileSecondaryCutover detects and repairs a drifted secondary.cutover
+// boundary (for example, hosts upgraded to v12 before preserveSecondaryWindow
+// existed, where a later installer run stamped cutover=now() days or weeks
+// after ClickHouse began storing alerts).
+func reconcileSecondaryCutover(cfg *storageYAML) {
+	if cfg == nil || cfg.Secondary == nil || cfg.Secondary.Cutover == "" {
+		return
+	}
+	bounds := storageBoundaryProbe(cfg)
+	newCutover, newExpires, changed := reconcileCutoverWindow(cfg.Secondary.Cutover, cfg.Secondary.Expires, bounds)
+	if !changed {
+		return
+	}
+	fmt.Printf("Reconciling secondary storage cutover: %s -> %s\n", cfg.Secondary.Cutover, newCutover)
+	cfg.Secondary.Cutover = newCutover
+	if newExpires != "" {
+		cfg.Secondary.Expires = newExpires
+	}
+}
+
+func reconcileCutoverWindow(curCutover, curExpires string, b storageBoundaries) (string, string, bool) {
+	cur, err := parseTimestampUTC(curCutover)
+	if err != nil || cur.IsZero() {
+		return curCutover, curExpires, false
+	}
+
+	target := cur
+	changed := false
+
+	switch {
+	case !b.chAlertsMin.IsZero() && b.chAlertsMin.Before(cur):
+		// ClickHouse already contains alerts older than cutover: move cutover
+		// strictly before the earliest ClickHouse alert so primary alerts are
+		// never misrouted to OpenSearch or hidden by time-bounded searches.
+		switch {
+		case !b.osLogsMax.IsZero() && b.osLogsMax.Before(b.chAlertsMin) &&
+			(b.osAlertsMax.IsZero() || !b.osLogsMax.Before(b.osAlertsMax)):
+			target = b.osLogsMax.Add(time.Second)
+		case !b.osAlertsMax.IsZero() && b.osAlertsMax.Before(b.chAlertsMin):
+			target = b.osAlertsMax.Add(time.Second)
+		case b.osAlertsMax.IsZero() && b.osLogsMax.IsZero():
+			// OpenSearch has no v11 documents remaining: clamp before the
+			// earliest valid ClickHouse data (alerts or logs).
+			earliest := b.chAlertsMin
+			if !b.chLogsMin.IsZero() && b.chLogsMin.Before(earliest) {
+				earliest = b.chLogsMin
+			}
+			target = earliest.Add(-time.Second)
+		default:
+			target = b.chAlertsMin.Add(-time.Second)
+		}
+		if !target.Before(b.chAlertsMin) {
+			target = b.chAlertsMin.Add(-time.Second)
+		}
+		changed = true
+
+	case b.chAlertsMin.IsZero() && !b.chLogsMin.IsZero() && !b.osLogsMax.IsZero() &&
+		b.chLogsMin.Before(cur) && cur.Sub(b.osLogsMax) > time.Hour:
+		// No ClickHouse alerts yet, but OpenSearch logs stopped more than an
+		// hour before the recorded cutover while ClickHouse already holds logs.
+		candidate := b.osLogsMax.Add(time.Second)
+		if candidate.Before(cur) {
+			target = candidate
+			changed = true
+		}
+
+	case !b.osAlertsMax.IsZero() && b.osAlertsMax.After(cur) &&
+		(b.chAlertsMin.IsZero() || b.osAlertsMax.Add(time.Second).Before(b.chAlertsMin)):
+		// Final v11 alerts flushed slightly after cutover was stamped, without
+		// overlapping any ClickHouse alert: nudge cutover past the last v11 alert.
+		target = b.osAlertsMax.Add(time.Second)
+		changed = true
+	}
+
+	if !changed {
+		return curCutover, curExpires, false
+	}
+
+	target = target.UTC().Truncate(time.Second)
+	newCutover := target.Format(time.RFC3339)
+
+	newExpires := curExpires
+	exp, err := parseTimestampUTC(curExpires)
+	if err != nil || exp.IsZero() || !exp.After(target) {
+		newExpires = target.Add(90 * 24 * time.Hour).Format(time.RFC3339)
+	}
+	return newCutover, newExpires, true
+}
+
+var minValidStorageTime = time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+
+func parseTimestampUTC(raw string) (time.Time, error) {
+	s := strings.TrimSpace(strings.Trim(raw, `"`))
+	if s == "" {
+		return time.Time{}, nil
+	}
+	for _, layout := range []string{
+		time.RFC3339Nano,
+		time.RFC3339,
+		"2006-01-02 15:04:05.999999999",
+		"2006-01-02 15:04:05",
+	} {
+		if t, err := time.Parse(layout, s); err == nil {
+			t = t.UTC()
+			if t.Before(minValidStorageTime) {
+				return time.Time{}, nil
+			}
+			return t, nil
+		}
+	}
+	return time.Time{}, fmt.Errorf("unrecognized timestamp %q", raw)
+}
+
+func probeLiveStorageBoundaries(cfg *storageYAML) storageBoundaries {
+	var b storageBoundaries
+	if cfg == nil {
+		return b
+	}
+	if cfg.Primary.ClickHouse != nil {
+		b.chAlertsMin, b.chLogsMin = probeClickHouseBounds(cfg.Primary.ClickHouse.Password)
+	}
+	if cfg.Secondary != nil && cfg.Secondary.OpenSearch != nil {
+		b.osAlertsMax, b.osLogsMax = probeOpenSearchBounds(cfg.Secondary.OpenSearch.Username, cfg.Secondary.OpenSearch.Password)
+	}
+	return b
+}
+
+func probeClickHouseBounds(password string) (alertsMin, logsMin time.Time) {
+	lines, err := dockerRun("ps", "-qf", "name=utmstack_clickhouse")
+	if err != nil || len(lines) == 0 {
+		return time.Time{}, time.Time{}
+	}
+	cid := strings.TrimSpace(lines[0])
+	if cid == "" {
+		return time.Time{}, time.Time{}
+	}
+	query := func(table string) time.Time {
+		args := []string{"exec", cid, "clickhouse-client"}
+		if password != "" {
+			args = append(args, "--password", password)
+		}
+		args = append(args, "-q", fmt.Sprintf("SELECT toString(minIf(`@timestamp`, `@timestamp` > '2020-01-01')) FROM utmstack.%s", table))
+		out, err := dockerRun(args...)
+		if err != nil || len(out) == 0 {
+			return time.Time{}
+		}
+		t, _ := parseTimestampUTC(out[0])
+		return t
+	}
+	return query("alerts"), query("logs")
+}
+
+func probeOpenSearchBounds(username, password string) (alertsMax, logsMax time.Time) {
+	lines, err := dockerRun("ps", "--format", "json")
+	if err != nil {
+		return time.Time{}, time.Time{}
+	}
+	cid := ""
+	for _, l := range lines {
+		var e psEntry
+		if json.Unmarshal([]byte(l), &e) != nil {
+			continue
+		}
+		if e.State == "running" && isOpenSearchImage(e.Image) {
+			cid = strings.TrimSpace(e.Id)
+			break
+		}
+	}
+	if cid == "" {
+		return time.Time{}, time.Time{}
+	}
+	if username == "" {
+		username = "admin"
+	}
+	query := func(pattern string) time.Time {
+		url := fmt.Sprintf("https://127.0.0.1:9200/%s/_search?ignore_unavailable=true", pattern)
+		body := `{"size":1,"sort":[{"@timestamp":{"order":"desc","unmapped_type":"date"}}],"_source":["@timestamp"]}`
+		out, err := dockerRun("exec", cid, "curl", "-sk", "--max-time", "5", "-u", username+":"+password,
+			"-H", "Content-Type: application/json", "-d", body, url)
+		if err != nil || len(out) == 0 {
+			return time.Time{}
+		}
+		var resp struct {
+			Hits struct {
+				Hits []struct {
+					Source struct {
+						Timestamp string `json:"@timestamp"`
+					} `json:"_source"`
+				} `json:"hits"`
+			} `json:"hits"`
+		}
+		if json.Unmarshal([]byte(strings.Join(out, "\n")), &resp) != nil || len(resp.Hits.Hits) == 0 {
+			return time.Time{}
+		}
+		t, _ := parseTimestampUTC(resp.Hits.Hits[0].Source.Timestamp)
+		return t
+	}
+	return query("v11-alert-*"), query("v11-log-*")
 }
 
 // preserveSecondaryWindow keeps an existing secondary Cutover/Expires window

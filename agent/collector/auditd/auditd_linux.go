@@ -8,12 +8,24 @@ import (
 	"errors"
 	"os"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	libaudit "github.com/elastic/go-libaudit/v2"
 	"github.com/utmstack/go-sdk/v2/plugins"
 	"github.com/utmstack/UTMStack/agent/utils"
 )
+
+// activeTailing reports whether the auditd collector is actively tailing
+// /var/log/audit/audit.log. While true, the journald collector skips
+// _TRANSPORT=audit entries that duplicate auditd's stream.
+var activeTailing atomic.Bool
+
+// IsTailing reports whether the native auditd collector is currently tailing
+// /var/log/audit/audit.log.
+func IsTailing() bool {
+	return activeTailing.Load()
+}
 
 type AuditdCollector struct {
 	cursor      *auditLogCursor
@@ -104,6 +116,7 @@ func (a *AuditdCollector) runFileTailer(ctx context.Context, host string, enqueu
 		return -1
 	}
 	a.tailer = tailer
+	activeTailing.Store(true)
 	a.mu.Unlock()
 
 	utils.Logger.Info("auditd collector started (tailing %s)", auditLogPath)
@@ -145,6 +158,7 @@ func (a *AuditdCollector) cleanup() {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
+	activeTailing.Store(false)
 	if a.reassembler != nil {
 		a.reassembler.Close()
 		a.reassembler = nil

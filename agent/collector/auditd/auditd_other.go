@@ -30,3 +30,8 @@ func (a *AuditdCollector) Start(ctx context.Context, enqueue func(*plugins.Log) 
 
 // Stop is a no-op on non-Linux platforms
 func (a *AuditdCollector) Stop() {}
+
+// IsTailing always returns false on non-Linux platforms.
+func IsTailing() bool {
+	return false
+}

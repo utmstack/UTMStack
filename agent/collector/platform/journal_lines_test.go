@@ -72,3 +72,31 @@ func (r *errAfterReader) Read(p []byte) (int, error) {
 	}
 	return 0, r.err
 }
+
+func TestParseJournaldLineAndAuditSkip(t *testing.T) {
+	auditLine := `{"__CURSOR":"s=abc;i=1","MESSAGE":"type=SYSCALL","_TRANSPORT":"audit","_AUDIT_TYPE":"1300"}`
+	sshdLine := `{"__CURSOR":"s=abc;i=2","MESSAGE":"Accepted publickey for ubuntu","_TRANSPORT":"syslog","SYSLOG_IDENTIFIER":"sshd"}`
+
+	cur, tr := parseJournaldLine(auditLine)
+	if cur != "s=abc;i=1" || tr != "audit" {
+		t.Fatalf("auditLine parsed (%q, %q), want (s=abc;i=1, audit)", cur, tr)
+	}
+	if !shouldSkipJournaldEntry(tr, true) {
+		t.Fatalf("expected _TRANSPORT=audit to be skipped when auditd is tailing")
+	}
+	if shouldSkipJournaldEntry(tr, false) {
+		t.Fatalf("expected _TRANSPORT=audit to be kept as fallback when auditd is not tailing")
+	}
+
+	cur, tr = parseJournaldLine(sshdLine)
+	if cur != "s=abc;i=2" || tr != "syslog" {
+		t.Fatalf("sshdLine parsed (%q, %q), want (s=abc;i=2, syslog)", cur, tr)
+	}
+	if shouldSkipJournaldEntry(tr, true) {
+		t.Fatalf("expected non-audit syslog entry to be kept even when auditd is tailing")
+	}
+
+	if c, tr := parseJournaldLine("not-json"); c != "" || tr != "" {
+		t.Fatalf("invalid json parsed (%q, %q), want empty", c, tr)
+	}
+}
