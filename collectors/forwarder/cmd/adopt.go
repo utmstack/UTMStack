@@ -32,8 +32,15 @@ var adoptCmd = &cobra.Command{
 The agent's own credentials enrol the forwarder, and the agent's
 log-collector-config.json is carried over, so the same ports keep listening.
 Safe to run again: it does nothing if the service is already installed.`,
-	Args: cobra.ExactArgs(1),
+	Args:         cobra.ExactArgs(1),
+	SilenceUsage: true,
 	RunE: func(cmd *cobra.Command, args []string) error {
+		lock, err := config.AcquireInstallLock()
+		if err != nil {
+			return err
+		}
+		defer config.ReleaseInstallLock(lock)
+
 		if installed, err := utils.CheckIfServiceIsInstalled(config.ServiceName); err != nil {
 			return fmt.Errorf("error checking if service is installed: %v", err)
 		} else if installed {
@@ -76,7 +83,9 @@ Safe to run again: it does nothing if the service is already installed.`,
 		if err := config.SaveConfig(cnf); err != nil {
 			return fmt.Errorf("error saving config: %v", err)
 		}
-		serv.InstallService()
+		if err := serv.InstallServiceE(); err != nil {
+			return err
+		}
 		fmt.Println("UTMStackForwarder service installed correctly")
 		return nil
 	},

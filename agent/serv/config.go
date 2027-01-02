@@ -11,6 +11,10 @@ func GetConfigServ() *service.Config {
 		DisplayName: "UTMStack Agent",
 		Description: "UTMStack Agent Service",
 		Arguments:   []string{"run"},
+		Option: service.KeyValue{
+			"RunAtLoad": true,
+			"KeepAlive": true,
+		},
 	}
 
 	return svcConfig

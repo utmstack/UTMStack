@@ -13,12 +13,13 @@ var (
 	AgentManagerPort = "443"
 	LogAuthProxyPort = "443"
 	DependenciesPort = "443"
-	DependUrl        = "https://%s:%s/private/dependencies/collector/%s"
+	DependUrl        = "https://%s:%s/private/dependencies/collector/forwarder/%s"
 	VersionPath      = filepath.Join(fs.GetExecutablePath(), "version.json")
 
 	CollectorLogFile  = filepath.Join(fs.GetExecutablePath(), "logs", "utmstack_forwarder.log")
 	UUIDFileName      = filepath.Join(fs.GetExecutablePath(), "collector-uuid.yml")
 	ConfigurationFile = filepath.Join(fs.GetExecutablePath(), "collector-config.yml")
+	InstallLockFile   = filepath.Join(fs.GetExecutablePath(), "install.lock")
 	CollectorFileName = filepath.Join(fs.GetExecutablePath(), "log-collector-config.json")
 	CatalogFileName   = filepath.Join(fs.GetExecutablePath(), "log-collector-catalog.json")
 	CatalogLockFile   = filepath.Join(fs.GetExecutablePath(), "log-collector-catalog.lock")

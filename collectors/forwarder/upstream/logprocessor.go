@@ -63,7 +63,10 @@ func (l *LogProcessor) ProcessLogs(cnf *config.Config, ctx context.Context) {
 				utils.Logger.ErrorF("error connecting to Correlation: %v", err)
 				l.connErrWritten = true
 			}
-			time.Sleep(timeToSleep)
+			if !sleepOrDone(ctx, timeToSleep) {
+				utils.Logger.Info("ProcessLogs stopping due to context cancellation")
+				return
+			}
 			continue
 		}
 
@@ -81,10 +84,11 @@ func (l *LogProcessor) ProcessLogs(cnf *config.Config, ctx context.Context) {
 
 		utils.Logger.Info("Log stream connected")
 
-		// Create context only after successful client creation to avoid leaks
-		ctxEof, cancelEof := context.WithCancel(context.Background())
+		// Derive from parent ctx so service shutdown cancels both loops immediately.
+		ctxEof, cancelEof := context.WithCancel(ctx)
 		go l.handleAcknowledgements(plClient, ctxEof, cancelEof)
 		l.processLogs(plClient, ctxEof, cancelEof)
+		cancelEof()
 	}
 }
 
@@ -96,7 +100,7 @@ func (l *LogProcessor) handleAcknowledgements(plClient plugins.Integration_Proce
 		default:
 			ack, err := plClient.Recv()
 			if err != nil {
-				HandleGRPCStreamError(err, "failed to receive ack", &l.ackErrWritten)
+				HandleGRPCStreamErrorContext(ctx, err, "failed to receive ack", &l.ackErrWritten)
 				cancel()
 				return
 			}
@@ -117,7 +121,7 @@ func (l *LogProcessor) processLogs(plClient plugins.Integration_ProcessLogClient
 		case newLog := <-collectorpkg.LogQueue:
 			err := plClient.Send(newLog)
 			if err != nil {
-				HandleGRPCStreamError(err, "failed to send log", &l.sendErrWritten)
+				HandleGRPCStreamErrorContext(ctx, err, "failed to send log", &l.sendErrWritten)
 				cancel()
 				return
 			}
@@ -145,7 +149,9 @@ func createClient(client plugins.IntegrationClient, ctx context.Context) (plugin
 			if invalidCollectorKey(err) {
 				invalidKeyCounter++
 				utils.Logger.ErrorF("invalid collector key (attempt %d), retrying in %v", invalidKeyCounter, invalidKeyDelay)
-				time.Sleep(invalidKeyDelay)
+				if !sleepOrDone(ctx, invalidKeyDelay) {
+					return nil, ctx.Err()
+				}
 				invalidKeyDelay = utils.IncrementReconnectDelay(invalidKeyDelay, maxInvalidKeyDelay)
 				continue
 			}
@@ -155,7 +161,9 @@ func createClient(client plugins.IntegrationClient, ctx context.Context) (plugin
 				utils.Logger.ErrorF("failed to create input client: %v", err)
 				connErrMsgWritten = true
 			}
-			time.Sleep(timeToSleep)
+			if !sleepOrDone(ctx, timeToSleep) {
+				return nil, ctx.Err()
+			}
 			continue
 		}
 		return plClient, nil

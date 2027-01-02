@@ -316,3 +316,38 @@ func TestSyncCollectorConfigDoesNotModifyKeptPorts(t *testing.T) {
 		t.Errorf("SyncCollectorConfig modified kept built-in port: %+v, want 514", sw)
 	}
 }
+
+func TestListeningIntegrationsPreservesHTTPAuthAndSignatureHeader(t *testing.T) {
+	ensureTestLogger()
+	tmp := t.TempDir()
+	sandboxPointers(t, tmp)
+
+	if err := os.WriteFile(config.CollectorFileName, []byte(`{
+		"integrations": {
+			"github": {
+				"https_port": {
+					"enabled": true,
+					"value": "7020",
+					"path": "/github",
+					"bind": "0.0.0.0",
+					"auth": "hmac",
+					"sig_header": "X-Hub-Signature-256"
+				}
+			}
+		}
+	}`), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	states, err := ListeningIntegrations()
+	if err != nil {
+		t.Fatalf("ListeningIntegrations() error = %v", err)
+	}
+	if len(states) != 1 {
+		t.Fatalf("len(states) = %d, want 1", len(states))
+	}
+	got := states[0]
+	if got.Auth != "hmac" || got.SignatureHeader != "X-Hub-Signature-256" {
+		t.Fatalf("ListeningIntegrations() = %+v, want Auth=hmac SignatureHeader=X-Hub-Signature-256", got)
+	}
+}

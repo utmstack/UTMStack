@@ -55,9 +55,11 @@ var uninstallCmd = &cobra.Command{
 			fmt.Println("[OK]")
 		}
 
-		os.Remove(config.ConfigurationFile)
-
 		serv.UninstallService()
+
+		_ = os.Remove(config.ConfigurationFile)
+		_ = os.Remove(config.UUIDFileName)
+		_ = os.Remove(filepath.Join(fs.GetExecutablePath(), "dependencies.json"))
 
 		fmt.Println("[OK]")
 		fmt.Println("UTMStackAgent service uninstalled correctly")

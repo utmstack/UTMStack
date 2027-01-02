@@ -17,9 +17,11 @@ var uninstallCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		fmt.Println("Uninstalling UTMStackForwarder service ...")
 
-		os.Remove(config.ConfigurationFile)
-
 		serv.UninstallService()
+
+		_ = os.Remove(config.ConfigurationFile)
+		_ = os.Remove(config.UUIDFileName)
+		_ = os.Remove(config.InstallLockFile)
 
 		fmt.Println("[OK]")
 		fmt.Println("UTMStackForwarder service uninstalled correctly")

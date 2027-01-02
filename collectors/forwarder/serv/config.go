@@ -11,6 +11,10 @@ func GetConfigServ() *service.Config {
 		DisplayName: "UTMStack Forwarder",
 		Description: "UTMStack Forwarder — collects logs from external integrations and forwards them to the backend",
 		Arguments:   config.ServiceArguments,
+		Option: service.KeyValue{
+			"RunAtLoad": true,
+			"KeepAlive": true,
+		},
 	}
 
 	return svcConfig
