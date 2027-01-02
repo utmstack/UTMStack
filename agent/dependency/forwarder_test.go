@@ -172,3 +172,40 @@ func TestForwarderRemoteNameFor(t *testing.T) {
 		}
 	}
 }
+
+func TestHasInstalledForwarderRequiresBinaryAndConfig(t *testing.T) {
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "utmstack_forwarder")
+	if hasInstalledForwarder(bin) {
+		t.Fatal("empty dir must not count as installed forwarder")
+	}
+
+	// Only binary present (manual `curl` mid-install): must NOT trigger adopt!
+	if err := os.WriteFile(bin, []byte("binary"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if hasInstalledForwarder(bin) {
+		t.Fatal("binary without collector-config.yml must not count as installed forwarder")
+	}
+
+	// Once collector-config.yml exists, forwarder is tracked for updates.
+	if err := os.WriteFile(filepath.Join(dir, forwarderConfigName), []byte("server: 1.2.3.4\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !hasInstalledForwarder(bin) {
+		t.Fatal("binary + collector-config.yml must count as installed forwarder")
+	}
+}
+
+func TestReadWriteForwarderVersion(t *testing.T) {
+	dir := t.TempDir()
+	if got := readForwarderVersion(dir); got != "" {
+		t.Fatalf("missing version.json returned %q, want empty", got)
+	}
+	if err := writeForwarderVersion(dir, "1.0.1"); err != nil {
+		t.Fatalf("writeForwarderVersion() error = %v", err)
+	}
+	if got := readForwarderVersion(dir); got != "1.0.1" {
+		t.Fatalf("readForwarderVersion() = %q, want 1.0.1", got)
+	}
+}

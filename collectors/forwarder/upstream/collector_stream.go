@@ -82,7 +82,7 @@ func serveCollectorStream(ctx context.Context, stream CollectorService_Collector
 		if sendErr := sender.Send(&CollectorMessages{
 			StreamMessage: &CollectorMessages_Result{Result: result},
 		}); sendErr != nil {
-			HandleGRPCStreamError(sendErr, "error sending resync result", streamErrLogged)
+			HandleGRPCStreamErrorContext(ctx, sendErr, "error sending resync result", streamErrLogged)
 			return
 		}
 	}
@@ -90,7 +90,7 @@ func serveCollectorStream(ctx context.Context, stream CollectorService_Collector
 	for {
 		in, err := stream.Recv()
 		if err != nil {
-			HandleGRPCStreamError(err, "error receiving collector config", streamErrLogged)
+			HandleGRPCStreamErrorContext(ctx, err, "error receiving collector config", streamErrLogged)
 			return
 		}
 
@@ -110,7 +110,7 @@ func serveCollectorStream(ctx context.Context, stream CollectorService_Collector
 		if sendErr := sender.Send(&CollectorMessages{
 			StreamMessage: &CollectorMessages_Result{Result: result},
 		}); sendErr != nil {
-			HandleGRPCStreamError(sendErr, "error sending collector config result", streamErrLogged)
+			HandleGRPCStreamErrorContext(ctx, sendErr, "error sending collector config result", streamErrLogged)
 			return
 		}
 	}

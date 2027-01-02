@@ -104,6 +104,7 @@ func UninstallService(name string) error {
 		if err != nil {
 			return fmt.Errorf("error uninstalling service: %v", err)
 		}
+		_ = exec.Run("systemctl", path, "daemon-reload")
 	case "darwin":
 		daemonPlist, err := svc.DaemonPlistPath(name)
 		if err != nil {
@@ -130,7 +131,7 @@ func CheckIfServiceIsInstalled(serv string) (bool, error) {
 	case "windows":
 		err = exec.Run("sc", path, "query", serv)
 	case "linux":
-		err = exec.Run("systemctl", path, "status", serv)
+		return isSystemdUnitInstalled(serv, path), nil
 	case "darwin":
 		if daemonPlist, pErr := svc.DaemonPlistPath(serv); pErr == nil && fs.Exists(daemonPlist) {
 			return true, nil
@@ -141,6 +142,28 @@ func CheckIfServiceIsInstalled(serv string) (bool, error) {
 	}
 
 	return err == nil, nil
+}
+
+// isSystemdUnitInstalled reports whether a systemd unit is installed, even if
+// it is currently stopped or failed (`systemctl status` exits 3 for inactive
+// units, which previously misreported stopped services as uninstalled).
+func isSystemdUnitInstalled(serv, workDir string) bool {
+	if out, errB := ExecuteWithResult("systemctl", workDir, "show", "-p", "LoadState", "--value", serv); !errB {
+		state := strings.TrimSpace(out)
+		if state == "loaded" {
+			return true
+		}
+		if state == "not-found" {
+			return false
+		}
+	}
+	unit := serv + ".service"
+	for _, dir := range []string{"/etc/systemd/system", "/lib/systemd/system", "/usr/lib/systemd/system"} {
+		if fs.Exists(dir + "/" + unit) {
+			return true
+		}
+	}
+	return false
 }
 
 func CreateLinuxService(serviceName string, execStart string) error {

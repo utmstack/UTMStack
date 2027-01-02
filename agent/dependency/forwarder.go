@@ -10,11 +10,16 @@ import (
 	"github.com/utmstack/UTMStack/agent/utils"
 	"github.com/utmstack/UTMStack/shared/exec"
 	"github.com/utmstack/UTMStack/shared/fs"
+	"github.com/utmstack/UTMStack/shared/svc"
 )
 
 // ForwarderVersion is the version of the forwarder this agent build installs
-// when it takes over legacy syslog listeners.
-const ForwarderVersion = "1.0.0"
+// when it takes over legacy syslog listeners or updates an existing forwarder.
+const ForwarderVersion = "1.0.1"
+
+const forwarderServiceName = "UTMStackForwarder"
+const forwarderConfigName = "collector-config.yml"
+const forwarderVersionFileName = "version.json"
 
 const legacyCollectorConfigName = "log-collector-config.json"
 
@@ -137,29 +142,92 @@ func legacyIntegrationsEnabled(path string) (bool, error) {
 	return false, nil
 }
 
+// hasInstalledForwarder reports whether a forwarder installation is already
+// complete (both the binary and its collector-config.yml exist). Checking only
+// binary existence raced with manual `utmstack_forwarder install` invocations:
+// the moment `curl` wrote the binary, the agent ran `adopt` concurrently and
+// corrupted collector-uuid.yml vs collector-config.yml.
+func hasInstalledForwarder(binary string) bool {
+	return fs.Exists(binary) && fs.Exists(filepath.Join(filepath.Dir(binary), forwarderConfigName))
+}
+
+func installedForwarderVersion() string {
+	return readForwarderVersion(forwarderDir())
+}
+
+func readForwarderVersion(dir string) string {
+	var v struct {
+		Version string `json:"version"`
+	}
+	path := filepath.Join(dir, forwarderVersionFileName)
+	if !fs.Exists(path) {
+		return ""
+	}
+	if err := fs.ReadJSON(path, &v); err != nil {
+		return ""
+	}
+	return v.Version
+}
+
+func writeForwarderVersion(dir, version string) error {
+	return fs.WriteJSON(filepath.Join(dir, forwarderVersionFileName), struct {
+		Version string `json:"version"`
+	}{Version: version})
+}
+
 // forwarderDependencies returns the forwarder as a dependency only for hosts
 // that need it: those whose previous agent listened for syslog/netflow itself,
-// or that already got the forwarder from an earlier run. The agent no longer
+// or that already have a completed forwarder installation. The agent no longer
 // carries those listeners, so without this the hosts would silently go quiet.
 func forwarderDependencies() []Dependency {
 	binary := filepath.Join(forwarderDir(), forwarderBinaryName())
-	if !fs.Exists(binary) && !hasLegacyIntegrations() {
+	if !hasInstalledForwarder(binary) && !hasLegacyIntegrations() {
 		return nil
 	}
 	return []Dependency{{
-		Name:       "forwarder",
-		Version:    ForwarderVersion,
-		BinaryPath: binary,
+		Name:             "forwarder",
+		Version:          ForwarderVersion,
+		BinaryPath:       binary,
+		InstalledVersion: installedForwarderVersion,
 		DownloadURL: func(server string) string {
 			return fmt.Sprintf("https://%s:%s/private/dependencies/collector/forwarder/%s",
 				server, config.DependenciesPort, forwarderRemoteName())
 		},
 		DownloadName: forwarderBinaryName(),
 		Critical:     false,
+		PreDownload:  preDownloadForwarder,
 		Configure:    adoptForwarder,
-		Update:       adoptForwarder,
+		Update:       updateForwarder,
 		Uninstall:    uninstallForwarder,
 	}}
+}
+
+// preDownloadForwarder stops the running forwarder service before replacing its
+// binary (avoiding ETXTBSY on Linux and locked-file errors on Windows) and
+// returns a rollback cleanup that restarts the previous binary on failure.
+func preDownloadForwarder() (func(), error) {
+	if err := svc.Stop(forwarderServiceName); err != nil {
+		utils.Logger.Info("could not stop %s before update (may already be stopped): %v", forwarderServiceName, err)
+	}
+	return func() {
+		_ = svc.Start(forwarderServiceName)
+	}, nil
+}
+
+// updateForwarder restores executable permissions, updates version.json, and
+// starts the existing forwarder service (falling back to adoptForwarder if the
+// service was never registered).
+func updateForwarder() error {
+	binary := filepath.Join(forwarderDir(), forwarderBinaryName())
+	if runtime.GOOS != "windows" {
+		if err := os.Chmod(binary, 0755); err != nil {
+			return fmt.Errorf("error setting permissions on forwarder: %v", err)
+		}
+	}
+	if err := writeForwarderVersion(forwarderDir(), ForwarderVersion); err != nil {
+		utils.Logger.ErrorF("warning updating forwarder version.json: %v", err)
+	}
+	return startOrInstallUpdater(forwarderServiceName, adoptForwarder)
 }
 
 // adoptForwarder installs the forwarder service with the agent's own

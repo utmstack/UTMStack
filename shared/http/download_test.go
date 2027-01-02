@@ -124,3 +124,28 @@ func TestDownloadAndVerify_MalformedChecksum(t *testing.T) {
 		t.Fatalf("verified = true, want false for a malformed checksum")
 	}
 }
+
+func TestDownloadAtomicPreservesExistingFileOnError(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer server.Close()
+
+	destDir := t.TempDir()
+	destPath := filepath.Join(destDir, "agent")
+	if err := os.WriteFile(destPath, []byte("previous-binary"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := Download(server.URL+"/agent", destDir, "agent", DownloadOptions{}); err == nil {
+		t.Fatal("Download() on HTTP 500 succeeded, want error")
+	}
+
+	got, err := os.ReadFile(destPath)
+	if err != nil {
+		t.Fatalf("reading preserved file: %v", err)
+	}
+	if string(got) != "previous-binary" {
+		t.Fatalf("existing file was altered on failed download: got %q", got)
+	}
+}

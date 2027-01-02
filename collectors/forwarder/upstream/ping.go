@@ -48,15 +48,22 @@ func StartPing(cnf *config.Config, ctx context.Context) {
 		ticker := time.NewTicker(pingInterval)
 
 	pingLoop:
-		for range ticker.C {
-			err := stream.Send(&PingRequest{Type: ConnectorType_COLLECTOR})
-			if err != nil {
-				HandleGRPCStreamError(err, "error sending Ping request", &streamErrLogged)
-				break pingLoop
-			}
+		for {
+			select {
+			case <-ctx.Done():
+				ticker.Stop()
+				utils.Logger.Info("Ping Stream stopping due to context cancellation")
+				return
+			case <-ticker.C:
+				err := stream.Send(&PingRequest{Type: ConnectorType_COLLECTOR})
+				if err != nil {
+					HandleGRPCStreamErrorContext(ctx, err, "error sending Ping request", &streamErrLogged)
+					break pingLoop
+				}
 
-			streamErrLogged = false
-			utils.Logger.LogF(100, "Ping request sent")
+				streamErrLogged = false
+				utils.Logger.LogF(100, "Ping request sent")
+			}
 		}
 
 		ticker.Stop()

@@ -11,21 +11,31 @@ import (
 )
 
 func HandleGRPCStreamError(err error, msg string, errorLogged *bool) {
+	HandleGRPCStreamErrorContext(context.Background(), err, msg, errorLogged)
+}
+
+// HandleGRPCStreamErrorContext logs a gRPC stream error and backs off before
+// retry, returning immediately if ctx is already cancelled (e.g. service stop).
+func HandleGRPCStreamErrorContext(ctx context.Context, err error, msg string, errorLogged *bool) {
+	if ctx.Err() != nil {
+		return
+	}
+
 	if strings.Contains(err.Error(), "EOF") {
 		utils.Logger.LogF(100, "%s: %v", msg, err)
-		time.Sleep(timeToSleep)
+		sleepOrDone(ctx, timeToSleep)
 		return
 	}
 
 	if st, ok := status.FromError(err); ok &&
 		(st.Code() == codes.Unavailable || st.Code() == codes.Canceled) {
 		utils.Logger.LogF(100, "%s: %v", msg, err)
-		time.Sleep(timeToSleep)
+		sleepOrDone(ctx, timeToSleep)
 		return
 	}
 
 	logError(err, msg, errorLogged)
-	time.Sleep(timeToSleep)
+	sleepOrDone(ctx, timeToSleep)
 }
 
 // logError logs an error message with deduplication.

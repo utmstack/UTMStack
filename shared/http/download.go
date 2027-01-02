@@ -73,15 +73,33 @@ func Download(url, destDir, filename string, opts DownloadOptions) error {
 	}
 
 	destPath := filepath.Join(destDir, filename)
-	out, err := os.Create(destPath)
+	tmp, err := os.CreateTemp(destDir, "."+filename+".tmp-*")
 	if err != nil {
-		return fmt.Errorf("error creating file: %w", err)
+		return fmt.Errorf("error creating temp file: %w", err)
 	}
-	defer out.Close()
+	tmpPath := tmp.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = os.Remove(tmpPath)
+		}
+	}()
 
-	if _, err = io.Copy(out, resp.Body); err != nil {
+	if _, err = io.Copy(tmp, resp.Body); err != nil {
+		_ = tmp.Close()
 		return fmt.Errorf("error writing file: %w", err)
 	}
+	if err = tmp.Sync(); err != nil {
+		_ = tmp.Close()
+		return fmt.Errorf("error syncing file: %w", err)
+	}
+	if err = tmp.Close(); err != nil {
+		return fmt.Errorf("error closing file: %w", err)
+	}
+	if err = os.Rename(tmpPath, destPath); err != nil {
+		return fmt.Errorf("error moving downloaded file into place: %w", err)
+	}
+	cleanup = false
 
 	return nil
 }
